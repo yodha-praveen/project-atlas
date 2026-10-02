@@ -3,7 +3,11 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
 from app.database.connection import get_db
-from app.schemas.opportunity import OpportunityResponse
+from app.schemas.opportunity import (
+    OpportunityResponse,
+    OpportunityType,
+    WorkMode,
+)
 from app.services.opportunity_service import (
     OpportunityNotFoundError,
     get_opportunity,
@@ -22,9 +26,19 @@ router = APIRouter(
 def read_opportunities(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    opportunity_type: OpportunityType | None = None,
+    work_mode: WorkMode | None = None,
+    search: str | None = Query(default=None, min_length=1, max_length=100),
     db: Session = Depends(get_db),
 ):
-    return get_opportunity_list(db, limit, offset)
+    return get_opportunity_list(
+        db,
+        limit,
+        offset,
+        opportunity_type,
+        work_mode,
+        search,
+    )
 
 
 @router.get("/{opportunity_id}", response_model=OpportunityResponse)

@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.models.opportunity import Opportunity
@@ -29,10 +29,30 @@ def list_opportunities(
     db: Session,
     limit: int,
     offset: int,
+    opportunity_type: str | None = None,
+    work_mode: str | None = None,
+    search: str | None = None,
 ) -> list[Opportunity]:
+    statement = select(Opportunity)
+
+    if opportunity_type is not None:
+        statement = statement.where(
+            Opportunity.opportunity_type == opportunity_type
+        )
+
+    if work_mode is not None:
+        statement = statement.where(Opportunity.work_mode == work_mode)
+
+    if search:
+        statement = statement.where(
+            or_(
+                Opportunity.title.icontains(search, autoescape=True),
+                Opportunity.company_name.icontains(search, autoescape=True),
+            )
+        )
+
     statement = (
-        select(Opportunity)
-        .order_by(Opportunity.id.desc())
+        statement.order_by(Opportunity.id.desc())
         .limit(limit)
         .offset(offset)
     )

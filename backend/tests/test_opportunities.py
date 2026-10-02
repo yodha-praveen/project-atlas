@@ -193,3 +193,131 @@ def test_get_opportunity_by_application_url(db_session):
     )
 
     assert missing is None
+
+def seed_filter_data(db_session):
+    rows = [
+        ("ML Engineer Intern", "Nimbus Labs", "internship", "remote"),
+        ("Data Scientist", "Orchid Analytics", "job", "hybrid"),
+        ("AI Research Intern", "Lumen Health", "internship", "onsite"),
+        ("Backend Developer", "Harbor Data AI", "job", "remote"),
+    ]
+
+    for index, (title, company, kind, mode) in enumerate(rows, start=1):
+        add_opportunity(
+            db_session,
+            title=title,
+            company_name=company,
+            opportunity_type=kind,
+            work_mode=mode,
+            application_url=f"https://example.com/filter/{index}",
+        )
+
+
+def titles(response):
+    return [item["title"] for item in response.json()]
+
+
+def test_filter_by_opportunity_type(client, db_session):
+    headers = register_and_login(client, "filter-type@example.com")
+    seed_filter_data(db_session)
+
+    response = client.get(
+        "/api/v1/opportunities",
+        params={"opportunity_type": "internship"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert titles(response) == ["AI Research Intern", "ML Engineer Intern"]
+
+
+def test_filter_by_work_mode(client, db_session):
+    headers = register_and_login(client, "filter-mode@example.com")
+    seed_filter_data(db_session)
+
+    response = client.get(
+        "/api/v1/opportunities",
+        params={"work_mode": "remote"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert titles(response) == ["Backend Developer", "ML Engineer Intern"]
+
+
+def test_search_matches_title_or_company_ignoring_case(client, db_session):
+    headers = register_and_login(client, "filter-search@example.com")
+    seed_filter_data(db_session)
+
+    response = client.get(
+        "/api/v1/opportunities",
+        params={"search": "ai"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert titles(response) == ["Backend Developer", "AI Research Intern"]
+
+
+def test_filters_combine(client, db_session):
+    headers = register_and_login(client, "filter-combine@example.com")
+    seed_filter_data(db_session)
+
+    response = client.get(
+        "/api/v1/opportunities",
+        params={"opportunity_type": "job", "work_mode": "remote"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert titles(response) == ["Backend Developer"]
+
+
+def test_filters_with_no_matches(client, db_session):
+    headers = register_and_login(client, "filter-none@example.com")
+    seed_filter_data(db_session)
+
+    response = client.get(
+        "/api/v1/opportunities",
+        params={"opportunity_type": "job", "work_mode": "onsite"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_search_treats_percent_as_literal_text(client, db_session):
+    headers = register_and_login(client, "filter-percent@example.com")
+    seed_filter_data(db_session)
+    add_opportunity(
+        db_session,
+        title="Growth 100% Intern",
+        application_url="https://example.com/filter/5",
+    )
+
+    response = client.get(
+        "/api/v1/opportunities",
+        params={"search": "%"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert titles(response) == ["Growth 100% Intern"]
+
+
+def test_invalid_filter_values_rejected(client):
+    headers = register_and_login(client, "filter-invalid@example.com")
+
+    for params in [
+        {"work_mode": "banana"},
+        {"opportunity_type": "volunteer"},
+        {"search": ""},
+    ]:
+        response = client.get(
+            "/api/v1/opportunities",
+            params=params,
+            headers=headers,
+        )
+
+        assert response.status_code == 422

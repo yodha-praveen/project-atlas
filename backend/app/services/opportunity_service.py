@@ -24,5 +24,15 @@ def get_opportunity_list(
     db: Session,
     limit: int,
     offset: int,
+    opportunity_type: str | None = None,
+    work_mode: str | None = None,
+    search: str | None = None,
 ) -> list[Opportunity]:
-    return list_opportunities(db, limit, offset)
+    return list_opportunities(
+        db,
+        limit,
+        offset,
+        opportunity_type=opportunity_type,
+        work_mode=work_mode,
+        search=search,
+    )
