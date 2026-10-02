@@ -38,3 +38,12 @@ def list_opportunities(
     )
 
     return list(db.scalars(statement).all())
+
+def get_opportunity_by_application_url(
+    db: Session,
+    application_url: str,
+) -> Opportunity | None:
+    statement = select(Opportunity).where(
+        Opportunity.application_url == application_url
+    )
+    return db.scalar(statement)

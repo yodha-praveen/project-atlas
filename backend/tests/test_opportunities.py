@@ -2,7 +2,10 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 
-from app.repositories.opportunity_repository import create_opportunity
+from app.repositories.opportunity_repository import (
+    create_opportunity,
+    get_opportunity_by_application_url,
+)
 from app.schemas.opportunity import OpportunityCreate
 
 
@@ -172,3 +175,21 @@ def test_invalid_opportunity_type_rejected():
             opportunity_type="volunteer",
             application_url="https://example.com/apply/9",
         )
+
+def test_get_opportunity_by_application_url(db_session):
+    opportunity = add_opportunity(db_session)
+
+    found = get_opportunity_by_application_url(
+        db_session,
+        "https://example.com/apply/1",
+    )
+
+    assert found is not None
+    assert found.id == opportunity.id
+
+    missing = get_opportunity_by_application_url(
+        db_session,
+        "https://example.com/apply/does-not-exist",
+    )
+
+    assert missing is None
