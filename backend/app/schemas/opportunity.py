@@ -1,0 +1,34 @@
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+OpportunityType = Literal["internship", "job"]
+WorkMode = Literal["remote", "hybrid", "onsite"]
+
+
+class OpportunityCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=255)
+    company_name: str = Field(min_length=1, max_length=255)
+    opportunity_type: OpportunityType
+    location: str | None = Field(default=None, max_length=255)
+    work_mode: WorkMode | None = None
+    description: str | None = None
+    source_url: str | None = Field(default=None, max_length=2048)
+    application_url: str = Field(min_length=1, max_length=2048)
+    posted_date: date | None = None
+
+
+class OpportunityResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    company_name: str
+    opportunity_type: OpportunityType
+    location: str | None
+    work_mode: WorkMode | None
+    description: str | None
+    source_url: str | None
+    application_url: str
+    posted_date: date | None
