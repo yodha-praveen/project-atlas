@@ -23,6 +23,7 @@ from app.database.base import Base
 from app.models.user import User
 from app.models.profile import Profile
 from app.models.opportunity import Opportunity
+from app.models.saved_opportunity import SavedOpportunity
 
 target_metadata = Base.metadata
 
