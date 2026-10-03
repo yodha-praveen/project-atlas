@@ -1,0 +1,44 @@
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+ApplicationStatus = Literal[
+    "applied",
+    "interviewing",
+    "offer",
+    "rejected",
+    "withdrawn",
+]
+
+
+class ApplicationCreate(BaseModel):
+    opportunity_id: int
+    status: ApplicationStatus = "applied"
+    applied_date: date | None = None
+    notes: str | None = Field(default=None, max_length=5000)
+
+
+class ApplicationUpdate(BaseModel):
+    status: ApplicationStatus | None = None
+    applied_date: date | None = None
+    notes: str | None = Field(default=None, max_length=5000)
+
+    @field_validator("status")
+    @classmethod
+    def status_cannot_be_null(cls, value):
+        if value is None:
+            raise ValueError("status cannot be null")
+        return value
+
+
+class ApplicationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    opportunity_id: int
+    status: ApplicationStatus
+    applied_date: date | None
+    notes: str | None
+    created_at: datetime
+    updated_at: datetime
