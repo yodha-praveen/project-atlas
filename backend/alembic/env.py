@@ -25,6 +25,7 @@ from app.models.profile import Profile
 from app.models.opportunity import Opportunity
 from app.models.saved_opportunity import SavedOpportunity
 from app.models.application import Application
+from app.models.startup import Startup
 
 target_metadata = Base.metadata
 

@@ -1,0 +1,317 @@
+import pytest
+from pydantic import ValidationError
+from sqlalchemy.exc import IntegrityError
+
+from app.repositories.startup_repository import create_startup
+from app.schemas.startup import StartupCreate
+
+URL = "/api/v1/startups"
+
+
+def register_and_login(client, email: str) -> dict:
+    password = "TestPassword123"
+
+    client.post(
+        "/api/v1/users/",
+        json={
+            "email": email,
+            "full_name": "Startup Test User",
+            "password": password,
+        },
+    )
+
+    login_response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": email,
+            "password": password,
+        },
+    )
+
+    token = login_response.json()["access_token"]
+
+    return {"Authorization": f"Bearer {token}"}
+
+
+def add_startup(db_session, **overrides):
+    data = {
+        "name": "Example Startup",
+        "website": "https://example.com/startups/1",
+    }
+    data.update(overrides)
+
+    return create_startup(db_session, StartupCreate(**data))
+
+
+def seed_filter_data(db_session):
+    rows = [
+        ("Nimbus Labs", "Applied AI", "seed", True),
+        ("Orchid Analytics", "Forecasting", "series_a", False),
+        ("Lumen Health AI", "Medical imaging", "seed", False),
+        ("harbor robotics", "Computer vision", "series_b", True),
+    ]
+
+    for index, (name, focus, stage, hiring) in enumerate(rows, start=1):
+        add_startup(
+            db_session,
+            name=name,
+            website=f"https://example.com/filter/{index}",
+            focus_area=focus,
+            funding_stage=stage,
+            is_hiring=hiring,
+        )
+
+
+def names(response):
+    return [item["name"] for item in response.json()]
+
+
+def test_list_startups_without_token(client):
+    response = client.get(URL)
+
+    assert response.status_code == 401
+
+
+def test_get_startup_without_token(client):
+    response = client.get(f"{URL}/1")
+
+    assert response.status_code == 401
+
+
+def test_list_startups_empty(client):
+    headers = register_and_login(client, "startup-empty@example.com")
+
+    response = client.get(URL, headers=headers)
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_startup_defaults(client, db_session):
+    headers = register_and_login(client, "startup-defaults@example.com")
+    startup = add_startup(db_session)
+
+    response = client.get(f"{URL}/{startup.id}", headers=headers)
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["is_hiring"] is False
+    assert data["description"] is None
+    assert data["funding_stage"] is None
+    assert data["founded_year"] is None
+
+
+def test_list_startups_alphabetical_ignoring_case(client, db_session):
+    headers = register_and_login(client, "startup-order@example.com")
+    seed_filter_data(db_session)
+
+    response = client.get(URL, headers=headers)
+
+    assert response.status_code == 200
+    assert names(response) == [
+        "harbor robotics",
+        "Lumen Health AI",
+        "Nimbus Labs",
+        "Orchid Analytics",
+    ]
+
+
+def test_filter_by_funding_stage(client, db_session):
+    headers = register_and_login(client, "startup-stage@example.com")
+    seed_filter_data(db_session)
+
+    response = client.get(
+        URL,
+        params={"funding_stage": "seed"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert names(response) == ["Lumen Health AI", "Nimbus Labs"]
+
+
+def test_filter_by_is_hiring_true(client, db_session):
+    headers = register_and_login(client, "startup-hiring@example.com")
+    seed_filter_data(db_session)
+
+    response = client.get(
+        URL,
+        params={"is_hiring": "true"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert names(response) == ["harbor robotics", "Nimbus Labs"]
+
+
+def test_filter_by_is_hiring_false(client, db_session):
+    headers = register_and_login(client, "startup-not-hiring@example.com")
+    seed_filter_data(db_session)
+
+    response = client.get(
+        URL,
+        params={"is_hiring": "false"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert names(response) == ["Lumen Health AI", "Orchid Analytics"]
+
+
+def test_filters_combine(client, db_session):
+    headers = register_and_login(client, "startup-combine@example.com")
+    seed_filter_data(db_session)
+
+    response = client.get(
+        URL,
+        params={"funding_stage": "seed", "is_hiring": "false"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert names(response) == ["Lumen Health AI"]
+
+
+def test_filters_with_no_matches(client, db_session):
+    headers = register_and_login(client, "startup-none@example.com")
+    seed_filter_data(db_session)
+
+    response = client.get(
+        URL,
+        params={"funding_stage": "series_a", "is_hiring": "true"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_search_matches_name_or_focus_area_ignoring_case(client, db_session):
+    headers = register_and_login(client, "startup-search@example.com")
+    seed_filter_data(db_session)
+
+    response = client.get(
+        URL,
+        params={"search": "ai"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert names(response) == ["Lumen Health AI", "Nimbus Labs"]
+
+
+def test_search_treats_percent_as_literal_text(client, db_session):
+    headers = register_and_login(client, "startup-percent@example.com")
+    seed_filter_data(db_session)
+    add_startup(
+        db_session,
+        name="Growth 100% Labs",
+        website="https://example.com/filter/5",
+    )
+
+    response = client.get(
+        URL,
+        params={"search": "%"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert names(response) == ["Growth 100% Labs"]
+
+
+def test_list_startups_paging(client, db_session):
+    headers = register_and_login(client, "startup-paging@example.com")
+    seed_filter_data(db_session)
+
+    first_page = client.get(URL, params={"limit": 2}, headers=headers)
+    second_page = client.get(
+        URL,
+        params={"limit": 2, "offset": 2},
+        headers=headers,
+    )
+    last_item = client.get(
+        URL,
+        params={"limit": 2, "offset": 3},
+        headers=headers,
+    )
+
+    assert names(first_page) == ["harbor robotics", "Lumen Health AI"]
+    assert names(second_page) == ["Nimbus Labs", "Orchid Analytics"]
+    assert names(last_item) == ["Orchid Analytics"]
+
+
+def test_invalid_query_values_rejected(client):
+    headers = register_and_login(client, "startup-invalid@example.com")
+
+    for params in [
+        {"limit": 0},
+        {"limit": 101},
+        {"offset": -1},
+        {"funding_stage": "banana"},
+        {"is_hiring": "maybe"},
+        {"search": ""},
+    ]:
+        response = client.get(URL, params=params, headers=headers)
+
+        assert response.status_code == 422, params
+
+
+def test_get_startup_by_id(client, db_session):
+    headers = register_and_login(client, "startup-get@example.com")
+    startup = add_startup(
+        db_session,
+        name="Nimbus Labs",
+        website="https://example.com/nimbus",
+        description="Sample listing: language models for support teams.",
+        focus_area="NLP",
+        funding_stage="seed",
+        location="Bengaluru, India",
+        is_hiring=True,
+        careers_url="https://example.com/nimbus/careers",
+        founded_year=2022,
+    )
+
+    response = client.get(f"{URL}/{startup.id}", headers=headers)
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["id"] == startup.id
+    assert data["name"] == "Nimbus Labs"
+    assert data["website"] == "https://example.com/nimbus"
+    assert data["focus_area"] == "NLP"
+    assert data["funding_stage"] == "seed"
+    assert data["location"] == "Bengaluru, India"
+    assert data["is_hiring"] is True
+    assert data["careers_url"] == "https://example.com/nimbus/careers"
+    assert data["founded_year"] == 2022
+
+
+def test_get_startup_not_found(client):
+    headers = register_and_login(client, "startup-missing@example.com")
+
+    response = client.get(f"{URL}/9999", headers=headers)
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Startup not found"}
+
+
+def test_duplicate_website_rejected(db_session):
+    add_startup(db_session)
+
+    with pytest.raises(IntegrityError):
+        add_startup(db_session)
+
+    db_session.rollback()
+
+
+def test_invalid_funding_stage_rejected():
+    with pytest.raises(ValidationError):
+        StartupCreate(
+            name="Example Startup",
+            website="https://example.com/startups/9",
+            funding_stage="unicorn",
+        )

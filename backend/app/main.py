@@ -6,6 +6,7 @@ from app.api.profiles import router as profiles_router
 from app.api.opportunities import router as opportunities_router
 from app.api.saved_opportunities import router as saved_opportunities_router
 from app.api.applications import router as applications_router
+from app.api.startups import router as startups_router
 
 app = FastAPI(
     title = "Project Atlas API",
@@ -19,6 +20,7 @@ app.include_router(profiles_router, prefix="/api/v1")
 app.include_router(opportunities_router, prefix="/api/v1")
 app.include_router(saved_opportunities_router, prefix="/api/v1")
 app.include_router(applications_router, prefix="/api/v1")
+app.include_router(startups_router, prefix="/api/v1")
 
 @app.get("/health")
 def health_check():
