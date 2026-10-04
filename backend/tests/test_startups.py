@@ -2,7 +2,10 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 
-from app.repositories.startup_repository import create_startup
+from app.repositories.startup_repository import (
+    create_startup,
+    get_startup_by_website,
+)
 from app.schemas.startup import StartupCreate
 
 URL = "/api/v1/startups"
@@ -315,3 +318,21 @@ def test_invalid_funding_stage_rejected():
             website="https://example.com/startups/9",
             funding_stage="unicorn",
         )
+
+def test_get_startup_by_website(db_session):
+    startup = add_startup(db_session)
+
+    found = get_startup_by_website(
+        db_session,
+        "https://example.com/startups/1",
+    )
+
+    assert found is not None
+    assert found.id == startup.id
+
+    missing = get_startup_by_website(
+        db_session,
+        "https://example.com/startups/does-not-exist",
+    )
+
+    assert missing is None
