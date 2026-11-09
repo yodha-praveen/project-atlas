@@ -29,6 +29,7 @@ def read_opportunities(
     opportunity_type: OpportunityType | None = None,
     work_mode: WorkMode | None = None,
     search: str | None = Query(default=None, min_length=1, max_length=100),
+    startup_id: int | None = Query(default=None, ge=1),
     db: Session = Depends(get_db),
 ):
     return get_opportunity_list(
@@ -38,6 +39,7 @@ def read_opportunities(
         opportunity_type,
         work_mode,
         search,
+        startup_id,
     )
 
 

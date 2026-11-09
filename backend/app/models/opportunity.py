@@ -1,9 +1,10 @@
 from datetime import date
 
-from sqlalchemy import Date, String, Text
+from sqlalchemy import Date, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
+from app.models.startup import Startup  # noqa: F401
 
 
 class Opportunity(Base):
@@ -23,3 +24,8 @@ class Opportunity(Base):
         nullable=False,
     )
     posted_date: Mapped[date | None] = mapped_column(Date)
+
+    startup_id: Mapped[int | None] = mapped_column(
+        ForeignKey("startups.id", name="fk_opportunities_startup_id"),
+        index=True,
+    )

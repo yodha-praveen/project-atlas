@@ -17,6 +17,7 @@ class OpportunityCreate(BaseModel):
     source_url: str | None = Field(default=None, max_length=2048)
     application_url: str = Field(min_length=1, max_length=2048)
     posted_date: date | None = None
+    startup_id: int | None = None
 
 
 class OpportunityResponse(BaseModel):
@@ -32,3 +33,4 @@ class OpportunityResponse(BaseModel):
     source_url: str | None
     application_url: str
     posted_date: date | None
+    startup_id: int | None

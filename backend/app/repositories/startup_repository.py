@@ -55,3 +55,12 @@ def list_startups(
     )
 
     return list(db.scalars(statement).all())
+
+def list_startups_by_name(db: Session, name: str) -> list[Startup]:
+    statement = (
+        select(Startup)
+        .where(func.lower(Startup.name) == name.strip().lower())
+        .order_by(Startup.id)
+    )
+
+    return list(db.scalars(statement).all())

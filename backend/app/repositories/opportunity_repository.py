@@ -32,6 +32,7 @@ def list_opportunities(
     opportunity_type: str | None = None,
     work_mode: str | None = None,
     search: str | None = None,
+    startup_id: int | None = None,
 ) -> list[Opportunity]:
     statement = select(Opportunity)
 
@@ -42,6 +43,9 @@ def list_opportunities(
 
     if work_mode is not None:
         statement = statement.where(Opportunity.work_mode == work_mode)
+
+    if startup_id is not None:
+        statement = statement.where(Opportunity.startup_id == startup_id)
 
     if search:
         statement = statement.where(
@@ -67,3 +71,25 @@ def get_opportunity_by_application_url(
         Opportunity.application_url == application_url
     )
     return db.scalar(statement)
+
+def list_unlinked_opportunities(db: Session) -> list[Opportunity]:
+    statement = (
+        select(Opportunity)
+        .where(Opportunity.startup_id.is_(None))
+        .order_by(Opportunity.id)
+    )
+
+    return list(db.scalars(statement).all())
+
+
+def set_opportunity_startup(
+    db: Session,
+    opportunity: Opportunity,
+    startup_id: int,
+) -> Opportunity:
+    opportunity.startup_id = startup_id
+
+    db.commit()
+    db.refresh(opportunity)
+
+    return opportunity
