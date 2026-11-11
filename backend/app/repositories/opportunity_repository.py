@@ -93,3 +93,8 @@ def set_opportunity_startup(
     db.refresh(opportunity)
 
     return opportunity
+
+def list_all_opportunities(db: Session) -> list[Opportunity]:
+    statement = select(Opportunity).order_by(Opportunity.id.desc())
+
+    return list(db.scalars(statement).all())
