@@ -31,3 +31,8 @@ Thumbs.db
 *.db
 *.sqlite
 *.sqlite3
+
+
+# Personal data files (your real CSV imports). Only the templates are tracked.
+backend/data/*
+!backend/data/templates/
