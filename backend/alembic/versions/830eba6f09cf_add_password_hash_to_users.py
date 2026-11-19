@@ -21,8 +21,20 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     """Upgrade schema."""
 
-    # The column may already exist because an earlier SQLite migration
-    # attempt partially completed.
+    # On a brand-new database the column does not exist yet, so add it first.
+    # On a database where an earlier partial attempt already created it,
+    # skip this step.
+    existing_columns = [
+        column["name"]
+        for column in sa.inspect(op.get_bind()).get_columns("users")
+    ]
+
+    if "password_hash" not in existing_columns:
+        op.add_column(
+            "users",
+            sa.Column("password_hash", sa.String(length=255), nullable=True),
+        )
+
     op.execute(
         "UPDATE users "
         "SET password_hash = 'MIGRATION_REQUIRED' "
