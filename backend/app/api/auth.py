@@ -1,14 +1,17 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import ValidationError
 
-from app.core.security import create_access_token
 from app.database.connection import get_db
-from app.schemas.user import TokenResponse, UserLogin
+from app.schemas.user import RefreshTokenRequest, TokenResponse, UserLogin
 from app.services.auth_service import (
     InvalidCredentialsError,
+    InvalidRefreshTokenError,
     authenticate_user,
+    issue_token_pair,
+    logout_refresh_token,
+    rotate_refresh_token,
 )
 
 
@@ -31,12 +34,7 @@ def login(
             detail="Invalid email or password",
         )
 
-    access_token = create_access_token(user.id)
-
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-    }
+    return issue_token_pair(db, user.id)
 
 @router.post("/token", response_model=TokenResponse)
 def login_with_form(
@@ -57,9 +55,27 @@ def login_with_form(
     except (ValidationError, InvalidCredentialsError):
         raise invalid_credentials
 
-    access_token = create_access_token(user.id)
+    return issue_token_pair(db, user.id)
 
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-    }
+
+@router.post("/refresh", response_model=TokenResponse)
+def refresh_tokens(
+    body: RefreshTokenRequest,
+    db: Session = Depends(get_db),
+):
+    try:
+        return rotate_refresh_token(db, body.refresh_token)
+    except InvalidRefreshTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired refresh token",
+        )
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    body: RefreshTokenRequest,
+    db: Session = Depends(get_db),
+):
+    logout_refresh_token(db, body.refresh_token)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

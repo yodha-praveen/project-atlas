@@ -187,3 +187,17 @@ def test_deadline_migration_round_trip(database):
         for column in inspect(database.engine).get_columns("applications")
     }
     assert "deadline" in columns
+
+
+def test_refresh_tokens_migration_round_trip(database):
+    command.upgrade(database.config, "6ab5ca17bcb9")
+    assert current_revision(database) == "6ab5ca17bcb9"
+    assert "refresh_tokens" in inspect(database.engine).get_table_names()
+
+    command.downgrade(database.config, "-1")
+    assert current_revision(database) == "8df24035728c"
+    assert "refresh_tokens" not in inspect(database.engine).get_table_names()
+
+    command.upgrade(database.config, "6ab5ca17bcb9")
+    assert current_revision(database) == "6ab5ca17bcb9"
+    assert "refresh_tokens" in inspect(database.engine).get_table_names()
