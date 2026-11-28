@@ -12,7 +12,32 @@ ROLE_POINTS = 40
 SKILL_POINTS_EACH = 8
 SKILL_POINTS_MAX = 40
 WORK_MODE_POINTS = 20
+WORK_MODE_PARTIAL_POINTS = 10
 WORK_MODE_UNKNOWN_POINTS = 10
+LOCATION_BONUS_POINTS = 5
+EXPERIENCE_PENALTY_POINTS = 10
+
+SYNONYM_GROUPS = (
+    ("ml", "machine learning"),
+    ("ai", "artificial intelligence"),
+    ("nlp", "natural language processing"),
+    ("dl", "deep learning"),
+    ("cv", "computer vision"),
+    ("llm", "large language model", "llms", "large language models"),
+)
+SYNONYMS: dict[str, tuple[str, ...]] = {
+    term: group
+    for group in SYNONYM_GROUPS
+    for term in group
+}
+MULTI_WORD_SYNONYMS = tuple(
+    sorted(
+        (term for term in SYNONYMS if " " in term),
+        key=len,
+        reverse=True,
+    )
+)
+SENIOR_LEVEL_TERMS = ("senior", "sr", "staff", "principal", "lead", "director")
 
 
 @dataclass
@@ -21,6 +46,8 @@ class MatchResult:
     matched_roles: list[str] = field(default_factory=list)
     matched_skills: list[str] = field(default_factory=list)
     work_mode: str = "no_preference"
+    location_match: bool = False
+    experience_mismatch: bool = False
 
     @property
     def is_relevant(self) -> bool:
@@ -45,24 +72,65 @@ def _contains_term(text: str, term: str) -> bool:
     return re.search(pattern, text.lower()) is not None
 
 
-def _role_matches(title: str, role: str) -> bool:
-    words = role.lower().split()
+def _term_or_synonym_in_text(text: str, term: str) -> bool:
+    candidates = SYNONYMS.get(term.lower(), (term.lower(),))
+    return any(_contains_term(text, candidate) for candidate in candidates)
 
-    return bool(words) and all(_contains_term(title, word) for word in words)
+
+def _role_units(role: str) -> list[str]:
+    remaining = role.lower().strip()
+    units: list[str] = []
+
+    while remaining:
+        matched_phrase = next(
+            (
+                phrase
+                for phrase in MULTI_WORD_SYNONYMS
+                if remaining == phrase or remaining.startswith(f"{phrase} ")
+            ),
+            None,
+        )
+        if matched_phrase:
+            units.append(matched_phrase)
+            remaining = remaining[len(matched_phrase) :].strip()
+        else:
+            word, _, rest = remaining.partition(" ")
+            units.append(word)
+            remaining = rest.strip()
+
+    return units
+
+
+def _role_matches(title: str, role: str) -> bool:
+    units = _role_units(role)
+    return bool(units) and all(_term_or_synonym_in_text(title, unit) for unit in units)
+
+
+def _location_matches(profile_location: str | None, opp_location: str | None) -> bool:
+    if not profile_location or not opp_location:
+        return False
+
+    p_loc = profile_location.strip().lower()
+    o_loc = opp_location.strip().lower()
+    if not p_loc or not o_loc or p_loc == "remote" or o_loc == "remote":
+        return False
+
+    return _contains_term(o_loc, p_loc) or _contains_term(p_loc, o_loc)
 
 
 def score_opportunity(profile, opportunity) -> MatchResult:
     searchable = f"{opportunity.title} {opportunity.description or ''}"
+    roles = _unique(profile.target_roles)
 
     matched_roles = [
         role
-        for role in _unique(profile.target_roles)
+        for role in roles
         if _role_matches(opportunity.title, role)
     ]
     matched_skills = [
         skill
         for skill in _unique(profile.skills)
-        if _contains_term(searchable, skill)
+        if _term_or_synonym_in_text(searchable, skill)
     ]
 
     score = ROLE_POINTS if matched_roles else 0
@@ -79,14 +147,41 @@ def score_opportunity(profile, opportunity) -> MatchResult:
     elif opportunity.work_mode == preference:
         work_mode = "match"
         score += WORK_MODE_POINTS
+    elif "hybrid" in (preference, opportunity.work_mode):
+        work_mode = "partial"
+        score += WORK_MODE_PARTIAL_POINTS
     else:
         work_mode = "mismatch"
+
+    location_match = _location_matches(
+        getattr(profile, "location", None),
+        getattr(opportunity, "location", None),
+    )
+    if location_match:
+        score += LOCATION_BONUS_POINTS
+
+    profile_wants_senior = any(
+        _contains_term(role, term)
+        for role in roles
+        for term in SENIOR_LEVEL_TERMS
+    )
+    opportunity_is_senior = any(
+        _contains_term(opportunity.title, term)
+        for term in SENIOR_LEVEL_TERMS
+    )
+    experience_mismatch = opportunity_is_senior and not profile_wants_senior
+    if experience_mismatch:
+        score -= EXPERIENCE_PENALTY_POINTS
+
+    score = max(0, min(100, score))
 
     return MatchResult(
         score=score,
         matched_roles=matched_roles,
         matched_skills=matched_skills,
         work_mode=work_mode,
+        location_match=location_match,
+        experience_mismatch=experience_mismatch,
     )
 
 
@@ -116,6 +211,8 @@ def get_recommendations(
                 matched_roles=result.matched_roles,
                 matched_skills=result.matched_skills,
                 work_mode=result.work_mode,
+                location_match=result.location_match,
+                experience_mismatch=result.experience_mismatch,
             ),
             opportunity=OpportunityResponse.model_validate(opportunity),
         )

@@ -125,6 +125,8 @@ def test_recommendation_reasons(client, db_session):
         "matched_roles": ["ML Engineer"],
         "matched_skills": ["Python", "PyTorch", "SQL"],
         "work_mode": "match",
+        "location_match": False,
+        "experience_mismatch": False,
     }
     assert best["opportunity"]["application_url"] == (
         "https://example.com/recommendations/2"

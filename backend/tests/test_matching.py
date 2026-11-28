@@ -221,3 +221,80 @@ def test_perfect_score_is_100():
 
     assert result.score == 100
     assert result.work_mode == "match"
+
+
+def test_role_matches_via_synonym_map():
+    result = score_opportunity(
+        make_profile(target_roles=["ML Engineer"]),
+        make_opportunity(title="Machine Learning Engineer"),
+    )
+
+    assert result.matched_roles == ["ML Engineer"]
+    assert result.score == 40
+
+    reverse = score_opportunity(
+        make_profile(target_roles=["Machine Learning Engineer"]),
+        make_opportunity(title="ML Engineer"),
+    )
+    assert reverse.matched_roles == ["Machine Learning Engineer"]
+
+
+def test_skill_matches_via_synonym_map():
+    result = score_opportunity(
+        make_profile(skills=["NLP", "Artificial Intelligence"]),
+        make_opportunity(
+            description="Work on Natural Language Processing and AI systems."
+        ),
+    )
+
+    assert result.matched_skills == ["NLP", "Artificial Intelligence"]
+    assert result.score == 16
+
+
+def test_hybrid_gets_partial_credit_for_remote_or_onsite_preference():
+    remote_pref = score_opportunity(
+        make_profile(remote_preference="remote"),
+        make_opportunity(work_mode="hybrid"),
+    )
+    hybrid_pref = score_opportunity(
+        make_profile(remote_preference="hybrid"),
+        make_opportunity(work_mode="onsite"),
+    )
+
+    assert remote_pref.work_mode == "partial"
+    assert remote_pref.score == 10
+    assert hybrid_pref.work_mode == "partial"
+    assert hybrid_pref.score == 10
+
+
+def test_location_match_adds_bonus_and_caps_at_100():
+    profile = SimpleNamespace(
+        target_roles=["ML Engineer"],
+        skills=["Python", "PyTorch", "SQL", "Docker", "Git"],
+        remote_preference="remote",
+        location="Bengaluru",
+    )
+    opp = SimpleNamespace(
+        title="ML Engineer",
+        description="Python PyTorch SQL Docker Git",
+        work_mode="remote",
+        location="Bengaluru, India",
+    )
+
+    result = score_opportunity(profile, opp)
+    assert result.location_match is True
+    assert result.score == 100
+
+
+def test_senior_title_applies_penalty_unless_targeted():
+    junior_profile = make_profile(target_roles=["ML Engineer"])
+    senior_opp = make_opportunity(title="Senior ML Engineer")
+
+    penalized = score_opportunity(junior_profile, senior_opp)
+    assert penalized.experience_mismatch is True
+    assert penalized.score == 30
+
+    senior_profile = make_profile(target_roles=["Senior ML Engineer"])
+    not_penalized = score_opportunity(senior_profile, senior_opp)
+    assert not_penalized.experience_mismatch is False
+    assert not_penalized.score == 40
