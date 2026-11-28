@@ -98,6 +98,7 @@ def test_create_application_defaults(client, db_session):
     assert data["opportunity_id"] == opportunity.id
     assert data["status"] == "applied"
     assert data["applied_date"] is None
+    assert data["deadline"] is None
     assert data["notes"] is None
     assert "id" in data
     assert data["created_at"].endswith("Z")
@@ -457,3 +458,40 @@ def test_applications_are_private_to_each_user(client, db_session):
     assert other_list.json() == []
     assert owner_get.status_code == 200
     assert owner_get.json()["status"] == "applied"
+
+
+def test_planned_application_with_deadline_and_transition(client, db_session):
+    headers = register_and_login(client, "app-planned@example.com")
+    opportunity = add_opportunity(db_session, 1)
+
+    created = create_application_via_api(
+        client,
+        headers,
+        opportunity.id,
+        status="planned",
+        deadline="2026-12-05",
+        notes="Tailor resume first",
+    )
+    assert created.status_code == 201
+    data = created.json()
+    assert data["status"] == "planned"
+    assert data["deadline"] == "2026-12-05"
+
+    filtered = client.get(f"{URL}?status=planned", headers=headers)
+    assert filtered.status_code == 200
+    assert [item["id"] for item in filtered.json()] == [data["id"]]
+
+    updated = client.patch(
+        f"{URL}/{data['id']}",
+        json={
+            "status": "applied",
+            "applied_date": "2026-12-01",
+            "deadline": None,
+        },
+        headers=headers,
+    )
+    assert updated.status_code == 200
+    updated_data = updated.json()
+    assert updated_data["status"] == "applied"
+    assert updated_data["applied_date"] == "2026-12-01"
+    assert updated_data["deadline"] is None

@@ -138,7 +138,7 @@ def test_upgrading_twice_is_harmless(database):
 
 
 def test_closed_at_migration_round_trip(database):
-    command.upgrade(database.config, "head")
+    command.upgrade(database.config, "7383a679b710")
     assert current_revision(database) == "7383a679b710"
     columns = {
         column["name"]
@@ -154,10 +154,36 @@ def test_closed_at_migration_round_trip(database):
     }
     assert "closed_at" not in columns
 
-    command.upgrade(database.config, "head")
+    command.upgrade(database.config, "7383a679b710")
     assert current_revision(database) == "7383a679b710"
     columns = {
         column["name"]
         for column in inspect(database.engine).get_columns("opportunities")
     }
     assert "closed_at" in columns
+
+
+def test_deadline_migration_round_trip(database):
+    command.upgrade(database.config, "8df24035728c")
+    assert current_revision(database) == "8df24035728c"
+    columns = {
+        column["name"]
+        for column in inspect(database.engine).get_columns("applications")
+    }
+    assert "deadline" in columns
+
+    command.downgrade(database.config, "-1")
+    assert current_revision(database) == "7383a679b710"
+    columns = {
+        column["name"]
+        for column in inspect(database.engine).get_columns("applications")
+    }
+    assert "deadline" not in columns
+
+    command.upgrade(database.config, "8df24035728c")
+    assert current_revision(database) == "8df24035728c"
+    columns = {
+        column["name"]
+        for column in inspect(database.engine).get_columns("applications")
+    }
+    assert "deadline" in columns
