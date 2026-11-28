@@ -69,7 +69,8 @@ def test_list_opportunities_empty(client):
     response = client.get("/api/v1/opportunities", headers=headers)
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert response.json()["items"] == []
+    assert response.json()["total"] == 0
 
 
 def test_list_opportunities_newest_first(client, db_session):
@@ -89,7 +90,7 @@ def test_list_opportunities_newest_first(client, db_session):
     response = client.get("/api/v1/opportunities", headers=headers)
 
     assert response.status_code == 200
-    assert [item["title"] for item in response.json()] == ["Second", "First"]
+    assert [item["title"] for item in response.json()["items"]] == ["Second", "First"]
 
 
 def test_get_opportunity_by_id(client, db_session):
@@ -142,8 +143,10 @@ def test_list_opportunities_paging(client, db_session):
         headers=headers,
     )
 
-    assert [item["title"] for item in first_page.json()] == ["Three", "Two"]
-    assert [item["title"] for item in second_page.json()] == ["One"]
+    assert [item["title"] for item in first_page.json()["items"]] == ["Three", "Two"]
+    assert first_page.json()["total"] == 3
+    assert [item["title"] for item in second_page.json()["items"]] == ["One"]
+    assert second_page.json()["total"] == 3
 
 
 def test_list_opportunities_invalid_paging(client):
@@ -214,7 +217,7 @@ def seed_filter_data(db_session):
 
 
 def titles(response):
-    return [item["title"] for item in response.json()]
+    return [item["title"] for item in response.json()["items"]]
 
 
 def test_filter_by_opportunity_type(client, db_session):
@@ -284,7 +287,8 @@ def test_filters_with_no_matches(client, db_session):
     )
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert response.json()["items"] == []
+    assert response.json()["total"] == 0
 
 
 def test_search_treats_percent_as_literal_text(client, db_session):

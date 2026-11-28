@@ -327,9 +327,10 @@ def test_existing_startup_is_skipped_and_never_overwritten(
 
     assert (summary.created, summary.duplicates) == (0, 1)
 
-    startups = list_startups(db_session, 100, 0)
+    startups, total = list_startups(db_session, 100, 0)
 
     assert len(startups) == 1
+    assert total == 1
     assert startups[0].name == "Existing"
 
 
@@ -370,7 +371,7 @@ def test_cli_dry_run_writes_nothing(run_cli, db_session, tmp_path, capsys):
 
     assert exit_code == 0
     assert "1 would be created" in output
-    assert list_startups(db_session, 100, 0) == []
+    assert list_startups(db_session, 100, 0) == ([], 0)
 
 
 def test_cli_reports_a_missing_file(run_cli, tmp_path, capsys):

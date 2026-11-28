@@ -81,7 +81,8 @@ def test_list_saved_empty(client):
     response = client.get("/api/v1/saved-opportunities", headers=headers)
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert response.json()["items"] == []
+    assert response.json()["total"] == 0
 
 
 def test_save_opportunity(client, db_session):
@@ -103,7 +104,7 @@ def test_save_opportunity(client, db_session):
 
     listing = client.get("/api/v1/saved-opportunities", headers=headers)
 
-    assert [item["opportunity"]["id"] for item in listing.json()] == [
+    assert [item["opportunity"]["id"] for item in listing.json()["items"]] == [
         opportunity.id
     ]
 
@@ -134,7 +135,8 @@ def test_save_twice_is_idempotent(client, db_session):
 
     listing = client.get("/api/v1/saved-opportunities", headers=headers)
 
-    assert len(listing.json()) == 1
+    assert len(listing.json()["items"]) == 1
+    assert listing.json()["total"] == 1
 
 
 def test_saved_list_is_newest_saved_first(client, db_session):
@@ -149,7 +151,7 @@ def test_saved_list_is_newest_saved_first(client, db_session):
     response = client.get("/api/v1/saved-opportunities", headers=headers)
 
     assert response.status_code == 200
-    assert [item["opportunity"]["title"] for item in response.json()] == [
+    assert [item["opportunity"]["title"] for item in response.json()["items"]] == [
         "Opportunity 1",
         "Opportunity 2",
     ]
@@ -177,13 +179,15 @@ def test_saved_list_paging(client, db_session):
         headers=headers,
     )
 
-    assert [i["opportunity"]["title"] for i in first_page.json()] == [
+    assert [i["opportunity"]["title"] for i in first_page.json()["items"]] == [
         "Opportunity 3",
         "Opportunity 2",
     ]
-    assert [i["opportunity"]["title"] for i in second_page.json()] == [
+    assert first_page.json()["total"] == 3
+    assert [i["opportunity"]["title"] for i in second_page.json()["items"]] == [
         "Opportunity 1",
     ]
+    assert second_page.json()["total"] == 3
 
 
 def test_saved_list_invalid_paging(client):
@@ -212,7 +216,8 @@ def test_unsave_opportunity(client, db_session):
 
     listing = client.get("/api/v1/saved-opportunities", headers=headers)
 
-    assert listing.json() == []
+    assert listing.json()["items"] == []
+    assert listing.json()["total"] == 0
 
 
 def test_unsave_when_not_saved(client, db_session):
@@ -246,6 +251,6 @@ def test_saved_lists_are_private_to_each_user(client, db_session):
         headers=owner_headers,
     )
 
-    assert other_listing.json() == []
+    assert other_listing.json()["items"] == []
     assert other_delete.status_code == 404
-    assert len(owner_listing.json()) == 1
+    assert len(owner_listing.json()["items"]) == 1

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models.user import User
+from app.schemas.common import PaginatedResponse
 from app.schemas.application import (
     ApplicationCreate,
     ApplicationResponse,
@@ -52,7 +53,7 @@ def create_my_application(
         )
 
 
-@router.get("", response_model=list[ApplicationResponse])
+@router.get("", response_model=PaginatedResponse[ApplicationResponse])
 def read_my_applications(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models.user import User
+from app.schemas.common import PaginatedResponse
 from app.schemas.saved_opportunity import SavedOpportunityResponse
 from app.services.opportunity_service import OpportunityNotFoundError
 from app.services.saved_opportunity_service import (
@@ -20,7 +21,7 @@ router = APIRouter(
 )
 
 
-@router.get("", response_model=list[SavedOpportunityResponse])
+@router.get("", response_model=PaginatedResponse[SavedOpportunityResponse])
 def read_saved_opportunities(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),

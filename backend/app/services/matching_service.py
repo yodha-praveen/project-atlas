@@ -96,7 +96,7 @@ def get_recommendations(
     user_id: int,
     limit: int,
     offset: int,
-) -> list[RecommendationResponse]:
+) -> dict:
     profile = get_user_profile(db, user_id)
 
     scored = []
@@ -109,7 +109,7 @@ def get_recommendations(
 
     scored.sort(key=lambda pair: (-pair[0].score, -pair[1].id))
 
-    return [
+    items = [
         RecommendationResponse(
             score=result.score,
             reasons=MatchReasons(
@@ -121,3 +121,9 @@ def get_recommendations(
         )
         for result, opportunity in scored[offset : offset + limit]
     ]
+    return {
+        "items": items,
+        "total": len(scored),
+        "limit": limit,
+        "offset": offset,
+    }

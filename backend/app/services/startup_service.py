@@ -27,8 +27,8 @@ def get_startup_list(
     funding_stage: str | None = None,
     is_hiring: bool | None = None,
     search: str | None = None,
-) -> list[Startup]:
-    return list_startups(
+) -> dict:
+    items, total = list_startups(
         db,
         limit,
         offset,
@@ -36,3 +36,9 @@ def get_startup_list(
         is_hiring=is_hiring,
         search=search,
     )
+    return {
+        "items": items,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }

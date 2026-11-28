@@ -1,7 +1,16 @@
 from datetime import datetime, timezone
-from typing import Annotated
+from typing import Annotated, Generic, TypeVar
 
-from pydantic import PlainSerializer
+from pydantic import BaseModel, PlainSerializer
+
+T = TypeVar("T")
+
+
+class PaginatedResponse(BaseModel, Generic[T]):
+    items: list[T]
+    total: int
+    limit: int
+    offset: int
 
 
 def serialize_utc_datetime(value: datetime | None) -> str | None:

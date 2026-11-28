@@ -1,4 +1,4 @@
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.analysis import Analysis
@@ -28,18 +28,15 @@ def get_opportunity_by_id(
     return db.get(Opportunity, opportunity_id)
 
 
-def list_opportunities(
-    db: Session,
-    limit: int,
-    offset: int,
+def _apply_opportunity_filters(
+    statement,
+    *,
     opportunity_type: str | None = None,
     work_mode: str | None = None,
     search: str | None = None,
     startup_id: int | None = None,
     include_closed: bool = False,
-) -> list[Opportunity]:
-    statement = select(Opportunity)
-
+):
     if not include_closed:
         statement = statement.where(Opportunity.closed_at.is_(None))
 
@@ -62,13 +59,40 @@ def list_opportunities(
             )
         )
 
+    return statement
+
+
+def list_opportunities(
+    db: Session,
+    limit: int,
+    offset: int,
+    opportunity_type: str | None = None,
+    work_mode: str | None = None,
+    search: str | None = None,
+    startup_id: int | None = None,
+    include_closed: bool = False,
+) -> tuple[list[Opportunity], int]:
+    filter_kwargs = dict(
+        opportunity_type=opportunity_type,
+        work_mode=work_mode,
+        search=search,
+        startup_id=startup_id,
+        include_closed=include_closed,
+    )
+    total = db.scalar(
+        _apply_opportunity_filters(
+            select(func.count()).select_from(Opportunity),
+            **filter_kwargs,
+        )
+    ) or 0
     statement = (
-        statement.order_by(Opportunity.id.desc())
+        _apply_opportunity_filters(select(Opportunity), **filter_kwargs)
+        .order_by(Opportunity.id.desc())
         .limit(limit)
         .offset(offset)
     )
 
-    return list(db.scalars(statement).all())
+    return list(db.scalars(statement).all()), total
 
 def get_opportunity_by_application_url(
     db: Session,

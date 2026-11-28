@@ -66,7 +66,7 @@ def seed_filter_data(db_session):
 
 
 def names(response):
-    return [item["name"] for item in response.json()]
+    return [item["name"] for item in response.json()["items"]]
 
 
 def test_list_startups_without_token(client):
@@ -87,7 +87,8 @@ def test_list_startups_empty(client):
     response = client.get(URL, headers=headers)
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert response.json()["items"] == []
+    assert response.json()["total"] == 0
 
 
 def test_startup_defaults(client, db_session):
@@ -188,7 +189,8 @@ def test_filters_with_no_matches(client, db_session):
     )
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert response.json()["items"] == []
+    assert response.json()["total"] == 0
 
 
 def test_search_matches_name_or_focus_area_ignoring_case(client, db_session):

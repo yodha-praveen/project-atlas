@@ -24,16 +24,13 @@ def get_startup_by_website(db: Session, website: str) -> Startup | None:
     return db.scalar(statement)
 
 
-def list_startups(
-    db: Session,
-    limit: int,
-    offset: int,
+def _apply_startup_filters(
+    statement,
+    *,
     funding_stage: str | None = None,
     is_hiring: bool | None = None,
     search: str | None = None,
-) -> list[Startup]:
-    statement = select(Startup)
-
+):
     if funding_stage is not None:
         statement = statement.where(Startup.funding_stage == funding_stage)
 
@@ -48,13 +45,36 @@ def list_startups(
             )
         )
 
+    return statement
+
+
+def list_startups(
+    db: Session,
+    limit: int,
+    offset: int,
+    funding_stage: str | None = None,
+    is_hiring: bool | None = None,
+    search: str | None = None,
+) -> tuple[list[Startup], int]:
+    filter_kwargs = dict(
+        funding_stage=funding_stage,
+        is_hiring=is_hiring,
+        search=search,
+    )
+    total = db.scalar(
+        _apply_startup_filters(
+            select(func.count()).select_from(Startup),
+            **filter_kwargs,
+        )
+    ) or 0
     statement = (
-        statement.order_by(func.lower(Startup.name), Startup.id)
+        _apply_startup_filters(select(Startup), **filter_kwargs)
+        .order_by(func.lower(Startup.name), Startup.id)
         .limit(limit)
         .offset(offset)
     )
 
-    return list(db.scalars(statement).all())
+    return list(db.scalars(statement).all()), total
 
 def list_startups_by_name(db: Session, name: str) -> list[Startup]:
     statement = (

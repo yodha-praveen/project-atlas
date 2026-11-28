@@ -1,5 +1,8 @@
 from fastapi import FastAPI
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.core.config import settings
 from app.api.auth import router as auth_router
@@ -34,6 +37,17 @@ app.include_router(applications_router, prefix="/api/v1")
 app.include_router(startups_router, prefix="/api/v1")
 app.include_router(recommendations_router, prefix="/api/v1")
 app.include_router(analysis_router, prefix="/api/v1")
+
+@app.exception_handler(RequestValidationError)
+def validation_exception_handler(request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": "Validation error",
+            "errors": jsonable_encoder(exc.errors()),
+        },
+    )
+
 
 @app.get("/health")
 def health_check():

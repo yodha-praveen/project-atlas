@@ -76,7 +76,7 @@ def seed_ranking_data(db_session):
 
 
 def titles(response):
-    return [item["opportunity"]["title"] for item in response.json()]
+    return [item["opportunity"]["title"] for item in response.json()["items"]]
 
 
 def test_recommendations_without_token(client):
@@ -108,7 +108,7 @@ def test_recommendations_are_ranked_by_score(client, db_session):
         "Data Analyst",
         "Backend Developer",
     ]
-    assert [item["score"] for item in response.json()] == [84, 48, 36, 18]
+    assert [item["score"] for item in response.json()["items"]] == [84, 48, 36, 18]
 
 
 def test_recommendation_reasons(client, db_session):
@@ -116,7 +116,7 @@ def test_recommendation_reasons(client, db_session):
     save_ranking_profile(client, headers)
     seed_ranking_data(db_session)
 
-    items = client.get(URL, headers=headers).json()
+    items = client.get(URL, headers=headers).json()["items"]
     by_title = {item["opportunity"]["title"]: item for item in items}
 
     best = by_title["ML Engineer"]
@@ -153,7 +153,7 @@ def test_ties_are_broken_by_newest_first(client, db_session):
 
     response = client.get(URL, headers=headers)
 
-    assert [item["score"] for item in response.json()] == [28, 28]
+    assert [item["score"] for item in response.json()["items"]] == [28, 28]
     assert titles(response) == ["Beta Role", "Alpha Role"]
 
 
@@ -165,7 +165,8 @@ def test_empty_profile_gets_no_recommendations(client, db_session):
     response = client.get(URL, headers=headers)
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert response.json()["items"] == []
+    assert response.json()["total"] == 0
 
 
 def test_recommendations_paging(client, db_session):
@@ -182,9 +183,11 @@ def test_recommendations_paging(client, db_session):
     past_the_end = client.get(URL, params={"offset": 10}, headers=headers)
 
     assert titles(first_page) == ["ML Engineer", "Junior ML Engineer"]
+    assert first_page.json()["total"] == 4
     assert titles(second_page) == ["Data Analyst", "Backend Developer"]
     assert past_the_end.status_code == 200
-    assert past_the_end.json() == []
+    assert past_the_end.json()["items"] == []
+    assert past_the_end.json()["total"] == 4
 
 
 def test_invalid_paging(client):
@@ -215,7 +218,7 @@ def test_recommendations_follow_profile_changes(client, db_session):
 
     assert len(titles(before)) == 4
     assert titles(after) == ["Chef"]
-    assert after.json()[0]["score"] == 28
+    assert after.json()["items"][0]["score"] == 28
 
 
 def test_recommendations_are_private_to_each_user(client, db_session):

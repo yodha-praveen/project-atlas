@@ -29,8 +29,8 @@ def get_opportunity_list(
     search: str | None = None,
     startup_id: int | None = None,
     include_closed: bool = False,
-) -> list[Opportunity]:
-    return list_opportunities(
+) -> dict:
+    items, total = list_opportunities(
         db,
         limit,
         offset,
@@ -40,3 +40,9 @@ def get_opportunity_list(
         startup_id=startup_id,
         include_closed=include_closed,
     )
+    return {
+        "items": items,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }

@@ -59,8 +59,14 @@ def get_user_application_list(
     limit: int,
     offset: int,
     status: str | None = None,
-) -> list[Application]:
-    return list_applications(db, user_id, limit, offset, status)
+) -> dict:
+    items, total = list_applications(db, user_id, limit, offset, status)
+    return {
+        "items": items,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }
 
 
 def update_user_application(

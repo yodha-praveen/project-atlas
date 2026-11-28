@@ -60,7 +60,12 @@ def get_saved_opportunity_list(
     user_id: int,
     limit: int,
     offset: int,
-) -> list[SavedOpportunityResponse]:
-    pairs = list_saved_opportunities(db, user_id, limit, offset)
+) -> dict:
+    pairs, total = list_saved_opportunities(db, user_id, limit, offset)
 
-    return [to_response(saved, opportunity) for saved, opportunity in pairs]
+    return {
+        "items": [to_response(saved, opportunity) for saved, opportunity in pairs],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }

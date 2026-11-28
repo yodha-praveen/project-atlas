@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.application import Application
@@ -46,25 +46,46 @@ def get_application_for_opportunity(
     return db.scalar(statement)
 
 
+def _apply_application_filters(
+    statement,
+    *,
+    user_id: int,
+    status: str | None = None,
+):
+    statement = statement.where(Application.user_id == user_id)
+
+    if status is not None:
+        statement = statement.where(Application.status == status)
+
+    return statement
+
+
 def list_applications(
     db: Session,
     user_id: int,
     limit: int,
     offset: int,
     status: str | None = None,
-) -> list[Application]:
-    statement = select(Application).where(Application.user_id == user_id)
-
-    if status is not None:
-        statement = statement.where(Application.status == status)
-
+) -> tuple[list[Application], int]:
+    total = db.scalar(
+        _apply_application_filters(
+            select(func.count()).select_from(Application),
+            user_id=user_id,
+            status=status,
+        )
+    ) or 0
     statement = (
-        statement.order_by(Application.updated_at.desc(), Application.id.desc())
+        _apply_application_filters(
+            select(Application),
+            user_id=user_id,
+            status=status,
+        )
+        .order_by(Application.updated_at.desc(), Application.id.desc())
         .limit(limit)
         .offset(offset)
     )
 
-    return list(db.scalars(statement).all())
+    return list(db.scalars(statement).all()), total
 
 
 def update_application(

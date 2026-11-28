@@ -58,7 +58,7 @@ def add_opportunity(db_session, number: int, **overrides):
 
 
 def titles(response):
-    return [item["title"] for item in response.json()]
+    return [item["title"] for item in response.json()["items"]]
 
 
 def test_link_matches_name_ignoring_case_and_spaces(db_session):
@@ -192,7 +192,8 @@ def test_startup_filter_with_no_openings_is_empty(client, db_session):
         )
 
         assert response.status_code == 200
-        assert response.json() == []
+        assert response.json()["items"] == []
+        assert response.json()["total"] == 0
 
 
 def test_invalid_startup_id_rejected(client):

@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
 from app.database.connection import get_db
+from app.schemas.common import PaginatedResponse
 from app.schemas.opportunity import (
     OpportunityResponse,
     OpportunityType,
@@ -22,7 +23,7 @@ router = APIRouter(
 )
 
 
-@router.get("", response_model=list[OpportunityResponse])
+@router.get("", response_model=PaginatedResponse[OpportunityResponse])
 def read_opportunities(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),

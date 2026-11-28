@@ -59,7 +59,7 @@ def add_opportunity(
 
 
 def titles(response):
-    return [item["title"] for item in response.json()]
+    return [item["title"] for item in response.json()["items"]]
 
 
 def test_closed_opportunities_are_hidden_by_default(client, db_session):
@@ -152,7 +152,7 @@ def test_closed_opportunities_are_not_recommended(client, db_session):
 
     assert profile.status_code == 200
     assert [
-        item["opportunity"]["title"] for item in response.json()
+        item["opportunity"]["title"] for item in response.json()["items"]
     ] == ["Open role"]
 
 
@@ -174,9 +174,9 @@ def test_a_saved_opportunity_stays_in_the_list_after_it_closes(
     response = client.get("/api/v1/saved-opportunities", headers=headers)
 
     assert saved.status_code == 200
-    assert len(response.json()) == 1
-    assert response.json()[0]["opportunity"]["title"] == "Saved role"
-    assert response.json()[0]["opportunity"]["closed_at"] == (
+    assert len(response.json()["items"]) == 1
+    assert response.json()["items"][0]["opportunity"]["title"] == "Saved role"
+    assert response.json()["items"][0]["opportunity"]["closed_at"] == (
         "2026-11-20T09:00:00Z"
     )
 

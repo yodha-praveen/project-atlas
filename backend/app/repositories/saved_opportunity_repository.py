@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.opportunity import Opportunity
@@ -40,7 +40,12 @@ def list_saved_opportunities(
     user_id: int,
     limit: int,
     offset: int,
-) -> list[tuple[SavedOpportunity, Opportunity]]:
+) -> tuple[list[tuple[SavedOpportunity, Opportunity]], int]:
+    total = db.scalar(
+        select(func.count())
+        .select_from(SavedOpportunity)
+        .where(SavedOpportunity.user_id == user_id)
+    ) or 0
     statement = (
         select(SavedOpportunity, Opportunity)
         .join(Opportunity, SavedOpportunity.opportunity_id == Opportunity.id)
@@ -50,7 +55,8 @@ def list_saved_opportunities(
         .offset(offset)
     )
 
-    return [
+    items = [
         (saved, opportunity)
         for saved, opportunity in db.execute(statement).all()
     ]
+    return items, total

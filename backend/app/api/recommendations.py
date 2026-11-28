@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models.user import User
+from app.schemas.common import PaginatedResponse
 from app.schemas.recommendation import RecommendationResponse
 from app.services.matching_service import get_recommendations
 from app.services.profile_service import ProfileNotFoundError
@@ -15,7 +16,7 @@ router = APIRouter(
 )
 
 
-@router.get("", response_model=list[RecommendationResponse])
+@router.get("", response_model=PaginatedResponse[RecommendationResponse])
 def read_my_recommendations(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),

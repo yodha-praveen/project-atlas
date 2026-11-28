@@ -184,7 +184,8 @@ def test_list_applications_empty(client):
     response = client.get(URL, headers=headers)
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert response.json()["items"] == []
+    assert response.json()["total"] == 0
 
 
 def test_list_applications_most_recently_updated_first(client, db_session):
@@ -199,7 +200,7 @@ def test_list_applications_most_recently_updated_first(client, db_session):
     response = client.get(URL, headers=headers)
 
     assert response.status_code == 200
-    assert [item["opportunity_id"] for item in response.json()] == [
+    assert [item["opportunity_id"] for item in response.json()["items"]] == [
         first.id,
         second.id,
     ]
@@ -227,13 +228,15 @@ def test_list_applications_paging(client, db_session):
         headers=headers,
     )
 
-    assert [i["opportunity_id"] for i in first_page.json()] == [
+    assert [i["opportunity_id"] for i in first_page.json()["items"]] == [
         opportunities[2].id,
         opportunities[1].id,
     ]
-    assert [i["opportunity_id"] for i in second_page.json()] == [
+    assert first_page.json()["total"] == 3
+    assert [i["opportunity_id"] for i in second_page.json()["items"]] == [
         opportunities[0].id,
     ]
+    assert second_page.json()["total"] == 3
 
 
 def test_list_applications_invalid_paging(client):
@@ -264,9 +267,10 @@ def test_list_applications_filtered_by_status(client, db_session):
     invalid = client.get(URL, params={"status": "banana"}, headers=headers)
 
     assert response.status_code == 200
-    assert [item["opportunity_id"] for item in response.json()] == [
+    assert [item["opportunity_id"] for item in response.json()["items"]] == [
         opportunities[1].id
     ]
+    assert response.json()["total"] == 1
     assert invalid.status_code == 422
 
 
@@ -455,7 +459,7 @@ def test_applications_are_private_to_each_user(client, db_session):
     assert other_get.status_code == 404
     assert other_patch.status_code == 404
     assert other_delete.status_code == 404
-    assert other_list.json() == []
+    assert other_list.json()["items"] == []
     assert owner_get.status_code == 200
     assert owner_get.json()["status"] == "applied"
 
@@ -479,7 +483,7 @@ def test_planned_application_with_deadline_and_transition(client, db_session):
 
     filtered = client.get(f"{URL}?status=planned", headers=headers)
     assert filtered.status_code == 200
-    assert [item["id"] for item in filtered.json()] == [data["id"]]
+    assert [item["id"] for item in filtered.json()["items"]] == [data["id"]]
 
     updated = client.patch(
         f"{URL}/{data['id']}",
