@@ -109,7 +109,7 @@ Register with `POST /api/v1/users/` (email, full_name, password of at least 8 ch
 | `POST /api/v1/auth/token` | The same with form fields, used by the Authorize button |
 | `GET /api/v1/users/me` | The logged-in user |
 | `GET`, `PUT /api/v1/profiles/me` | Read or replace your profile |
-| `GET /api/v1/opportunities` | List, with `opportunity_type`, `work_mode`, `search`, `startup_id`, `limit`, `offset` |
+| `GET /api/v1/opportunities` | List open postings (hides closed by default), with `opportunity_type`, `work_mode`, `search`, `startup_id`, `include_closed`, `limit`, `offset` |
 | `GET /api/v1/opportunities/{id}` | One opportunity |
 | `POST /api/v1/opportunities/{id}/analysis` | AI fit analysis (see below) |
 | `GET /api/v1/recommendations` | Opportunities ranked for your profile |
@@ -142,6 +142,25 @@ Rules for the columns:
 - Dates are `YYYY-MM-DD`. `is_hiring` is `true` or `false`. Empty cells mean no value.
 - Duplicates are skipped (same `application_url` for opportunities, same `website` for startups), so running a file twice is safe.
 - Bad rows are reported by row number and skipped. The good rows still go in.
+
+## Managing opportunities
+
+Closed postings stay in the database so saved items, applications, and analyses keep working, but they are hidden from `GET /api/v1/opportunities` (unless `include_closed=true`) and from `GET /api/v1/recommendations` by default.
+
+Use the server-side management CLI from `backend/` to inspect, close, reopen, edit, or safely delete postings:
+
+```powershell
+uv run python -m scripts.manage_opportunities list
+uv run python -m scripts.manage_opportunities list --include-closed
+uv run python -m scripts.manage_opportunities show 1
+uv run python -m scripts.manage_opportunities close 1
+uv run python -m scripts.manage_opportunities reopen 1
+uv run python -m scripts.manage_opportunities update 1 --title "New Title" --work-mode hybrid
+uv run python -m scripts.manage_opportunities delete 1
+```
+
+- Pass `""` to clear an optional field in `update` (for example `--location ""`).
+- `delete` refuses if any saved opportunity, application, or analysis still references the posting.
 
 ## Recommendations
 
