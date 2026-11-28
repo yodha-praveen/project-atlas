@@ -28,6 +28,7 @@ def get_opportunity_list(
     work_mode: str | None = None,
     search: str | None = None,
     startup_id: int | None = None,
+    include_closed: bool = False,
 ) -> list[Opportunity]:
     return list_opportunities(
         db,
@@ -37,4 +38,5 @@ def get_opportunity_list(
         work_mode=work_mode,
         search=search,
         startup_id=startup_id,
+        include_closed=include_closed,
     )

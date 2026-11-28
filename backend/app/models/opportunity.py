@@ -1,6 +1,6 @@
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import Date, ForeignKey, String, Text
+from sqlalchemy import Date, DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
@@ -29,3 +29,4 @@ class Opportunity(Base):
         ForeignKey("startups.id", name="fk_opportunities_startup_id"),
         index=True,
     )
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime)

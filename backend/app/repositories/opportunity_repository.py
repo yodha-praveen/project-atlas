@@ -33,8 +33,12 @@ def list_opportunities(
     work_mode: str | None = None,
     search: str | None = None,
     startup_id: int | None = None,
+    include_closed: bool = False,
 ) -> list[Opportunity]:
     statement = select(Opportunity)
+
+    if not include_closed:
+        statement = statement.where(Opportunity.closed_at.is_(None))
 
     if opportunity_type is not None:
         statement = statement.where(
@@ -94,7 +98,13 @@ def set_opportunity_startup(
 
     return opportunity
 
-def list_all_opportunities(db: Session) -> list[Opportunity]:
+def list_all_opportunities(
+    db: Session,
+    include_closed: bool = False,
+) -> list[Opportunity]:
     statement = select(Opportunity).order_by(Opportunity.id.desc())
+
+    if not include_closed:
+        statement = statement.where(Opportunity.closed_at.is_(None))
 
     return list(db.scalars(statement).all())

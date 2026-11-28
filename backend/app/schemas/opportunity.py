@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -34,3 +34,4 @@ class OpportunityResponse(BaseModel):
     application_url: str
     posted_date: date | None
     startup_id: int | None
+    closed_at: datetime | None
