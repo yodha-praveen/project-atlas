@@ -135,3 +135,29 @@ def test_upgrading_twice_is_harmless(database):
     latest = ScriptDirectory.from_config(database.config).get_current_head()
 
     assert current_revision(database) == latest
+
+
+def test_closed_at_migration_round_trip(database):
+    command.upgrade(database.config, "head")
+    assert current_revision(database) == "7383a679b710"
+    columns = {
+        column["name"]
+        for column in inspect(database.engine).get_columns("opportunities")
+    }
+    assert "closed_at" in columns
+
+    command.downgrade(database.config, "-1")
+    assert current_revision(database) == "c25c2402ef48"
+    columns = {
+        column["name"]
+        for column in inspect(database.engine).get_columns("opportunities")
+    }
+    assert "closed_at" not in columns
+
+    command.upgrade(database.config, "head")
+    assert current_revision(database) == "7383a679b710"
+    columns = {
+        column["name"]
+        for column in inspect(database.engine).get_columns("opportunities")
+    }
+    assert "closed_at" in columns
