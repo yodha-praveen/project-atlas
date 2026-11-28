@@ -97,7 +97,7 @@ def test_save_opportunity(client, db_session):
 
     data = response.json()
 
-    assert "saved_at" in data
+    assert data["saved_at"].endswith("Z")
     assert data["opportunity"]["id"] == opportunity.id
     assert data["opportunity"]["title"] == "Opportunity 1"
 

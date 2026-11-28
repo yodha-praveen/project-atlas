@@ -1,7 +1,9 @@
-from datetime import date, datetime
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.schemas.common import UTCDatetime
 
 OpportunityType = Literal["internship", "job"]
 WorkMode = Literal["remote", "hybrid", "onsite"]
@@ -56,4 +58,4 @@ class OpportunityResponse(BaseModel):
     application_url: str
     posted_date: date | None
     startup_id: int | None
-    closed_at: datetime | None
+    closed_at: UTCDatetime | None

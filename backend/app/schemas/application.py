@@ -1,7 +1,9 @@
-from datetime import date, datetime
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.schemas.common import UTCDatetime
 
 ApplicationStatus = Literal[
     "applied",
@@ -40,5 +42,5 @@ class ApplicationResponse(BaseModel):
     status: ApplicationStatus
     applied_date: date | None
     notes: str | None
-    created_at: datetime
-    updated_at: datetime
+    created_at: UTCDatetime
+    updated_at: UTCDatetime

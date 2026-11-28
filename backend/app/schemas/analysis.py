@@ -1,6 +1,6 @@
-from datetime import datetime
-
 from pydantic import BaseModel, field_validator
+
+from app.schemas.common import UTCDatetime
 
 MAX_ITEMS = 5
 MAX_ITEM_LENGTH = 300
@@ -51,5 +51,5 @@ class AnalysisContent(BaseModel):
 class AnalysisResponse(BaseModel):
     opportunity_id: int
     cached: bool
-    created_at: datetime
+    created_at: UTCDatetime
     analysis: AnalysisContent

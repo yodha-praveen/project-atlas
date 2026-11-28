@@ -100,8 +100,8 @@ def test_create_application_defaults(client, db_session):
     assert data["applied_date"] is None
     assert data["notes"] is None
     assert "id" in data
-    assert "created_at" in data
-    assert "updated_at" in data
+    assert data["created_at"].endswith("Z")
+    assert data["updated_at"].endswith("Z")
     assert "user_id" not in data
 
 

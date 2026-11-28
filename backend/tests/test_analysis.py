@@ -239,6 +239,7 @@ def test_successful_analysis(client, db_session, fake_ai):
     assert data["cached"] is False
     assert data["analysis"] == VALID_REPLY
     assert "created_at" in data
+    assert data["created_at"].endswith("Z")
     assert len(fake_ai.calls) == 1
 
 

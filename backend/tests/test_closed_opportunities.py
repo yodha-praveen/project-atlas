@@ -122,7 +122,7 @@ def test_a_closed_opportunity_is_still_available_by_id(client, db_session):
     response = client.get(f"{URL}/{closed.id}", headers=headers)
 
     assert response.status_code == 200
-    assert response.json()["closed_at"] == "2026-11-20T09:00:00"
+    assert response.json()["closed_at"] == "2026-11-20T09:00:00Z"
 
 
 def test_an_open_opportunity_has_no_closed_at(client, db_session):
@@ -177,7 +177,7 @@ def test_a_saved_opportunity_stays_in_the_list_after_it_closes(
     assert len(response.json()) == 1
     assert response.json()[0]["opportunity"]["title"] == "Saved role"
     assert response.json()[0]["opportunity"]["closed_at"] == (
-        "2026-11-20T09:00:00"
+        "2026-11-20T09:00:00Z"
     )
 
 
