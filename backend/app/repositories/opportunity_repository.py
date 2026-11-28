@@ -1,7 +1,10 @@
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.models.analysis import Analysis
+from app.models.application import Application
 from app.models.opportunity import Opportunity
+from app.models.saved_opportunity import SavedOpportunity
 from app.schemas.opportunity import OpportunityCreate
 
 
@@ -108,3 +111,36 @@ def list_all_opportunities(
         statement = statement.where(Opportunity.closed_at.is_(None))
 
     return list(db.scalars(statement).all())
+
+
+def save_opportunity(db: Session, opportunity: Opportunity) -> Opportunity:
+    db.commit()
+    db.refresh(opportunity)
+    return opportunity
+
+
+def delete_opportunity(db: Session, opportunity: Opportunity) -> None:
+    db.delete(opportunity)
+    db.commit()
+
+
+def find_opportunity_reference_tables(
+    db: Session,
+    opportunity_id: int,
+) -> list[str]:
+    """Return names of tables that still reference this opportunity."""
+    checks = (
+        ("saved_opportunities", SavedOpportunity),
+        ("applications", Application),
+        ("analyses", Analysis),
+    )
+    referenced_by: list[str] = []
+
+    for table_name, model in checks:
+        exists = db.scalar(
+            select(1).where(model.opportunity_id == opportunity_id).limit(1)
+        )
+        if exists is not None:
+            referenced_by.append(table_name)
+
+    return referenced_by
