@@ -7,6 +7,10 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 7
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    ai_provider: str = "gemini"
+    ai_api_key: str = ""
+    ai_model: str = "gemini-2.5-flash"
+    ai_timeout_seconds: float = 30.0
     openai_api_key: str =""
 
     @property

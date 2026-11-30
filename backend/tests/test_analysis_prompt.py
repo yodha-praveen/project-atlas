@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.schemas.analysis import AnalysisContent
+from app.core.config import settings
 from app.services.ai_client import (
     AIUnavailableError,
     UnavailableAIClient,
@@ -290,5 +291,6 @@ def test_unavailable_client_refuses_every_call():
         UnavailableAIClient().generate("instructions", "data")
 
 
-def test_the_default_client_is_the_unavailable_one():
+def test_the_default_client_is_the_unavailable_one(monkeypatch):
+    monkeypatch.setattr(settings, "ai_api_key", "")
     assert isinstance(get_ai_client(), UnavailableAIClient)

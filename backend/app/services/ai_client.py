@@ -1,4 +1,11 @@
-from typing import Protocol
+import json
+from typing import Callable, Protocol
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+from app.core.config import settings
+
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 
 
 class AIUnavailableError(Exception):
@@ -19,5 +26,71 @@ class UnavailableAIClient:
         raise AIUnavailableError
 
 
+def _default_transport(request: Request, timeout: float) -> bytes:
+    with urlopen(request, timeout=timeout) as response:
+        return response.read()
+
+
+class GeminiAIClient:
+    def __init__(
+        self,
+        api_key: str,
+        model: str = "gemini-2.5-flash",
+        timeout_seconds: float = 30.0,
+        transport: Callable[[Request, float], bytes] | None = None,
+    ):
+        self.api_key = api_key
+        self.model = model
+        self.timeout_seconds = timeout_seconds
+        self.transport = transport or _default_transport
+
+    def generate(self, instructions: str, data: str) -> str:
+        url = f"{GEMINI_BASE_URL}/{self.model}:generateContent"
+        body = json.dumps(
+            {
+                "systemInstruction": {"parts": [{"text": instructions}]},
+                "contents": [{"role": "user", "parts": [{"text": data}]}],
+                "generationConfig": {"responseMimeType": "application/json"},
+            }
+        ).encode("utf-8")
+
+        request = Request(
+            url,
+            data=body,
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": self.api_key,
+            },
+        )
+
+        try:
+            raw_bytes = self.transport(request, self.timeout_seconds)
+            payload = json.loads(raw_bytes.decode("utf-8"))
+        except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError, OSError):
+            raise AIProviderError("AI provider request failed") from None
+
+        try:
+            parts = payload["candidates"][0]["content"]["parts"]
+            text = "".join(
+                part.get("text", "")
+                for part in parts
+                if isinstance(part, dict)
+            ).strip()
+        except (KeyError, IndexError, TypeError):
+            raise AIProviderError("AI provider returned an unexpected response") from None
+
+        if not text:
+            raise AIProviderError("AI provider returned an empty response")
+
+        return text
+
+
 def get_ai_client() -> AIClient:
+    if settings.ai_provider.strip().lower() == "gemini" and settings.ai_api_key.strip():
+        return GeminiAIClient(
+            api_key=settings.ai_api_key.strip(),
+            model=settings.ai_model.strip() or "gemini-2.5-flash",
+            timeout_seconds=settings.ai_timeout_seconds,
+        )
     return UnavailableAIClient()

@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from app.core.config import settings
 from app.main import app
 from app.models.analysis import Analysis
 from app.repositories.analysis_repository import count_analyses_since
@@ -144,7 +145,8 @@ def test_analysis_requires_a_token(client):
     assert response.status_code == 401
 
 
-def test_analysis_reports_unconfigured_ai(client, db_session):
+def test_analysis_reports_unconfigured_ai(client, db_session, monkeypatch):
+    monkeypatch.setattr(settings, "ai_api_key", "")
     headers = register_and_login(client, "an-unconfigured@example.com")
     save_profile(client, headers)
     opportunity = add_opportunity(db_session, 1)
