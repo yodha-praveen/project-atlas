@@ -1,0 +1,113 @@
+import { apiRequest } from "./client";
+import type {
+  AnalysisResponse,
+  ApplicationCreate,
+  ApplicationResponse,
+  ApplicationStatus,
+  ApplicationUpdate,
+  OpportunityResponse,
+  Paginated,
+  ProfileResponse,
+  ProfileUpdate,
+  RecommendationResponse,
+  SavedOpportunityResponse,
+  StartupResponse,
+} from "./types";
+
+function buildQuery(params: Record<string, string | number | boolean | undefined>) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") {
+      query.set(key, String(value));
+    }
+  }
+  const text = query.toString();
+  return text ? `?${text}` : "";
+}
+
+export const atlasApi = {
+  getProfile: () => apiRequest<ProfileResponse>("/api/v1/profiles/me"),
+
+  updateProfile: (data: ProfileUpdate) =>
+    apiRequest<ProfileResponse>("/api/v1/profiles/me", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+
+  listOpportunities: (params: {
+    limit?: number;
+    offset?: number;
+    opportunity_type?: string;
+    work_mode?: string;
+    search?: string;
+    startup_id?: number;
+    include_closed?: boolean;
+  }) =>
+    apiRequest<Paginated<OpportunityResponse>>(
+      `/api/v1/opportunities${buildQuery(params)}`,
+    ),
+
+  getOpportunity: (id: number) =>
+    apiRequest<OpportunityResponse>(`/api/v1/opportunities/${id}`),
+
+  analyzeOpportunity: (id: number) =>
+    apiRequest<AnalysisResponse>(`/api/v1/opportunities/${id}/analysis`, {
+      method: "POST",
+    }),
+
+  listStartups: (params: {
+    limit?: number;
+    offset?: number;
+    funding_stage?: string;
+    is_hiring?: string;
+    search?: string;
+  }) =>
+    apiRequest<Paginated<StartupResponse>>(
+      `/api/v1/startups${buildQuery(params)}`,
+    ),
+
+  listRecommendations: (params: { limit?: number; offset?: number }) =>
+    apiRequest<Paginated<RecommendationResponse>>(
+      `/api/v1/recommendations${buildQuery(params)}`,
+    ),
+
+  listSaved: (params: { limit?: number; offset?: number }) =>
+    apiRequest<Paginated<SavedOpportunityResponse>>(
+      `/api/v1/saved-opportunities${buildQuery(params)}`,
+    ),
+
+  saveOpportunity: (opportunityId: number) =>
+    apiRequest<SavedOpportunityResponse>(
+      `/api/v1/saved-opportunities/${opportunityId}`,
+      { method: "PUT" },
+    ),
+
+  unsaveOpportunity: (opportunityId: number) =>
+    apiRequest<void>(`/api/v1/saved-opportunities/${opportunityId}`, {
+      method: "DELETE",
+    }),
+
+  listApplications: (params: {
+    limit?: number;
+    offset?: number;
+    status?: ApplicationStatus | "";
+  }) =>
+    apiRequest<Paginated<ApplicationResponse>>(
+      `/api/v1/applications${buildQuery(params)}`,
+    ),
+
+  createApplication: (data: ApplicationCreate) =>
+    apiRequest<ApplicationResponse>("/api/v1/applications", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  updateApplication: (id: number, data: ApplicationUpdate) =>
+    apiRequest<ApplicationResponse>(`/api/v1/applications/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+
+  deleteApplication: (id: number) =>
+    apiRequest<void>(`/api/v1/applications/${id}`, { method: "DELETE" }),
+};

@@ -1,0 +1,139 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { atlasApi } from "../api/atlas";
+import { ApiError } from "../api/client";
+
+const PAGE_SIZE = 20;
+
+export function RecommendationsPage() {
+  const [offset, setOffset] = useState(0);
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["recommendations", { offset }],
+    queryFn: () => atlasApi.listRecommendations({ limit: PAGE_SIZE, offset }),
+    retry: false,
+  });
+
+  if (isLoading) return <div className="page-loading">Ranking opportunities...</div>;
+
+  if (error instanceof ApiError && error.status === 404) {
+    return (
+      <div className="card">
+        <h1>Recommendations</h1>
+        <p>
+          You need a career profile before Atlas can rank opportunities for you.
+        </p>
+        <Link to="/profile" className="btn btn-primary">
+          Create Career Profile
+        </Link>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="alert-error">
+        {error instanceof ApiError ? error.detail : "Failed to load recommendations"}
+      </div>
+    );
+  }
+
+  return (
+    <div className="stack">
+      <div className="card">
+        <h1>Recommended for You</h1>
+        <p className="muted">
+          Ranked against your target roles, skills, work mode, and location ({data?.total ?? 0} matches).
+        </p>
+      </div>
+
+      {data && data.items.length === 0 ? (
+        <div className="card muted">
+          No matches yet. Try adding more skills or roles in{" "}
+          <Link to="/profile">your profile</Link>.
+        </div>
+      ) : (
+        <div className="stack">
+          {data?.items.map(({ score, reasons, opportunity }) => (
+            <div key={opportunity.id} className="card item-card">
+              <div className="item-header">
+                <div>
+                  <Link
+                    to={`/opportunities/${opportunity.id}`}
+                    className="item-title"
+                  >
+                    {opportunity.title}
+                  </Link>
+                  <div className="muted">
+                    {opportunity.company_name}
+                    {opportunity.location ? ` · ${opportunity.location}` : ""}
+                  </div>
+                </div>
+                <span className="score-pill">{score} / 100</span>
+              </div>
+
+              <div className="badges">
+                {reasons.matched_roles.map((role) => (
+                  <span key={role} className="badge badge-success">
+                    Role: {role}
+                  </span>
+                ))}
+                {reasons.matched_skills.map((skill) => (
+                  <span key={skill} className="badge">
+                    {skill}
+                  </span>
+                ))}
+                <span className="badge">Work mode: {reasons.work_mode}</span>
+                {reasons.location_match && (
+                  <span className="badge badge-success">Location match</span>
+                )}
+                {reasons.experience_mismatch && (
+                  <span className="badge badge-danger">Seniority mismatch</span>
+                )}
+              </div>
+
+              <div className="item-actions">
+                <Link
+                  to={`/opportunities/${opportunity.id}`}
+                  className="btn btn-secondary"
+                >
+                  Details &amp; AI Fit
+                </Link>
+                <a
+                  href={opportunity.application_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-primary"
+                >
+                  Apply
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {data && (
+        <div className="pagination">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={offset === 0}
+            onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={offset + PAGE_SIZE >= data.total}
+            onClick={() => setOffset(offset + PAGE_SIZE)}
+          >
+            Next
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

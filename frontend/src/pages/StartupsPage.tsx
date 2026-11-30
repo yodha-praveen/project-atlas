@@ -1,0 +1,141 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { atlasApi } from "../api/atlas";
+import { ApiError } from "../api/client";
+
+const PAGE_SIZE = 20;
+
+export function StartupsPage() {
+  const [search, setSearch] = useState("");
+  const [fundingStage, setFundingStage] = useState("");
+  const [isHiring, setIsHiring] = useState("");
+  const [offset, setOffset] = useState(0);
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["startups", { search, fundingStage, isHiring, offset }],
+    queryFn: () =>
+      atlasApi.listStartups({
+        limit: PAGE_SIZE,
+        offset,
+        search: search.trim() || undefined,
+        funding_stage: fundingStage || undefined,
+        is_hiring: isHiring || undefined,
+      }),
+  });
+
+  return (
+    <div className="stack">
+      <div className="card">
+        <h1>AI Startups</h1>
+        <div className="filters-row">
+          <input
+            type="search"
+            placeholder="Search name or focus area..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setOffset(0);
+            }}
+          />
+          <select
+            value={fundingStage}
+            onChange={(e) => {
+              setFundingStage(e.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">All stages</option>
+            <option value="pre_seed">Pre-seed</option>
+            <option value="seed">Seed</option>
+            <option value="series_a">Series A</option>
+            <option value="series_b">Series B</option>
+            <option value="later">Later</option>
+          </select>
+          <select
+            value={isHiring}
+            onChange={(e) => {
+              setIsHiring(e.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">Hiring: Any</option>
+            <option value="true">Hiring</option>
+            <option value="false">Not hiring</option>
+          </select>
+        </div>
+      </div>
+
+      {isLoading && <div className="page-loading">Loading startups...</div>}
+      {error && (
+        <div className="alert-error">
+          {error instanceof ApiError ? error.detail : "Failed to load startups"}
+        </div>
+      )}
+
+      {data && (
+        <>
+          <div className="muted">
+            Showing {data.items.length} of {data.total} startups
+          </div>
+          {data.items.length === 0 ? (
+            <div className="card muted">No matching startups found.</div>
+          ) : (
+            <div className="stack">
+              {data.items.map((startup) => (
+                <div key={startup.id} className="card item-card">
+                  <div className="item-header">
+                    <div>
+                      <strong className="item-title">{startup.name}</strong>
+                      <div className="muted">
+                        {startup.focus_area || "AI"}
+                        {startup.location ? ` · ${startup.location}` : ""}
+                      </div>
+                    </div>
+                    <div className="badges">
+                      {startup.funding_stage && (
+                        <span className="badge">{startup.funding_stage}</span>
+                      )}
+                      {startup.is_hiring && (
+                        <span className="badge badge-success">Hiring</span>
+                      )}
+                    </div>
+                  </div>
+                  {startup.description && <p>{startup.description}</p>}
+                  <div>
+                    <a
+                      href={startup.website}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn btn-secondary"
+                    >
+                      Visit Website
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="pagination">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={offset === 0}
+              onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={offset + PAGE_SIZE >= data.total}
+              onClick={() => setOffset(offset + PAGE_SIZE)}
+            >
+              Next
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

@@ -3,9 +3,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "./auth/AuthContext";
 import { Layout } from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { ApplicationsPage } from "./pages/ApplicationsPage";
 import { LoginPage } from "./pages/LoginPage";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { OpportunitiesPage } from "./pages/OpportunitiesPage";
+import { OpportunityDetailPage } from "./pages/OpportunityDetailPage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { RecommendationsPage } from "./pages/RecommendationsPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { SavedPage } from "./pages/SavedPage";
+import { StartupsPage } from "./pages/StartupsPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,60 +33,13 @@ export default function App() {
 
             <Route element={<ProtectedRoute />}>
               <Route element={<Layout />}>
-                <Route
-                  path="/recommendations"
-                  element={
-                    <PlaceholderPage
-                      title="Recommendations"
-                      description="Ranked AI/ML opportunities with match reasons (Phase E5)."
-                    />
-                  }
-                />
-                <Route
-                  path="/opportunities"
-                  element={
-                    <PlaceholderPage
-                      title="Opportunities"
-                      description="Browse, filter, and search internships and jobs (Phase E4)."
-                    />
-                  }
-                />
-                <Route
-                  path="/startups"
-                  element={
-                    <PlaceholderPage
-                      title="Startups"
-                      description="AI startup directory (Phase E4)."
-                    />
-                  }
-                />
-                <Route
-                  path="/saved"
-                  element={
-                    <PlaceholderPage
-                      title="Saved Opportunities"
-                      description="Your bookmarked postings (Phase E6)."
-                    />
-                  }
-                />
-                <Route
-                  path="/applications"
-                  element={
-                    <PlaceholderPage
-                      title="Applications"
-                      description="Track stages and deadlines (Phase E6)."
-                    />
-                  }
-                />
-                <Route
-                  path="/profile"
-                  element={
-                    <PlaceholderPage
-                      title="Career Profile"
-                      description="Target roles, skills, and preferences (Phase E3)."
-                    />
-                  }
-                />
+                <Route path="/recommendations" element={<RecommendationsPage />} />
+                <Route path="/opportunities" element={<OpportunitiesPage />} />
+                <Route path="/opportunities/:id" element={<OpportunityDetailPage />} />
+                <Route path="/startups" element={<StartupsPage />} />
+                <Route path="/saved" element={<SavedPage />} />
+                <Route path="/applications" element={<ApplicationsPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
               </Route>
             </Route>
 
