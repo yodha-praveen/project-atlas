@@ -1,4 +1,5 @@
 import json
+import logging
 from typing import Callable, Protocol
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -6,6 +7,7 @@ from urllib.request import Request, urlopen
 from app.core.config import settings
 
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+logger = logging.getLogger(__name__)
 
 
 class AIUnavailableError(Exception):
@@ -35,12 +37,12 @@ class GeminiAIClient:
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-2.5-flash",
+        model: str = "gemini-3.8-flash",
         timeout_seconds: float = 30.0,
         transport: Callable[[Request, float], bytes] | None = None,
     ):
         self.api_key = api_key
-        self.model = model
+        self.model = model.removeprefix("models/")
         self.timeout_seconds = timeout_seconds
         self.transport = transport or _default_transport
 
@@ -67,7 +69,11 @@ class GeminiAIClient:
         try:
             raw_bytes = self.transport(request, self.timeout_seconds)
             payload = json.loads(raw_bytes.decode("utf-8"))
-        except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError, OSError):
+        except HTTPError as error:
+            logger.warning("Gemini request failed with HTTP %s", error.code)
+            raise AIProviderError("AI provider request failed") from None
+        except (URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError, OSError) as error:
+            logger.warning("Gemini request failed: %s", type(error).__name__)
             raise AIProviderError("AI provider request failed") from None
 
         try:
@@ -78,9 +84,11 @@ class GeminiAIClient:
                 if isinstance(part, dict)
             ).strip()
         except (KeyError, IndexError, TypeError):
+            logger.warning("Gemini response had unexpected structure")
             raise AIProviderError("AI provider returned an unexpected response") from None
 
         if not text:
+            logger.warning("Gemini response was empty")
             raise AIProviderError("AI provider returned an empty response")
 
         return text
@@ -90,7 +98,7 @@ def get_ai_client() -> AIClient:
     if settings.ai_provider.strip().lower() == "gemini" and settings.ai_api_key.strip():
         return GeminiAIClient(
             api_key=settings.ai_api_key.strip(),
-            model=settings.ai_model.strip() or "gemini-2.5-flash",
+            model=settings.ai_model.strip() or "gemini-3.8-flash",
             timeout_seconds=settings.ai_timeout_seconds,
         )
     return UnavailableAIClient()

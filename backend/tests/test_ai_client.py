@@ -23,11 +23,11 @@ def test_get_ai_client_returns_unavailable_without_key(monkeypatch):
 def test_get_ai_client_returns_gemini_when_configured(monkeypatch):
     monkeypatch.setattr(settings, "ai_provider", "gemini")
     monkeypatch.setattr(settings, "ai_api_key", "test-key")
-    monkeypatch.setattr(settings, "ai_model", "gemini-2.5-flash")
+    monkeypatch.setattr(settings, "ai_model", "gemini-3.8-flash")
 
     client = get_ai_client()
     assert isinstance(client, GeminiAIClient)
-    assert client.model == "gemini-2.5-flash"
+    assert client.model == "gemini-3.8-flash"
 
 
 def test_gemini_client_builds_request_and_extracts_text():
@@ -48,7 +48,7 @@ def test_gemini_client_builds_request_and_extracts_text():
 
     client = GeminiAIClient(
         api_key="secret-key",
-        model="gemini-2.5-flash",
+        model="models/gemini-3.8-flash",
         timeout_seconds=12.0,
         transport=fake_transport,
     )
@@ -57,6 +57,7 @@ def test_gemini_client_builds_request_and_extracts_text():
 
     assert result == '{"summary": "Great fit"}'
     assert "secret-key" not in captured["url"]
+    assert captured["url"].endswith("/models/gemini-3.8-flash:generateContent")
     assert captured["headers"]["X-goog-api-key"] == "secret-key"
     assert captured["body"]["systemInstruction"]["parts"][0]["text"] == "System rules"
     assert captured["body"]["contents"][0]["parts"][0]["text"] == "<candidate>Python</candidate>"

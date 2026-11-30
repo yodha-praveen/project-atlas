@@ -174,11 +174,11 @@ Only opportunities that match at least one role or skill are returned, and each 
 
 ## AI fit analysis
 
-`POST /api/v1/opportunities/{id}/analysis` asks a language model to explain how well your profile fits an opportunity: a summary, strengths, gaps and tips for tailoring an application.
+`POST /api/v1/opportunities/{id}/analysis` asks a language model to explain how well your profile fits an opportunity: a summary, strengths, gaps, and tips for tailoring an application.
 
-The model is behind a small interface (`app/services/ai_client.py`). Today the only implementation is a stand-in that refuses, so the endpoint answers `503 AI analysis is not configured`. Everything around it is built and tested with a fake client: the prompt, answer validation, a cache (the same question with an unchanged profile returns the stored answer without calling the model) and a limit of 20 new analyses per user per rolling 24 hours.
+The model is behind `AIClient` (`app/services/ai_client.py`). When `AI_API_KEY` is set in `.env` (default provider: `gemini`, model: `gemini-3.8-flash`), `GeminiAIClient` calls the Gemini API; when no key is configured, it falls back to `UnavailableAIClient` (`503 AI analysis is not configured`). Responses are validated and cached by prompt fingerprint, with a limit of 20 successful new analyses per user per rolling 24 hours (failed provider requests do not count toward the limit).
 
-When a provider is added, the prompt will contain your roles, skills, preferences, education and the posting text. It never contains your name or email.
+**Privacy:** The prompt sent to the AI provider contains your target roles, skills, preferences, education, and the posting text. It never contains your name or email, and Atlas never logs API keys or prompts.
 
 ## Database migrations
 
