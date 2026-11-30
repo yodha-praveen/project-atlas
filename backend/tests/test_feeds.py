@@ -1,0 +1,165 @@
+from contextlib import nullcontext
+import json
+
+import pytest
+
+from app.models.opportunity import Opportunity
+from app.repositories.opportunity_repository import list_all_opportunities
+from app.services.feed_service import (
+    FeedFetchError,
+    FeedSource,
+    sync_feed_source,
+)
+from scripts import fetch_feeds
+
+
+GREENHOUSE_PAYLOAD = {
+    "jobs": [
+        {
+            "title": "ML Engineer Intern",
+            "absolute_url": "https://boards.greenhouse.io/acme/jobs/101",
+            "location": {"name": "Remote - India"},
+            "content": "<p>Build <b>PyTorch</b> models.</p>",
+            "updated_at": "2026-11-25T10:00:00Z",
+        },
+        {
+            "title": "Backend Engineer",
+            "absolute_url": "https://boards.greenhouse.io/acme/jobs/102",
+            "location": {"name": "Bengaluru (Hybrid)"},
+            "content": "<p>FastAPI services.</p>",
+            "updated_at": "2026-11-26T10:00:00Z",
+        },
+    ]
+}
+
+LEVER_PAYLOAD = [
+    {
+        "text": "Research Intern - NLP",
+        "hostedUrl": "https://jobs.lever.co/nimbus/abc-1",
+        "categories": {"location": "Bengaluru", "commitment": "Internship"},
+        "workplaceType": "onsite",
+        "descriptionPlain": "Work on NLP pipelines.",
+        "createdAt": 1764000000000,
+    }
+]
+
+
+def test_sync_greenhouse_imports_parses_and_deduplicates(db_session):
+    source = FeedSource(provider="greenhouse", board="acme", company_name="Acme AI")
+
+    first = sync_feed_source(
+        db_session,
+        source,
+        fetch_json=lambda url: GREENHOUSE_PAYLOAD,
+    )
+    second = sync_feed_source(
+        db_session,
+        source,
+        fetch_json=lambda url: GREENHOUSE_PAYLOAD,
+    )
+
+    assert (first.fetched, first.created, first.duplicates, first.closed) == (2, 2, 0, 0)
+    assert (second.fetched, second.created, second.duplicates, second.closed) == (2, 0, 2, 0)
+
+    opps = {o.title: o for o in list_all_opportunities(db_session)}
+    assert opps["ML Engineer Intern"].opportunity_type == "internship"
+    assert opps["ML Engineer Intern"].work_mode == "remote"
+    assert opps["ML Engineer Intern"].description == "Build PyTorch models."
+    assert opps["Backend Engineer"].opportunity_type == "job"
+    assert opps["Backend Engineer"].work_mode == "hybrid"
+
+
+def test_sync_lever_imports_and_detects_type_and_work_mode(db_session):
+    source = FeedSource(provider="lever", board="nimbus", company_name="Nimbus")
+
+    result = sync_feed_source(
+        db_session,
+        source,
+        fetch_json=lambda url: LEVER_PAYLOAD,
+    )
+
+    assert (result.fetched, result.created) == (1, 1)
+    opp = list_all_opportunities(db_session)[0]
+    assert opp.opportunity_type == "internship"
+    assert opp.work_mode == "onsite"
+    assert opp.description == "Work on NLP pipelines."
+
+
+def test_sync_auto_closes_disappeared_postings_for_same_board_only(db_session):
+    acme = FeedSource(provider="greenhouse", board="acme", company_name="Acme AI")
+    other = Opportunity(
+        title="Manual Role",
+        company_name="Other Co",
+        opportunity_type="job",
+        application_url="https://other.example.com/1",
+        source_url="https://other.example.com",
+    )
+    db_session.add(other)
+    db_session.commit()
+
+    sync_feed_source(db_session, acme, fetch_json=lambda url: GREENHOUSE_PAYLOAD)
+
+    # Job 102 disappears from the feed on the next sync
+    reduced_payload = {"jobs": [GREENHOUSE_PAYLOAD["jobs"][0]]}
+    second = sync_feed_source(db_session, acme, fetch_json=lambda url: reduced_payload)
+
+    assert second.closed == 1
+    open_titles = {o.title for o in list_all_opportunities(db_session)}
+    all_opps = {o.title: o for o in list_all_opportunities(db_session, include_closed=True)}
+    assert open_titles == {"ML Engineer Intern", "Manual Role"}
+    assert all_opps["Backend Engineer"].closed_at is not None
+    assert all_opps["Manual Role"].closed_at is None
+
+
+def test_sync_dry_run_writes_nothing_and_empty_feed_does_not_close(db_session):
+    source = FeedSource(provider="greenhouse", board="acme", company_name="Acme AI")
+
+    dry = sync_feed_source(
+        db_session,
+        source,
+        fetch_json=lambda url: GREENHOUSE_PAYLOAD,
+        dry_run=True,
+    )
+    assert dry.created == 2
+    assert list_all_opportunities(db_session) == []
+
+    # Now import for real, then simulate an empty feed response
+    sync_feed_source(db_session, source, fetch_json=lambda url: GREENHOUSE_PAYLOAD)
+    empty_sync = sync_feed_source(
+        db_session,
+        source,
+        fetch_json=lambda url: {"jobs": []},
+    )
+    assert empty_sync.closed == 0
+    assert len(list_all_opportunities(db_session)) == 2
+
+
+def test_cli_runs_with_config_and_handles_fetch_errors(
+    db_session,
+    monkeypatch,
+    tmp_path,
+    capsys,
+):
+    config_path = tmp_path / "feeds.json"
+    config_path.write_text(
+        json.dumps([
+            {"provider": "greenhouse", "board": "acme", "company_name": "Acme AI"},
+            {"provider": "lever", "board": "broken", "company_name": "Broken Co"},
+        ]),
+        encoding="utf-8",
+    )
+
+    def fake_fetch(url: str):
+        if "greenhouse" in url:
+            return GREENHOUSE_PAYLOAD
+        raise FeedFetchError("HTTP 404")
+
+    monkeypatch.setattr(fetch_feeds, "SessionLocal", lambda: nullcontext(db_session))
+    monkeypatch.setattr(fetch_feeds, "fetch_json_url", fake_fetch)
+
+    code = fetch_feeds.main(["--config", str(config_path), "--delay", "0"])
+    output = capsys.readouterr().out
+
+    assert code == 1
+    assert "Acme AI (greenhouse/acme): 2 fetched, 2 created" in output
+    assert "Failed to fetch Broken Co (lever/broken): HTTP 404" in output

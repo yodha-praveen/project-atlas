@@ -137,6 +137,17 @@ def list_all_opportunities(
     return list(db.scalars(statement).all())
 
 
+def list_open_opportunities_by_source_prefix(
+    db: Session,
+    source_prefix: str,
+) -> list[Opportunity]:
+    statement = select(Opportunity).where(
+        Opportunity.closed_at.is_(None),
+        Opportunity.source_url.startswith(source_prefix, autoescape=True),
+    )
+    return list(db.scalars(statement).all())
+
+
 def save_opportunity(db: Session, opportunity: Opportunity) -> Opportunity:
     db.commit()
     db.refresh(opportunity)

@@ -1,0 +1,12 @@
+[
+  {
+    "provider": "greenhouse",
+    "board": "example-ai-board",
+    "company_name": "Example AI"
+  },
+  {
+    "provider": "lever",
+    "board": "example-ml-company",
+    "company_name": "Example ML"
+  }
+]
