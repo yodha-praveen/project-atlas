@@ -12,6 +12,11 @@ class Settings(BaseSettings):
     ai_model: str = "gemini-3.8-flash"
     ai_timeout_seconds: float = 30.0
     openai_api_key: str =""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
 
     @property
     def cors_origins_list(self) -> list[str]:

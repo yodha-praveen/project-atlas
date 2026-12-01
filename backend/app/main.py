@@ -14,6 +14,7 @@ from app.api.applications import router as applications_router
 from app.api.startups import router as startups_router
 from app.api.recommendations import router as recommendations_router
 from app.api.analysis import router as analysis_router
+from app.api.notifications import router as notifications_router
 
 app = FastAPI(
     title = "Project Atlas API",
@@ -37,6 +38,7 @@ app.include_router(applications_router, prefix="/api/v1")
 app.include_router(startups_router, prefix="/api/v1")
 app.include_router(recommendations_router, prefix="/api/v1")
 app.include_router(analysis_router, prefix="/api/v1")
+app.include_router(notifications_router, prefix="/api/v1")
 
 @app.exception_handler(RequestValidationError)
 def validation_exception_handler(request, exc: RequestValidationError):

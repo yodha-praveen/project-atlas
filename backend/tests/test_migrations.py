@@ -201,3 +201,17 @@ def test_refresh_tokens_migration_round_trip(database):
     command.upgrade(database.config, "6ab5ca17bcb9")
     assert current_revision(database) == "6ab5ca17bcb9"
     assert "refresh_tokens" in inspect(database.engine).get_table_names()
+
+
+def test_notification_preferences_migration_round_trip(database):
+    command.upgrade(database.config, "46c7a0716358")
+    assert current_revision(database) == "46c7a0716358"
+    assert "notification_preferences" in inspect(database.engine).get_table_names()
+
+    command.downgrade(database.config, "-1")
+    assert current_revision(database) == "6ab5ca17bcb9"
+    assert "notification_preferences" not in inspect(database.engine).get_table_names()
+
+    command.upgrade(database.config, "46c7a0716358")
+    assert current_revision(database) == "46c7a0716358"
+    assert "notification_preferences" in inspect(database.engine).get_table_names()

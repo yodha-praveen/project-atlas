@@ -1,0 +1,190 @@
+from contextlib import nullcontext
+from datetime import date, datetime, timedelta
+
+from app.models.application import Application
+from app.models.notification_preference import NotificationPreference
+from app.models.opportunity import Opportunity
+from app.services.notification_service import send_due_notifications
+from scripts import send_notifications
+
+PREFS_URL = "/api/v1/notifications/preferences"
+UNSUBSCRIBE_URL = "/api/v1/notifications/unsubscribe"
+
+
+class FakeSender:
+    def __init__(self):
+        self.emails = []
+        self.discords = []
+
+    def send_email(self, to_email: str, subject: str, body: str) -> None:
+        self.emails.append((to_email, subject, body))
+
+    def send_discord(self, webhook_url: str, content: str) -> None:
+        self.discords.append((webhook_url, content))
+
+
+def register_and_login(client, email: str) -> dict:
+    password = "TestPassword123"
+    client.post(
+        "/api/v1/users/",
+        json={"email": email, "full_name": "Notify User", "password": password},
+    )
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": password},
+    )
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
+def test_preferences_default_to_opt_out_and_update(client):
+    headers = register_and_login(client, "notify-prefs@example.com")
+
+    initial = client.get(PREFS_URL, headers=headers)
+    assert initial.status_code == 200
+    assert initial.json()["email_enabled"] is False
+    assert initial.json()["discord_webhook_url"] is None
+
+    updated = client.put(
+        PREFS_URL,
+        json={
+            "email_enabled": True,
+            "discord_webhook_url": "https://discord.com/api/webhooks/123/abc",
+            "digest_enabled": True,
+            "deadline_days": 5,
+            "followup_days": 10,
+        },
+        headers=headers,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["email_enabled"] is True
+    assert updated.json()["deadline_days"] == 5
+
+    bad = client.put(
+        PREFS_URL,
+        json={"discord_webhook_url": "http://insecure.example.com/hook"},
+        headers=headers,
+    )
+    assert bad.status_code == 422
+
+
+def test_unsubscribe_token_opts_user_out(client, db_session):
+    headers = register_and_login(client, "notify-unsub@example.com")
+    client.put(
+        PREFS_URL,
+        json={"email_enabled": True, "digest_enabled": True},
+        headers=headers,
+    )
+    pref = db_session.query(NotificationPreference).one()
+
+    res = client.get(f"{UNSUBSCRIBE_URL}?token={pref.unsubscribe_token}")
+    assert res.status_code == 200
+
+    db_session.refresh(pref)
+    assert pref.email_enabled is False
+    assert pref.digest_enabled is False
+
+    bad = client.get(f"{UNSUBSCRIBE_URL}?token=nonexistent")
+    assert bad.status_code == 404
+
+
+def test_send_due_notifications_includes_deadlines_followups_and_matches(
+    client,
+    db_session,
+):
+    headers = register_and_login(client, "notify-digest@example.com")
+    client.put(
+        "/api/v1/profiles/me",
+        json={
+            "target_roles": ["ML Engineer"],
+            "skills": ["Python"],
+            "remote_preference": "remote",
+        },
+        headers=headers,
+    )
+    client.put(
+        PREFS_URL,
+        json={
+            "email_enabled": True,
+            "discord_webhook_url": "https://discord.com/api/webhooks/1/2",
+            "digest_enabled": True,
+            "deadline_days": 3,
+            "followup_days": 7,
+        },
+        headers=headers,
+    )
+
+    opp1 = Opportunity(
+        title="ML Engineer Intern",
+        company_name="Acme AI",
+        opportunity_type="internship",
+        work_mode="remote",
+        application_url="https://example.com/1",
+    )
+    opp2 = Opportunity(
+        title="Data Analyst",
+        company_name="Beta Co",
+        opportunity_type="job",
+        work_mode="onsite",
+        application_url="https://example.com/2",
+    )
+    db_session.add_all([opp1, opp2])
+    db_session.commit()
+
+    user_id = client.get("/api/v1/users/me", headers=headers).json()["id"]
+    now = datetime(2026, 12, 1, 9, 0)
+    db_session.add(
+        Application(
+            user_id=user_id,
+            opportunity_id=opp1.id,
+            status="planned",
+            deadline=date(2026, 12, 3),
+        )
+    )
+    db_session.add(
+        Application(
+            user_id=user_id,
+            opportunity_id=opp2.id,
+            status="applied",
+            updated_at=now - timedelta(days=10),
+        )
+    )
+    db_session.commit()
+
+    sender = FakeSender()
+    summary = send_due_notifications(db_session, sender, now=now)
+
+    assert summary.users_checked == 1
+    assert summary.emails_sent == 1
+    assert summary.discord_sent == 1
+    assert summary.errors == 0
+
+    _, _, body = sender.emails[0]
+    assert "Upcoming Deadlines:" in body
+    assert "ML Engineer Intern @ Acme AI" in body
+    assert "Follow-up Reminders:" in body
+    assert "Data Analyst @ Beta Co" in body
+    assert "Top Matching Opportunities:" in body
+
+
+def test_send_due_notifications_skips_empty_digest_and_cli_dry_run(
+    client,
+    db_session,
+    monkeypatch,
+    capsys,
+):
+    headers = register_and_login(client, "notify-empty@example.com")
+    client.put(
+        PREFS_URL,
+        json={"email_enabled": True, "digest_enabled": True},
+        headers=headers,
+    )
+
+    sender = FakeSender()
+    summary = send_due_notifications(db_session, sender)
+    assert summary.users_checked == 1
+    assert summary.skipped_empty == 1
+    assert sender.emails == []
+
+    monkeypatch.setattr(send_notifications, "SessionLocal", lambda: nullcontext(db_session))
+    assert send_notifications.main(["--dry-run"]) == 0
+    assert "Checked 1 user(s):" in capsys.readouterr().out

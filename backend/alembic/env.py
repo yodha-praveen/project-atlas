@@ -28,6 +28,7 @@ from app.models.application import Application
 from app.models.startup import Startup
 from app.models.analysis import Analysis
 from app.models.refresh_token import RefreshToken
+from app.models.notification_preference import NotificationPreference
 
 target_metadata = Base.metadata
 
