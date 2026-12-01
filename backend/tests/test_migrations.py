@@ -215,3 +215,29 @@ def test_notification_preferences_migration_round_trip(database):
     command.upgrade(database.config, "46c7a0716358")
     assert current_revision(database) == "46c7a0716358"
     assert "notification_preferences" in inspect(database.engine).get_table_names()
+
+
+def test_is_admin_migration_round_trip(database):
+    command.upgrade(database.config, "c942ddb6b8fd")
+    assert current_revision(database) == "c942ddb6b8fd"
+    columns = {
+        column["name"]
+        for column in inspect(database.engine).get_columns("users")
+    }
+    assert "is_admin" in columns
+
+    command.downgrade(database.config, "-1")
+    assert current_revision(database) == "46c7a0716358"
+    columns = {
+        column["name"]
+        for column in inspect(database.engine).get_columns("users")
+    }
+    assert "is_admin" not in columns
+
+    command.upgrade(database.config, "c942ddb6b8fd")
+    assert current_revision(database) == "c942ddb6b8fd"
+    columns = {
+        column["name"]
+        for column in inspect(database.engine).get_columns("users")
+    }
+    assert "is_admin" in columns

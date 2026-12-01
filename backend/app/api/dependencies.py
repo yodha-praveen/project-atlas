@@ -47,3 +47,14 @@ def get_current_user(
 
     except (InvalidTokenError, ValueError):
         raise credentials_exception
+
+
+def get_current_admin(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    if not current_user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required",
+        )
+    return current_user
