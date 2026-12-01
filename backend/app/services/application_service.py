@@ -9,7 +9,13 @@ from app.repositories.application_repository import (
     list_applications,
     update_application,
 )
-from app.schemas.application import ApplicationCreate, ApplicationUpdate
+from app.repositories.opportunity_repository import get_opportunity_by_id
+from app.schemas.application import (
+    ApplicationCreate,
+    ApplicationResponse,
+    ApplicationUpdate,
+)
+from app.schemas.opportunity import OpportunityResponse
 from app.services.opportunity_service import get_opportunity
 
 
@@ -21,11 +27,22 @@ class ApplicationAlreadyExistsError(Exception):
     pass
 
 
+def _with_opportunity(db: Session, application: Application) -> ApplicationResponse:
+    opportunity = get_opportunity_by_id(db, application.opportunity_id)
+    response = ApplicationResponse.model_validate(application)
+    response.opportunity = (
+        OpportunityResponse.model_validate(opportunity)
+        if opportunity is not None
+        else None
+    )
+    return response
+
+
 def create_new_application(
     db: Session,
     user_id: int,
     application_data: ApplicationCreate,
-) -> Application:
+) -> ApplicationResponse:
     get_opportunity(db, application_data.opportunity_id)
 
     existing = get_application_for_opportunity(
@@ -37,20 +54,20 @@ def create_new_application(
     if existing is not None:
         raise ApplicationAlreadyExistsError
 
-    return create_application(db, user_id, application_data)
+    return _with_opportunity(db, create_application(db, user_id, application_data))
 
 
 def get_user_application(
     db: Session,
     user_id: int,
     application_id: int,
-) -> Application:
+) -> ApplicationResponse:
     application = get_application(db, user_id, application_id)
 
     if application is None:
         raise ApplicationNotFoundError
 
-    return application
+    return _with_opportunity(db, application)
 
 
 def get_user_application_list(
@@ -62,7 +79,7 @@ def get_user_application_list(
 ) -> dict:
     items, total = list_applications(db, user_id, limit, offset, status)
     return {
-        "items": items,
+        "items": [_with_opportunity(db, app) for app in items],
         "total": total,
         "limit": limit,
         "offset": offset,
@@ -74,10 +91,12 @@ def update_user_application(
     user_id: int,
     application_id: int,
     application_data: ApplicationUpdate,
-) -> Application:
-    application = get_user_application(db, user_id, application_id)
+) -> ApplicationResponse:
+    application = get_application(db, user_id, application_id)
+    if application is None:
+        raise ApplicationNotFoundError
 
-    return update_application(db, application, application_data)
+    return _with_opportunity(db, update_application(db, application, application_data))
 
 
 def remove_user_application(
@@ -85,6 +104,8 @@ def remove_user_application(
     user_id: int,
     application_id: int,
 ) -> None:
-    application = get_user_application(db, user_id, application_id)
+    application = get_application(db, user_id, application_id)
+    if application is None:
+        raise ApplicationNotFoundError
 
     delete_application(db, application)

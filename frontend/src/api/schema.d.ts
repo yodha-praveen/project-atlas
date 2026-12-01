@@ -298,6 +298,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read My Notification Preferences */
+        get: operations["read_my_notification_preferences_api_v1_notifications_preferences_get"];
+        /** Update My Notification Preferences */
+        put: operations["update_my_notification_preferences_api_v1_notifications_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unsubscribe */
+        get: operations["unsubscribe_api_v1_notifications_unsubscribe_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/opportunities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Create Opportunity */
+        post: operations["admin_create_opportunity_api_v1_admin_opportunities_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/opportunities/{opportunity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Admin Delete Opportunity */
+        delete: operations["admin_delete_opportunity_api_v1_admin_opportunities__opportunity_id__delete"];
+        options?: never;
+        head?: never;
+        /** Admin Update Opportunity */
+        patch: operations["admin_update_opportunity_api_v1_admin_opportunities__opportunity_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/opportunities/{opportunity_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Close Opportunity */
+        post: operations["admin_close_opportunity_api_v1_admin_opportunities__opportunity_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/opportunities/{opportunity_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Reopen Opportunity */
+        post: operations["admin_reopen_opportunity_api_v1_admin_opportunities__opportunity_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -378,6 +482,7 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at: string;
+            opportunity?: components["schemas"]["OpportunityResponse"] | null;
         };
         /** ApplicationUpdate */
         ApplicationUpdate: {
@@ -441,6 +546,70 @@ export interface components {
              */
             experience_mismatch: boolean;
         };
+        /** NotificationPreferenceResponse */
+        NotificationPreferenceResponse: {
+            /** Email Enabled */
+            email_enabled: boolean;
+            /** Discord Webhook Url */
+            discord_webhook_url: string | null;
+            /** Digest Enabled */
+            digest_enabled: boolean;
+            /** Deadline Days */
+            deadline_days: number;
+            /** Followup Days */
+            followup_days: number;
+        };
+        /** NotificationPreferenceUpdate */
+        NotificationPreferenceUpdate: {
+            /**
+             * Email Enabled
+             * @default false
+             */
+            email_enabled: boolean;
+            /** Discord Webhook Url */
+            discord_webhook_url?: string | null;
+            /**
+             * Digest Enabled
+             * @default true
+             */
+            digest_enabled: boolean;
+            /**
+             * Deadline Days
+             * @default 3
+             */
+            deadline_days: number;
+            /**
+             * Followup Days
+             * @default 7
+             */
+            followup_days: number;
+        };
+        /** OpportunityCreate */
+        OpportunityCreate: {
+            /** Title */
+            title: string;
+            /** Company Name */
+            company_name: string;
+            /**
+             * Opportunity Type
+             * @enum {string}
+             */
+            opportunity_type: "internship" | "job";
+            /** Location */
+            location?: string | null;
+            /** Work Mode */
+            work_mode?: ("remote" | "hybrid" | "onsite") | null;
+            /** Description */
+            description?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Application Url */
+            application_url: string;
+            /** Posted Date */
+            posted_date?: string | null;
+            /** Startup Id */
+            startup_id?: number | null;
+        };
         /** OpportunityResponse */
         OpportunityResponse: {
             /** Id */
@@ -470,6 +639,27 @@ export interface components {
             startup_id: number | null;
             /** Closed At */
             closed_at: string | null;
+        };
+        /** OpportunityUpdate */
+        OpportunityUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Company Name */
+            company_name?: string | null;
+            /** Opportunity Type */
+            opportunity_type?: ("internship" | "job") | null;
+            /** Location */
+            location?: string | null;
+            /** Work Mode */
+            work_mode?: ("remote" | "hybrid" | "onsite") | null;
+            /** Description */
+            description?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Application Url */
+            application_url?: string | null;
+            /** Posted Date */
+            posted_date?: string | null;
         };
         /** PaginatedResponse[ApplicationResponse] */
         PaginatedResponse_ApplicationResponse_: {
@@ -647,6 +837,11 @@ export interface components {
             email: string;
             /** Full Name */
             full_name: string;
+            /**
+             * Is Admin
+             * @default false
+             */
+            is_admin: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -1343,6 +1538,249 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalysisResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_my_notification_preferences_api_v1_notifications_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferenceResponse"];
+                };
+            };
+        };
+    };
+    update_my_notification_preferences_api_v1_notifications_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPreferenceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferenceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unsubscribe_api_v1_notifications_unsubscribe_get: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_create_opportunity_api_v1_admin_opportunities_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpportunityCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpportunityResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_delete_opportunity_api_v1_admin_opportunities__opportunity_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opportunity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_opportunity_api_v1_admin_opportunities__opportunity_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opportunity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpportunityUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpportunityResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_close_opportunity_api_v1_admin_opportunities__opportunity_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opportunity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpportunityResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_reopen_opportunity_api_v1_admin_opportunities__opportunity_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opportunity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpportunityResponse"];
                 };
             };
             /** @description Validation Error */

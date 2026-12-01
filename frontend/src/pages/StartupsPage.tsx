@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
@@ -101,7 +102,13 @@ export function StartupsPage() {
                     </div>
                   </div>
                   {startup.description && <p>{startup.description}</p>}
-                  <div>
+                  <div className="item-actions">
+                    <Link
+                      to={`/opportunities?startup_id=${startup.id}`}
+                      className="btn btn-primary"
+                    >
+                      View Open Roles
+                    </Link>
                     <a
                       href={startup.website}
                       target="_blank"

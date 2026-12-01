@@ -5,6 +5,8 @@ import type {
   ApplicationResponse,
   ApplicationStatus,
   ApplicationUpdate,
+  NotificationPreferenceResponse,
+  NotificationPreferenceUpdate,
   OpportunityResponse,
   Paginated,
   ProfileResponse,
@@ -110,4 +112,13 @@ export const atlasApi = {
 
   deleteApplication: (id: number) =>
     apiRequest<void>(`/api/v1/applications/${id}`, { method: "DELETE" }),
+
+  getNotificationPreferences: () =>
+    apiRequest<NotificationPreferenceResponse>("/api/v1/notifications/preferences"),
+
+  updateNotificationPreferences: (data: NotificationPreferenceUpdate) =>
+    apiRequest<NotificationPreferenceResponse>("/api/v1/notifications/preferences", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
 };

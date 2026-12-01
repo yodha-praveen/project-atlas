@@ -17,6 +17,10 @@ export type ApplicationUpdate = Schemas["ApplicationUpdate"];
 export type ApplicationStatus = ApplicationResponse["status"];
 export type RecommendationResponse = Schemas["RecommendationResponse"];
 export type AnalysisResponse = Schemas["AnalysisResponse"];
+export type NotificationPreferenceResponse =
+  Schemas["NotificationPreferenceResponse"];
+export type NotificationPreferenceUpdate =
+  Schemas["NotificationPreferenceUpdate"];
 
 export interface Paginated<T> {
   items: T[];

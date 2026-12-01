@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.common import UTCDatetime
+from app.schemas.opportunity import OpportunityResponse
 
 ApplicationStatus = Literal[
     "planned",
@@ -48,3 +49,4 @@ class ApplicationResponse(BaseModel):
     notes: str | None
     created_at: UTCDatetime
     updated_at: UTCDatetime
+    opportunity: OpportunityResponse | None = None

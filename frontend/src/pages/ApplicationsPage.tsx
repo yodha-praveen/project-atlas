@@ -46,13 +46,20 @@ function ApplicationRow({ app }: { app: ApplicationResponse }) {
       <div className="item-header">
         <div>
           <Link to={`/opportunities/${app.opportunity_id}`} className="item-title">
-            Opportunity #{app.opportunity_id}
+            {app.opportunity
+              ? `${app.opportunity.title} · ${app.opportunity.company_name}`
+              : `Opportunity #${app.opportunity_id}`}
           </Link>
           <div className="muted">
             Updated {new Date(app.updated_at).toLocaleString()}
           </div>
         </div>
-        <span className="badge">{app.status}</span>
+        <div className="badges">
+          <span className="badge">{app.status}</span>
+          {app.opportunity?.closed_at && (
+            <span className="badge badge-danger">Closed</span>
+          )}
+        </div>
       </div>
 
       <div className="row-3">

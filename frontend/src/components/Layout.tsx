@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { to: "/startups", label: "Startups" },
   { to: "/saved", label: "Saved" },
   { to: "/applications", label: "Applications" },
+  { to: "/notifications", label: "Notifications" },
   { to: "/profile", label: "Profile" },
 ];
 

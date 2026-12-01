@@ -5,6 +5,7 @@ import { Layout } from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { ApplicationsPage } from "./pages/ApplicationsPage";
 import { LoginPage } from "./pages/LoginPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
 import { OpportunitiesPage } from "./pages/OpportunitiesPage";
 import { OpportunityDetailPage } from "./pages/OpportunityDetailPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -39,6 +40,7 @@ export default function App() {
                 <Route path="/startups" element={<StartupsPage />} />
                 <Route path="/saved" element={<SavedPage />} />
                 <Route path="/applications" element={<ApplicationsPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
               </Route>
             </Route>

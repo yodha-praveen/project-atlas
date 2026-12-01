@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
@@ -8,6 +8,9 @@ const PAGE_SIZE = 20;
 
 export function OpportunitiesPage() {
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const startupIdParam = searchParams.get("startup_id");
+  const startupId = startupIdParam ? Number(startupIdParam) : undefined;
   const [search, setSearch] = useState("");
   const [opportunityType, setOpportunityType] = useState("");
   const [workMode, setWorkMode] = useState("");
@@ -17,7 +20,7 @@ export function OpportunitiesPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: [
       "opportunities",
-      { search, opportunityType, workMode, includeClosed, offset },
+      { search, opportunityType, workMode, includeClosed, startupId, offset },
     ],
     queryFn: () =>
       atlasApi.listOpportunities({
@@ -26,6 +29,7 @@ export function OpportunitiesPage() {
         search: search.trim() || undefined,
         opportunity_type: opportunityType || undefined,
         work_mode: workMode || undefined,
+        startup_id: Number.isFinite(startupId) ? startupId : undefined,
         include_closed: includeClosed,
       }),
   });
@@ -100,6 +104,18 @@ export function OpportunitiesPage() {
             />
             Include closed
           </label>
+          {startupId && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                setSearchParams({});
+                setOffset(0);
+              }}
+            >
+              Startup #{startupId} &times;
+            </button>
+          )}
         </div>
       </div>
 
