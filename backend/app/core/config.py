@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     ai_api_key: str = ""
     ai_model: str = "gemini-3.8-flash"
     ai_timeout_seconds: float = 30.0
+    daily_global_analysis_limit: int = 500
     openai_api_key: str =""
     smtp_host: str = ""
     smtp_port: int = 587

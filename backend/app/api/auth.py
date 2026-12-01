@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import ValidationError
 
+from app.core.rate_limit import rate_limit_auth
 from app.database.connection import get_db
 from app.schemas.user import RefreshTokenRequest, TokenResponse, UserLogin
 from app.services.auth_service import (
@@ -21,7 +22,11 @@ router = APIRouter(
 )
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    dependencies=[Depends(rate_limit_auth)],
+)
 def login(
     login_data: UserLogin,
     db: Session = Depends(get_db),
@@ -36,7 +41,11 @@ def login(
 
     return issue_token_pair(db, user.id)
 
-@router.post("/token", response_model=TokenResponse)
+@router.post(
+    "/token",
+    response_model=TokenResponse,
+    dependencies=[Depends(rate_limit_auth)],
+)
 def login_with_form(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
@@ -58,7 +67,11 @@ def login_with_form(
     return issue_token_pair(db, user.id)
 
 
-@router.post("/refresh", response_model=TokenResponse)
+@router.post(
+    "/refresh",
+    response_model=TokenResponse,
+    dependencies=[Depends(rate_limit_auth)],
+)
 def refresh_tokens(
     body: RefreshTokenRequest,
     db: Session = Depends(get_db),

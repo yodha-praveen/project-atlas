@@ -4,6 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.core.rate_limit import auth_rate_limiter
 from app.database.base import Base
 from app.database.connection import get_db
 from app.main import app
@@ -31,6 +32,8 @@ def db_session():
 
 @pytest.fixture
 def client(db_session):
+    auth_rate_limiter.reset()
+
     def override_get_db():
         yield db_session
 

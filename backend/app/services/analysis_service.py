@@ -3,8 +3,10 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models.analysis import Analysis
 from app.repositories.analysis_repository import (
+    count_all_analyses_since,
     count_analyses_since,
     create_analysis,
     get_analysis,
@@ -62,6 +64,9 @@ def analyze_opportunity(
     recent = count_analyses_since(db, user_id, now - LIMIT_WINDOW)
 
     if recent >= DAILY_ANALYSIS_LIMIT:
+        raise DailyLimitReachedError
+
+    if count_all_analyses_since(db, now - LIMIT_WINDOW) >= settings.daily_global_analysis_limit:
         raise DailyLimitReachedError
 
     raw = client.generate(INSTRUCTIONS, data)

@@ -36,6 +36,18 @@ def count_analyses_since(
     return db.scalar(statement) or 0
 
 
+def count_all_analyses_since(
+    db: Session,
+    since: datetime,
+) -> int:
+    statement = (
+        select(func.count())
+        .select_from(Analysis)
+        .where(Analysis.created_at >= since)
+    )
+    return db.scalar(statement) or 0
+
+
 def create_analysis(
     db: Session,
     user_id: int,

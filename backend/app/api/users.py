@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
+from app.core.rate_limit import rate_limit_auth
 from app.database.connection import get_db
 from app.models.user import User
 from app.schemas.user import UserCreate, UserResponse
@@ -17,7 +18,11 @@ router = APIRouter(
 )
 
 
-@router.post("/", response_model=UserResponse)
+@router.post(
+    "/",
+    response_model=UserResponse,
+    dependencies=[Depends(rate_limit_auth)],
+)
 def create_user(
     user_data: UserCreate,
     db: Session = Depends(get_db),
