@@ -1,3 +1,4 @@
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
@@ -26,6 +27,15 @@ class Settings(BaseSettings):
             for origin in self.cors_origins.split(",")
             if origin.strip()
         ]
+
+    @model_validator(mode="after")
+    def validate_production_secret(self):
+        if self.environment.strip().lower() == "production":
+            if len(self.secret_key) < 32 or "change-this" in self.secret_key:
+                raise ValueError(
+                    "In production, SECRET_KEY must be at least 32 characters and not a placeholder"
+                )
+        return self
 
     model_config = SettingsConfigDict(
         env_file="../.env",

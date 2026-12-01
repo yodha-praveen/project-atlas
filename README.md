@@ -1,6 +1,6 @@
 # Project Atlas
 
-Project Atlas is an AI-powered career intelligence platform that helps AI/ML students find relevant internships and jobs, keep track of the ones they like, follow their applications, and see why an opportunity fits them.
+Project Atlas is an AI-powered career intelligence platform that helps engineering students and graduates across all streams find relevant internships and jobs, keep track of the ones they like, follow their applications, and see why an opportunity fits them.
 
 ## Status
 

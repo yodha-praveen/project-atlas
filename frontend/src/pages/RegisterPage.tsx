@@ -30,7 +30,7 @@ export function RegisterPage() {
     <div className="auth-page">
       <div className="card auth-card">
         <h1>Create your Atlas account</h1>
-        <p className="muted">Start tracking internships, startups, and AI fit.</p>
+        <p className="muted">Start tracking internships, engineering companies, and AI fit.</p>
         {error && <div className="alert-error">{error}</div>}
         <form onSubmit={handleSubmit} className="stack">
           <label className="field">

@@ -29,7 +29,7 @@ export function LoginPage() {
     <div className="auth-page">
       <div className="card auth-card">
         <h1>Sign in to Project Atlas</h1>
-        <p className="muted">AI-powered career intelligence for AI/ML roles.</p>
+        <p className="muted">AI-powered career intelligence for all engineering streams.</p>
         {error && <div className="alert-error">{error}</div>}
         <form onSubmit={handleSubmit} className="stack">
           <label className="field">

@@ -24,6 +24,21 @@ SYNONYM_GROUPS = (
     ("dl", "deep learning"),
     ("cv", "computer vision"),
     ("llm", "large language model", "llms", "large language models"),
+    ("swe", "software engineer"),
+    ("sde", "software development engineer"),
+    ("qa", "quality assurance"),
+    ("sre", "site reliability engineer"),
+    ("vlsi", "very large scale integration"),
+    ("pcb", "printed circuit board"),
+    ("iot", "internet of things"),
+    ("rtos", "real time operating system"),
+    ("fpga", "field programmable gate array"),
+    ("plc", "programmable logic controller"),
+    ("cad", "computer aided design"),
+    ("fea", "finite element analysis"),
+    ("cfd", "computational fluid dynamics"),
+    ("bim", "building information modeling"),
+    ("hvac", "heating ventilation and air conditioning"),
 )
 SYNONYMS: dict[str, tuple[str, ...]] = {
     term: group

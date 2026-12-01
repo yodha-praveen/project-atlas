@@ -298,3 +298,16 @@ def test_senior_title_applies_penalty_unless_targeted():
     not_penalized = score_opportunity(senior_profile, senior_opp)
     assert not_penalized.experience_mismatch is False
     assert not_penalized.score == 40
+
+
+def test_all_engineering_stream_synonyms_match():
+    swe = score_opportunity(
+        make_profile(target_roles=["SWE"], skills=["CAD", "VLSI"]),
+        make_opportunity(
+            title="Software Engineer",
+            description="Requires Computer Aided Design and Very Large Scale Integration.",
+        ),
+    )
+    assert swe.matched_roles == ["SWE"]
+    assert swe.matched_skills == ["CAD", "VLSI"]
+    assert swe.score == 56

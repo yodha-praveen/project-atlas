@@ -81,7 +81,7 @@ function ProfileForm({
           <input
             value={headline}
             onChange={(e) => setHeadline(e.target.value)}
-            placeholder="e.g. AI/ML Student looking for Summer 2027 Internships"
+            placeholder="e.g. Mechanical / ECE / CS Student looking for 2027 Internships"
           />
         </label>
         <label className="field">
@@ -89,7 +89,7 @@ function ProfileForm({
           <input
             value={targetRoles}
             onChange={(e) => setTargetRoles(e.target.value)}
-            placeholder="ML Engineer, AI Engineer, Data Scientist"
+            placeholder="Software Engineer, Embedded Engineer, CAD Engineer, ML Engineer"
           />
         </label>
         <label className="field">
@@ -97,7 +97,7 @@ function ProfileForm({
           <input
             value={skills}
             onChange={(e) => setSkills(e.target.value)}
-            placeholder="Python, PyTorch, SQL, FastAPI, NLP"
+            placeholder="Python, C++, SolidWorks, AutoCAD, VLSI, SQL"
           />
         </label>
         <div className="row-2">
@@ -128,7 +128,7 @@ function ProfileForm({
             <input
               value={education}
               onChange={(e) => setEducation(e.target.value)}
-              placeholder="B.Tech in Computer Science (AI/ML)"
+              placeholder="B.Tech in Mechanical / ECE / Computer Science"
             />
           </label>
           <label className="field">

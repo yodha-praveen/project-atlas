@@ -27,7 +27,7 @@ export function StartupsPage() {
   return (
     <div className="stack">
       <div className="card">
-        <h1>AI Startups</h1>
+        <h1>Startups &amp; Engineering Companies</h1>
         <div className="filters-row">
           <input
             type="search"
