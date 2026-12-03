@@ -67,7 +67,10 @@ def strip_html(raw: str | None) -> str | None:
 
 def infer_opportunity_type(title: str, commitment: str | None = None) -> str:
     combined = f"{title} {commitment or ''}".lower()
-    if re.search(r"\b(intern|internship)\b", combined):
+    if re.search(
+        r"\b(intern|interns|internship|internships|co-op|coop|trainee|apprentice|werkstudent|working student)\b",
+        combined,
+    ):
         return "internship"
     return "job"
 

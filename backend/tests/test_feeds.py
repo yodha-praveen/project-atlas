@@ -259,3 +259,12 @@ def test_sync_remotive_and_arbeitnow_import_multi_company_jobs(db_session):
     assert "Software Engineer Intern" in titles
     assert "Mechanical Design Engineer" in titles
 
+
+def test_infer_opportunity_type_handles_plural_and_student_variants():
+    from app.services.feed_service import infer_opportunity_type
+
+    assert infer_opportunity_type("Summer 2027 Internships - Engineering") == "internship"
+    assert infer_opportunity_type("Graduate Engineer Trainee") == "internship"
+    assert infer_opportunity_type("Working Student - Mechanical CAD") == "internship"
+    assert infer_opportunity_type("Senior Backend Engineer") == "job"
+
