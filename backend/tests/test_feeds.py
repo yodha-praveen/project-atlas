@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+from app.core.config import settings
 from app.models.opportunity import Opportunity
 from app.repositories.opportunity_repository import list_all_opportunities
 from app.services.feed_service import (
@@ -163,3 +164,51 @@ def test_cli_runs_with_config_and_handles_fetch_errors(
     assert code == 1
     assert "Acme AI (greenhouse/acme): 2 fetched, 2 created" in output
     assert "Failed to fetch Broken Co (lever/broken): HTTP 404" in output
+
+
+def test_sync_ashby_imports_remote_and_internships(db_session):
+    source = FeedSource(provider="ashby", board="stealthco", company_name="Stealth Co")
+    payload = {
+        "jobs": [
+            {
+                "title": "Embedded Systems Intern",
+                "jobUrl": "https://jobs.ashbyhq.com/stealthco/1",
+                "location": "Bengaluru, India",
+                "employmentType": "Intern",
+                "isRemote": True,
+                "descriptionPlain": "Work on STM32 and RTOS.",
+                "publishedAt": "2026-12-01T08:00:00Z",
+            }
+        ]
+    }
+
+    result = sync_feed_source(db_session, source, fetch_json=lambda url: payload)
+    assert (result.fetched, result.created) == (1, 1)
+    opp = list_all_opportunities(db_session)[0]
+    assert opp.opportunity_type == "internship"
+    assert opp.work_mode == "remote"
+
+
+def test_sync_adzuna_india_imports_engineering_jobs(db_session, monkeypatch):
+    monkeypatch.setattr(settings, "adzuna_app_id", "id123")
+    monkeypatch.setattr(settings, "adzuna_app_key", "key123")
+    source = FeedSource(provider="adzuna", board="mechanical engineer", company_name="in")
+    payload = {
+        "results": [
+            {
+                "title": "CAD / Mechanical Engineer",
+                "redirect_url": "https://www.adzuna.in/details/999",
+                "company": {"display_name": "Bharat Robotics"},
+                "location": {"display_name": "Pune, Maharashtra"},
+                "description": "SolidWorks and ANSYS experience.",
+                "created": "2026-12-01T10:00:00Z",
+            }
+        ]
+    }
+
+    result = sync_feed_source(db_session, source, fetch_json=lambda url: payload)
+    assert (result.fetched, result.created, result.closed) == (1, 1, 0)
+    opp = list_all_opportunities(db_session)[0]
+    assert opp.company_name == "Bharat Robotics"
+    assert opp.location == "Pune, Maharashtra"
+

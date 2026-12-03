@@ -8,5 +8,20 @@
     "provider": "lever",
     "board": "example-ml-company",
     "company_name": "Example ML"
+  },
+  {
+    "provider": "ashby",
+    "board": "example-startup",
+    "company_name": "Example Startup"
+  },
+  {
+    "provider": "adzuna",
+    "board": "software engineer intern",
+    "company_name": "in"
+  },
+  {
+    "provider": "adzuna",
+    "board": "mechanical engineer",
+    "company_name": "in"
   }
 ]

@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from: str = ""
+    adzuna_app_id: str = ""
+    adzuna_app_key: str = ""
 
     @property
     def cors_origins_list(self) -> list[str]:

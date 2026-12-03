@@ -7,10 +7,12 @@ from pathlib import Path
 import re
 from typing import Callable, Literal
 from urllib.error import HTTPError, URLError
+from urllib.parse import quote_plus
 from urllib.request import Request, urlopen
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.repositories.opportunity_repository import (
     list_open_opportunities_by_source_prefix,
     save_opportunity,
@@ -18,7 +20,7 @@ from app.repositories.opportunity_repository import (
 from app.services.import_service import import_opportunities
 from app.services.linking_service import link_opportunities_to_startups
 
-FeedProvider = Literal["greenhouse", "lever"]
+FeedProvider = Literal["greenhouse", "lever", "ashby", "adzuna"]
 USER_AGENT = "ProjectAtlas/0.1 (career-copilot; polite-feed-sync)"
 
 
@@ -88,6 +90,11 @@ def board_source_prefix(source: FeedSource) -> str:
         return f"https://boards-api.greenhouse.io/v1/boards/{source.board}"
     if source.provider == "lever":
         return f"https://api.lever.co/v0/postings/{source.board}"
+    if source.provider == "ashby":
+        return f"https://api.ashbyhq.com/posting-api/job-board/{source.board}"
+    if source.provider == "adzuna":
+        country = source.company_name.strip().lower() or "in"
+        return f"https://api.adzuna.com/v1/api/jobs/{country}/search"
     raise ValueError(f"Unsupported provider: {source.provider}")
 
 
@@ -97,6 +104,16 @@ def feed_url(source: FeedSource) -> str:
         return f"{prefix}/jobs?content=true"
     if source.provider == "lever":
         return f"{prefix}?mode=json"
+    if source.provider == "ashby":
+        return prefix
+    if source.provider == "adzuna":
+        if not settings.adzuna_app_id.strip() or not settings.adzuna_app_key.strip():
+            raise FeedFetchError("ADZUNA_APP_ID and ADZUNA_APP_KEY are required for Adzuna feeds")
+        return (
+            f"{prefix}/1?app_id={quote_plus(settings.adzuna_app_id.strip())}"
+            f"&app_key={quote_plus(settings.adzuna_app_key.strip())}"
+            f"&what={quote_plus(source.board)}&results_per_page=50"
+        )
     raise ValueError(f"Unsupported provider: {source.provider}")
 
 
@@ -189,6 +206,76 @@ def parse_lever_jobs(source: FeedSource, payload: list) -> list[tuple[int, dict,
     return rows
 
 
+def parse_ashby_jobs(source: FeedSource, payload: dict) -> list[tuple[int, dict, None]]:
+    jobs = payload.get("jobs", [])
+    if not isinstance(jobs, list):
+        raise FeedFetchError("Ashby response 'jobs' is not a list")
+
+    source_prefix = board_source_prefix(source)
+    rows: list[tuple[int, dict, None]] = []
+
+    for index, job in enumerate(jobs, start=1):
+        title = (job.get("title") or "").strip()
+        application_url = (job.get("jobUrl") or job.get("applyUrl") or "").strip()
+        location = (job.get("location") or "").strip() or None
+        employment_type = (job.get("employmentType") or "").strip() or None
+        description = (job.get("descriptionPlain") or "").strip() or strip_html(
+            job.get("descriptionHtml")
+        )
+        published = (job.get("publishedAt") or "").strip()
+        posted_date = published[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", published) else None
+
+        work_mode = "remote" if job.get("isRemote") is True else infer_work_mode(location, title)
+
+        row = {
+            "title": title,
+            "company_name": source.company_name,
+            "opportunity_type": infer_opportunity_type(title, employment_type),
+            "location": location,
+            "work_mode": work_mode,
+            "description": description,
+            "source_url": source_prefix,
+            "application_url": application_url,
+            "posted_date": posted_date,
+        }
+        rows.append((index, row, None))
+
+    return rows
+
+
+def parse_adzuna_jobs(source: FeedSource, payload: dict) -> list[tuple[int, dict, None]]:
+    results = payload.get("results", [])
+    if not isinstance(results, list):
+        raise FeedFetchError("Adzuna response 'results' is not a list")
+
+    source_prefix = board_source_prefix(source)
+    rows: list[tuple[int, dict, None]] = []
+
+    for index, job in enumerate(results, start=1):
+        title = strip_html(job.get("title")) or ""
+        application_url = (job.get("redirect_url") or "").strip()
+        company_name = ((job.get("company") or {}).get("display_name") or "").strip() or "Unknown"
+        location = ((job.get("location") or {}).get("display_name") or "").strip() or None
+        description = strip_html(job.get("description"))
+        created = (job.get("created") or "").strip()
+        posted_date = created[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", created) else None
+
+        row = {
+            "title": title,
+            "company_name": company_name,
+            "opportunity_type": infer_opportunity_type(title),
+            "location": location,
+            "work_mode": infer_work_mode(location, title, description),
+            "description": description,
+            "source_url": source_prefix,
+            "application_url": application_url,
+            "posted_date": posted_date,
+        }
+        rows.append((index, row, None))
+
+    return rows
+
+
 def sync_feed_source(
     db: Session,
     source: FeedSource,
@@ -202,6 +289,11 @@ def sync_feed_source(
         rows = parse_greenhouse_jobs(source, payload)
     elif source.provider == "lever":
         rows = parse_lever_jobs(source, payload)
+    elif source.provider == "ashby":
+        rows = parse_ashby_jobs(source, payload)
+    elif source.provider == "adzuna":
+        rows = parse_adzuna_jobs(source, payload)
+        close_missing = False
     else:
         raise ValueError(f"Unsupported provider: {source.provider}")
 
@@ -247,7 +339,7 @@ def load_feed_sources(path: str | Path) -> list[FeedSource]:
     sources: list[FeedSource] = []
     for item in data:
         provider = item["provider"]
-        if provider not in ("greenhouse", "lever"):
+        if provider not in ("greenhouse", "lever", "ashby", "adzuna"):
             raise ValueError(f"Unsupported provider: {provider}")
         sources.append(
             FeedSource(
