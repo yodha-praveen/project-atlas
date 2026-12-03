@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
+import { COUNTRY_FILTER_OPTIONS } from "../data/profileOptions";
 
 const PAGE_SIZE = 20;
 
@@ -14,13 +15,14 @@ export function OpportunitiesPage() {
   const [search, setSearch] = useState("");
   const [opportunityType, setOpportunityType] = useState("");
   const [workMode, setWorkMode] = useState("");
+  const [country, setCountry] = useState("");
   const [includeClosed, setIncludeClosed] = useState(false);
   const [offset, setOffset] = useState(0);
 
   const { data, isLoading, error } = useQuery({
     queryKey: [
       "opportunities",
-      { search, opportunityType, workMode, includeClosed, startupId, offset },
+      { search, opportunityType, workMode, country, includeClosed, startupId, offset },
     ],
     queryFn: () =>
       atlasApi.listOpportunities({
@@ -29,6 +31,7 @@ export function OpportunitiesPage() {
         search: search.trim() || undefined,
         opportunity_type: opportunityType || undefined,
         work_mode: workMode || undefined,
+        country: country || undefined,
         startup_id: Number.isFinite(startupId) ? startupId : undefined,
         include_closed: includeClosed,
       }),
@@ -92,6 +95,20 @@ export function OpportunitiesPage() {
             <option value="remote">Remote</option>
             <option value="hybrid">Hybrid</option>
             <option value="onsite">Onsite</option>
+          </select>
+          <select
+            value={country}
+            onChange={(e) => {
+              setCountry(e.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">All countries</option>
+            {COUNTRY_FILTER_OPTIONS.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
           </select>
           <label className="checkbox-inline">
             <input

@@ -20,11 +20,12 @@ router = APIRouter(
 def read_my_recommendations(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    country: str | None = Query(default=None, min_length=1, max_length=100),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     try:
-        return get_recommendations(db, current_user.id, limit, offset)
+        return get_recommendations(db, current_user.id, limit, offset, country=country)
     except ProfileNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

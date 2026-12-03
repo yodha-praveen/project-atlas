@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.models.startup import Startup
 from app.schemas.startup import StartupCreate
+from app.utils.location_filter import apply_country_filter
 
 
 def create_startup(db: Session, startup_data: StartupCreate) -> Startup:
@@ -30,6 +31,7 @@ def _apply_startup_filters(
     funding_stage: str | None = None,
     is_hiring: bool | None = None,
     search: str | None = None,
+    country: str | None = None,
 ):
     if funding_stage is not None:
         statement = statement.where(Startup.funding_stage == funding_stage)
@@ -45,6 +47,8 @@ def _apply_startup_filters(
             )
         )
 
+    statement = apply_country_filter(statement, Startup.location, country)
+
     return statement
 
 
@@ -55,11 +59,13 @@ def list_startups(
     funding_stage: str | None = None,
     is_hiring: bool | None = None,
     search: str | None = None,
+    country: str | None = None,
 ) -> tuple[list[Startup], int]:
     filter_kwargs = dict(
         funding_stage=funding_stage,
         is_hiring=is_hiring,
         search=search,
+        country=country,
     )
     total = db.scalar(
         _apply_startup_filters(

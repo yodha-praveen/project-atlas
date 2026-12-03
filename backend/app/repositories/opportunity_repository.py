@@ -6,6 +6,7 @@ from app.models.application import Application
 from app.models.opportunity import Opportunity
 from app.models.saved_opportunity import SavedOpportunity
 from app.schemas.opportunity import OpportunityCreate
+from app.utils.location_filter import apply_country_filter
 
 
 def create_opportunity(
@@ -36,6 +37,7 @@ def _apply_opportunity_filters(
     search: str | None = None,
     startup_id: int | None = None,
     include_closed: bool = False,
+    country: str | None = None,
 ):
     if not include_closed:
         statement = statement.where(Opportunity.closed_at.is_(None))
@@ -59,6 +61,8 @@ def _apply_opportunity_filters(
             )
         )
 
+    statement = apply_country_filter(statement, Opportunity.location, country)
+
     return statement
 
 
@@ -71,6 +75,7 @@ def list_opportunities(
     search: str | None = None,
     startup_id: int | None = None,
     include_closed: bool = False,
+    country: str | None = None,
 ) -> tuple[list[Opportunity], int]:
     filter_kwargs = dict(
         opportunity_type=opportunity_type,
@@ -78,6 +83,7 @@ def list_opportunities(
         search=search,
         startup_id=startup_id,
         include_closed=include_closed,
+        country=country,
     )
     total = db.scalar(
         _apply_opportunity_filters(

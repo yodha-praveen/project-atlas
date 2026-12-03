@@ -26,6 +26,7 @@ def read_startups(
     funding_stage: FundingStage | None = None,
     is_hiring: bool | None = None,
     search: str | None = Query(default=None, min_length=1, max_length=100),
+    country: str | None = Query(default=None, min_length=1, max_length=100),
     db: Session = Depends(get_db),
 ):
     return get_startup_list(
@@ -35,6 +36,7 @@ def read_startups(
         funding_stage,
         is_hiring,
         search,
+        country,
     )
 
 

@@ -3,15 +3,22 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
+import { COUNTRY_FILTER_OPTIONS } from "../data/profileOptions";
 
 const PAGE_SIZE = 20;
 
 export function RecommendationsPage() {
+  const [country, setCountry] = useState("");
   const [offset, setOffset] = useState(0);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["recommendations", { offset }],
-    queryFn: () => atlasApi.listRecommendations({ limit: PAGE_SIZE, offset }),
+    queryKey: ["recommendations", { country, offset }],
+    queryFn: () =>
+      atlasApi.listRecommendations({
+        limit: PAGE_SIZE,
+        offset,
+        country: country || undefined,
+      }),
     retry: false,
   });
 
@@ -46,6 +53,22 @@ export function RecommendationsPage() {
         <p className="muted">
           Ranked against your target roles, skills, work mode, and location ({data?.total ?? 0} matches).
         </p>
+        <div className="filters-row">
+          <select
+            value={country}
+            onChange={(e) => {
+              setCountry(e.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">All countries</option>
+            {COUNTRY_FILTER_OPTIONS.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {data && data.items.length === 0 ? (

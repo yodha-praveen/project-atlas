@@ -1,3 +1,13 @@
+export const COUNTRY_FILTER_OPTIONS: string[] = [
+  "India",
+  "United States",
+  "United Kingdom",
+  "Germany",
+  "Canada",
+  "Singapore",
+  "Remote",
+];
+
 export const ENGINEERING_ROLES: string[] = [
   // Software, CS, IT & Data
   "Software Engineer",

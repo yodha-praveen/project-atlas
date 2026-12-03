@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
+import { COUNTRY_FILTER_OPTIONS } from "../data/profileOptions";
 
 const PAGE_SIZE = 20;
 
@@ -10,10 +11,11 @@ export function StartupsPage() {
   const [search, setSearch] = useState("");
   const [fundingStage, setFundingStage] = useState("");
   const [isHiring, setIsHiring] = useState("");
+  const [country, setCountry] = useState("");
   const [offset, setOffset] = useState(0);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["startups", { search, fundingStage, isHiring, offset }],
+    queryKey: ["startups", { search, fundingStage, isHiring, country, offset }],
     queryFn: () =>
       atlasApi.listStartups({
         limit: PAGE_SIZE,
@@ -21,6 +23,7 @@ export function StartupsPage() {
         search: search.trim() || undefined,
         funding_stage: fundingStage || undefined,
         is_hiring: isHiring || undefined,
+        country: country || undefined,
       }),
   });
 
@@ -62,6 +65,20 @@ export function StartupsPage() {
             <option value="">Hiring: Any</option>
             <option value="true">Hiring</option>
             <option value="false">Not hiring</option>
+          </select>
+          <select
+            value={country}
+            onChange={(e) => {
+              setCountry(e.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">All countries</option>
+            {COUNTRY_FILTER_OPTIONS.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
           </select>
         </div>
       </div>

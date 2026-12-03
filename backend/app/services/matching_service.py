@@ -7,6 +7,7 @@ from app.repositories.opportunity_repository import list_all_opportunities
 from app.schemas.opportunity import OpportunityResponse
 from app.schemas.recommendation import MatchReasons, RecommendationResponse
 from app.services.profile_service import get_user_profile
+from app.utils.location_filter import location_matches_country
 
 ROLE_POINTS = 40
 SKILL_POINTS_EACH = 8
@@ -206,12 +207,15 @@ def get_recommendations(
     user_id: int,
     limit: int,
     offset: int,
+    country: str | None = None,
 ) -> dict:
     profile = get_user_profile(db, user_id)
 
     scored = []
 
     for opportunity in list_all_opportunities(db):
+        if not location_matches_country(opportunity.location, country):
+            continue
         result = score_opportunity(profile, opportunity)
 
         if result.is_relevant:

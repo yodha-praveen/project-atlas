@@ -44,6 +44,7 @@ export const atlasApi = {
     search?: string;
     startup_id?: number;
     include_closed?: boolean;
+    country?: string;
   }) =>
     apiRequest<Paginated<OpportunityResponse>>(
       `/api/v1/opportunities${buildQuery(params)}`,
@@ -63,12 +64,17 @@ export const atlasApi = {
     funding_stage?: string;
     is_hiring?: string;
     search?: string;
+    country?: string;
   }) =>
     apiRequest<Paginated<StartupResponse>>(
       `/api/v1/startups${buildQuery(params)}`,
     ),
 
-  listRecommendations: (params: { limit?: number; offset?: number }) =>
+  listRecommendations: (params: {
+    limit?: number;
+    offset?: number;
+    country?: string;
+  }) =>
     apiRequest<Paginated<RecommendationResponse>>(
       `/api/v1/recommendations${buildQuery(params)}`,
     ),

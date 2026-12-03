@@ -29,6 +29,7 @@ def get_opportunity_list(
     search: str | None = None,
     startup_id: int | None = None,
     include_closed: bool = False,
+    country: str | None = None,
 ) -> dict:
     items, total = list_opportunities(
         db,
@@ -39,6 +40,7 @@ def get_opportunity_list(
         search=search,
         startup_id=startup_id,
         include_closed=include_closed,
+        country=country,
     )
     return {
         "items": items,
