@@ -35,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--provider",
-        choices=["greenhouse", "lever", "ashby", "adzuna"],
+        choices=["greenhouse", "lever", "ashby", "adzuna", "remotive", "arbeitnow"],
         help="Single-board provider.",
     )
     parser.add_argument("--board", help="Single-board slug/token.")

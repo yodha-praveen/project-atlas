@@ -212,3 +212,50 @@ def test_sync_adzuna_india_imports_engineering_jobs(db_session, monkeypatch):
     assert opp.company_name == "Bharat Robotics"
     assert opp.location == "Pune, Maharashtra"
 
+
+def test_sync_remotive_and_arbeitnow_import_multi_company_jobs(db_session):
+    remotive_payload = {
+        "jobs": [
+            {
+                "title": "Software Engineer Intern",
+                "company_name": "Remote Startup",
+                "url": "https://remotive.com/remote-jobs/1",
+                "candidate_required_location": "India / Worldwide",
+                "description": "<p>Python and FastAPI</p>",
+                "publication_date": "2026-12-01T09:00:00",
+                "job_type": "internship",
+            }
+        ]
+    }
+    arbeitnow_payload = {
+        "data": [
+            {
+                "title": "Mechanical Design Engineer",
+                "company_name": "EuroTech GmbH",
+                "url": "https://www.arbeitnow.com/jobs/2",
+                "location": "Remote",
+                "description": "<p>AutoCAD and SolidWorks</p>",
+                "remote": True,
+                "created_at": 1764000000,
+                "job_types": ["full time"],
+            }
+        ]
+    }
+
+    r1 = sync_feed_source(
+        db_session,
+        FeedSource(provider="remotive", board="software-dev", company_name="Remotive"),
+        fetch_json=lambda url: remotive_payload,
+    )
+    r2 = sync_feed_source(
+        db_session,
+        FeedSource(provider="arbeitnow", board="all", company_name="Arbeitnow"),
+        fetch_json=lambda url: arbeitnow_payload,
+    )
+
+    assert (r1.fetched, r1.created, r1.closed) == (1, 1, 0)
+    assert (r2.fetched, r2.created, r2.closed) == (1, 1, 0)
+    titles = {o.title for o in list_all_opportunities(db_session)}
+    assert "Software Engineer Intern" in titles
+    assert "Mechanical Design Engineer" in titles
+

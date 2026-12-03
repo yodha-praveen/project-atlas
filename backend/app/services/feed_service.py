@@ -20,7 +20,7 @@ from app.repositories.opportunity_repository import (
 from app.services.import_service import import_opportunities
 from app.services.linking_service import link_opportunities_to_startups
 
-FeedProvider = Literal["greenhouse", "lever", "ashby", "adzuna"]
+FeedProvider = Literal["greenhouse", "lever", "ashby", "adzuna", "remotive", "arbeitnow"]
 USER_AGENT = "ProjectAtlas/0.1 (career-copilot; polite-feed-sync)"
 
 
@@ -85,6 +85,15 @@ def infer_work_mode(*parts: str | None) -> str | None:
     return None
 
 
+def _clean_location(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    cleaned = raw.strip()
+    if not cleaned:
+        return None
+    return cleaned[:255]
+
+
 def board_source_prefix(source: FeedSource) -> str:
     if source.provider == "greenhouse":
         return f"https://boards-api.greenhouse.io/v1/boards/{source.board}"
@@ -95,6 +104,10 @@ def board_source_prefix(source: FeedSource) -> str:
     if source.provider == "adzuna":
         country = source.company_name.strip().lower() or "in"
         return f"https://api.adzuna.com/v1/api/jobs/{country}/search"
+    if source.provider == "remotive":
+        return "https://remotive.com/api/remote-jobs"
+    if source.provider == "arbeitnow":
+        return "https://www.arbeitnow.com/api/job-board-api"
     raise ValueError(f"Unsupported provider: {source.provider}")
 
 
@@ -114,6 +127,13 @@ def feed_url(source: FeedSource) -> str:
             f"&app_key={quote_plus(settings.adzuna_app_key.strip())}"
             f"&what={quote_plus(source.board)}&results_per_page=50"
         )
+    if source.provider == "remotive":
+        category = source.board.strip()
+        if category and category.lower() != "all":
+            return f"{prefix}?category={quote_plus(category)}"
+        return prefix
+    if source.provider == "arbeitnow":
+        return prefix
     raise ValueError(f"Unsupported provider: {source.provider}")
 
 
@@ -143,7 +163,7 @@ def parse_greenhouse_jobs(source: FeedSource, payload: dict) -> list[tuple[int, 
     for index, job in enumerate(jobs, start=1):
         title = (job.get("title") or "").strip()
         application_url = (job.get("absolute_url") or "").strip()
-        location = ((job.get("location") or {}).get("name") or "").strip() or None
+        location = _clean_location((job.get("location") or {}).get("name"))
         description = strip_html(job.get("content"))
         updated_at = (job.get("updated_at") or "").strip()
         posted_date = updated_at[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", updated_at) else None
@@ -276,6 +296,78 @@ def parse_adzuna_jobs(source: FeedSource, payload: dict) -> list[tuple[int, dict
     return rows
 
 
+def parse_remotive_jobs(source: FeedSource, payload: dict) -> list[tuple[int, dict, None]]:
+    jobs = payload.get("jobs", [])
+    if not isinstance(jobs, list):
+        raise FeedFetchError("Remotive response 'jobs' is not a list")
+
+    source_prefix = board_source_prefix(source)
+    rows: list[tuple[int, dict, None]] = []
+
+    for index, job in enumerate(jobs, start=1):
+        title = (job.get("title") or "").strip()
+        application_url = (job.get("url") or "").strip()
+        company_name = (job.get("company_name") or "").strip() or "Unknown"
+        location = _clean_location(job.get("candidate_required_location"))
+        description = strip_html(job.get("description"))
+        pub_date = (job.get("publication_date") or "").strip()
+        posted_date = pub_date[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", pub_date) else None
+        job_type = (job.get("job_type") or "").strip() or None
+
+        row = {
+            "title": title,
+            "company_name": company_name,
+            "opportunity_type": infer_opportunity_type(title, job_type),
+            "location": location,
+            "work_mode": "remote",
+            "description": description,
+            "source_url": source_prefix,
+            "application_url": application_url,
+            "posted_date": posted_date,
+        }
+        rows.append((index, row, None))
+
+    return rows
+
+
+def parse_arbeitnow_jobs(source: FeedSource, payload: dict) -> list[tuple[int, dict, None]]:
+    jobs = payload.get("data", [])
+    if not isinstance(jobs, list):
+        raise FeedFetchError("Arbeitnow response 'data' is not a list")
+
+    source_prefix = board_source_prefix(source)
+    rows: list[tuple[int, dict, None]] = []
+
+    for index, job in enumerate(jobs, start=1):
+        title = (job.get("title") or "").strip()
+        application_url = (job.get("url") or "").strip()
+        company_name = (job.get("company_name") or "").strip() or "Unknown"
+        location = _clean_location(job.get("location"))
+        description = strip_html(job.get("description"))
+        job_types = " ".join(job.get("job_types") or [])
+        created_ts = job.get("created_at")
+        posted_date = None
+        if isinstance(created_ts, (int, float)) and created_ts > 0:
+            posted_date = datetime.fromtimestamp(created_ts, tz=timezone.utc).strftime("%Y-%m-%d")
+
+        work_mode = "remote" if job.get("remote") is True else infer_work_mode(location, title)
+
+        row = {
+            "title": title,
+            "company_name": company_name,
+            "opportunity_type": infer_opportunity_type(title, job_types),
+            "location": location,
+            "work_mode": work_mode,
+            "description": description,
+            "source_url": source_prefix,
+            "application_url": application_url,
+            "posted_date": posted_date,
+        }
+        rows.append((index, row, None))
+
+    return rows
+
+
 def sync_feed_source(
     db: Session,
     source: FeedSource,
@@ -293,6 +385,12 @@ def sync_feed_source(
         rows = parse_ashby_jobs(source, payload)
     elif source.provider == "adzuna":
         rows = parse_adzuna_jobs(source, payload)
+        close_missing = False
+    elif source.provider == "remotive":
+        rows = parse_remotive_jobs(source, payload)
+        close_missing = False
+    elif source.provider == "arbeitnow":
+        rows = parse_arbeitnow_jobs(source, payload)
         close_missing = False
     else:
         raise ValueError(f"Unsupported provider: {source.provider}")
@@ -339,7 +437,7 @@ def load_feed_sources(path: str | Path) -> list[FeedSource]:
     sources: list[FeedSource] = []
     for item in data:
         provider = item["provider"]
-        if provider not in ("greenhouse", "lever", "ashby", "adzuna"):
+        if provider not in ("greenhouse", "lever", "ashby", "adzuna", "remotive", "arbeitnow"):
             raise ValueError(f"Unsupported provider: {provider}")
         sources.append(
             FeedSource(
