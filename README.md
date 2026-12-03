@@ -9,11 +9,11 @@ The full-stack platform (FastAPI backend, React + TypeScript frontend, PostgreSQ
 What is working today:
 
 - **Accounts & Security**: Argon2 password hashing, JWT access tokens, rotating refresh tokens (`/auth/refresh`, `/auth/logout`), auth rate limiting, and `is_admin` role + `scripts/make_admin.py`
-- **Career Profile**: Target roles, skills, location, work-mode preference, and education
-- **Opportunities & Startups**: Browse, filter, search, startup-to-role linking, `closed_at` soft-closing, server-side management CLI, and admin API endpoints
+- **Career Profile**: Searchable selectors (with custom-entry support) for target roles, skills, India (all 28 states, 8 UTs, major cities) & international locations, work-mode preference, and 26+ engineering streams/degrees
+- **Opportunities & Startups**: Browse, filter (including by `country`), search, startup-to-role linking, `closed_at` soft-closing, server-side management CLI, and admin API endpoints
 - **Saved & Application Tracking**: Bookmarks and application stages (`planned`, `applied`, `interviewing`, `offer`, `rejected`, `withdrawn`) with `deadline`, `applied_date`, and `notes`
-- **Recommendations (Matching v2)**: Explainable 0–100 scoring with engineering-stream synonyms (`ml`/`machine learning`, `swe`/`software engineer`, `cad`, `vlsi`, `pcb`, etc.), `hybrid` partial credit, location bonus, and seniority mismatch handling
-- **Data Ingestion**: CSV import (`scripts/import_data.py`) and public Greenhouse / Lever JSON feed sync (`scripts/fetch_feeds.py`) with auto-closing for disappeared postings
+- **Recommendations (Matching v2)**: Explainable 0–100 scoring with engineering-stream synonyms (`ml`/`machine learning`, `swe`/`software engineer`, `cad`, `vlsi`, `pcb`, etc.), `hybrid` partial credit, location bonus, seniority mismatch handling, and `country` filtering
+- **Data Ingestion**: CSV import (`scripts/import_data.py`) and public feed sync (`scripts/fetch_feeds.py`) supporting **Greenhouse**, **Lever**, **Ashby**, **Remotive**, **Arbeitnow**, and **Adzuna** with auto-closing for disappeared postings
 - **AI Fit Analysis**: `GeminiAIClient` with prompt-fingerprint caching, per-user (20/24h) and global daily quota guards, and safe failure logging
 - **Notifications**: Opt-in email (SMTP) and Discord webhook digests for upcoming deadlines, follow-up reminders, and top matches (`scripts/send_notifications.py`), plus one-click unsubscribe
 - **Frontend**: Vite + React + TypeScript app with OpenAPI-generated types, silent refresh-token flow, and pages for Recommendations, Opportunities, Opportunity Detail + AI Fit, Startups, Saved, Applications, Notifications, and Profile
@@ -44,6 +44,7 @@ project-atlas/
       repositories/   database queries
       schemas/        Pydantic request/response shapes & PaginatedResponse
       services/       business logic, matching, feed sync, AI client, notifications
+      utils/          shared helpers (country/location filtering)
       main.py         FastAPI app + CORS + consistent 422 handler
     alembic/          database migrations
     scripts/          seed, link, import, manage_opportunities, fetch_feeds, send_notifications, make_admin
@@ -53,7 +54,8 @@ project-atlas/
     src/
       api/            OpenAPI-generated schema.d.ts, fetch client with single-flight refresh
       auth/           AuthProvider & useAuth
-      components/     Layout & ProtectedRoute
+      components/     Layout, ProtectedRoute, SearchableSelect
+      data/           curated roles, skills, locations, engineering streams, countries
       pages/          Login, Register, Recommendations, Opportunities, OpportunityDetail,
                       Startups, Saved, Applications, Notifications, Profile
   docker/             backend & frontend Dockerfiles + nginx.conf
@@ -133,11 +135,11 @@ All list endpoints return a paginated envelope: `{"items": [...], "total": N, "l
 | `POST /api/v1/auth/logout` | Revoke refresh token (`204`) |
 | `GET /api/v1/users/me` | Current logged-in user |
 | `GET`, `PUT /api/v1/profiles/me` | Read or replace your career profile |
-| `GET /api/v1/opportunities` | List open postings (`opportunity_type`, `work_mode`, `search`, `startup_id`, `include_closed`, `limit`, `offset`) |
+| `GET /api/v1/opportunities` | List open postings (`opportunity_type`, `work_mode`, `country`, `search`, `startup_id`, `include_closed`, `limit`, `offset`) |
 | `GET /api/v1/opportunities/{id}` | One opportunity |
 | `POST /api/v1/opportunities/{id}/analysis` | AI fit analysis |
-| `GET /api/v1/recommendations` | Opportunities ranked 0–100 with match reasons |
-| `GET /api/v1/startups`, `GET /api/v1/startups/{id}` | Startup directory (`funding_stage`, `is_hiring`, `search`) |
+| `GET /api/v1/recommendations` | Opportunities ranked 0–100 with match reasons (`country`, `limit`, `offset`) |
+| `GET /api/v1/startups`, `GET /api/v1/startups/{id}` | Startup directory (`funding_stage`, `is_hiring`, `country`, `search`) |
 | `GET /api/v1/saved-opportunities`, `PUT`/`DELETE .../saved-opportunities/{id}` | Manage saved postings |
 | `POST`, `GET /api/v1/applications`, `GET`/`PATCH`/`DELETE .../applications/{id}` | Track applications (`planned`, `applied`, `interviewing`, `offer`, `rejected`, `withdrawn`) + `deadline` |
 | `GET`, `PUT /api/v1/notifications/preferences` | Manage email/Discord digest preferences |
@@ -157,9 +159,9 @@ uv run python -m scripts.import_data startups data/my-startups.csv
 uv run python -m scripts.import_data opportunities data/my-opportunities.csv
 ```
 
-### Public Job-Board Feed Sync (Greenhouse & Lever)
+### Public Job-Board Feed Sync (Greenhouse, Lever, Ashby, Remotive, Arbeitnow, Adzuna)
 
-Sync open postings from official public Greenhouse or Lever JSON boards (automatically deduplicates, links startups, and closes postings that disappear from a non-empty feed):
+Sync open postings from public ATS boards and multi-company job feeds (automatically deduplicates, links startups, detects internships/trainee/co-op roles, and closes postings that disappear from ATS feeds):
 
 ```powershell
 uv run python -m scripts.fetch_feeds --provider greenhouse --board <board-slug> --company "<Company>" --dry-run
