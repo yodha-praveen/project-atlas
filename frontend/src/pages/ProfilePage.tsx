@@ -3,13 +3,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
 import type { ProfileResponse, ProfileUpdate } from "../api/types";
-
-function splitCsv(text: string): string[] {
-  return text
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
+import {
+  SearchableMultiSelect,
+  SearchableSingleSelect,
+} from "../components/SearchableSelect";
+import {
+  EDUCATION_OPTIONS,
+  ENGINEERING_ROLES,
+  ENGINEERING_SKILLS,
+  LOCATION_OPTIONS,
+} from "../data/profileOptions";
 
 function ProfileForm({
   initial,
@@ -20,10 +23,10 @@ function ProfileForm({
 }) {
   const queryClient = useQueryClient();
   const [headline, setHeadline] = useState(initial?.headline ?? "");
-  const [targetRoles, setTargetRoles] = useState(
-    (initial?.target_roles ?? []).join(", "),
+  const [targetRoles, setTargetRoles] = useState<string[]>(
+    initial?.target_roles ?? [],
   );
-  const [skills, setSkills] = useState((initial?.skills ?? []).join(", "));
+  const [skills, setSkills] = useState<string[]>(initial?.skills ?? []);
   const [location, setLocation] = useState(initial?.location ?? "");
   const [remotePreference, setRemotePreference] = useState<string>(
     initial?.remote_preference ?? "any",
@@ -48,8 +51,8 @@ function ProfileForm({
     setSavedNotice(false);
     mutation.mutate({
       headline: headline.trim() || null,
-      target_roles: splitCsv(targetRoles),
-      skills: splitCsv(skills),
+      target_roles: targetRoles,
+      skills,
       location: location.trim() || null,
       remote_preference: (remotePreference || null) as ProfileUpdate["remote_preference"],
       education: education.trim() || null,
@@ -84,31 +87,31 @@ function ProfileForm({
             placeholder="e.g. Mechanical / ECE / CS Student looking for 2027 Internships"
           />
         </label>
-        <label className="field">
-          <span>Target roles (comma-separated)</span>
-          <input
-            value={targetRoles}
-            onChange={(e) => setTargetRoles(e.target.value)}
-            placeholder="Software Engineer, Embedded Engineer, CAD Engineer, ML Engineer"
-          />
-        </label>
-        <label className="field">
-          <span>Skills (comma-separated)</span>
-          <input
-            value={skills}
-            onChange={(e) => setSkills(e.target.value)}
-            placeholder="Python, C++, SolidWorks, AutoCAD, VLSI, SQL"
-          />
-        </label>
+
+        <SearchableMultiSelect
+          label="Target roles"
+          options={ENGINEERING_ROLES}
+          selected={targetRoles}
+          onChange={setTargetRoles}
+          placeholder="Search roles (e.g. Software, Mechanical, VLSI, CAD, ML)..."
+        />
+
+        <SearchableMultiSelect
+          label="Skills"
+          options={ENGINEERING_SKILLS}
+          selected={skills}
+          onChange={setSkills}
+          placeholder="Search skills (e.g. Python, SolidWorks, AutoCAD, Verilog, SQL)..."
+        />
+
         <div className="row-2">
-          <label className="field">
-            <span>Location</span>
-            <input
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="Bengaluru"
-            />
-          </label>
+          <SearchableSingleSelect
+            label="Location"
+            options={LOCATION_OPTIONS}
+            value={location}
+            onChange={setLocation}
+            placeholder="Search India, state, city, or country..."
+          />
           <label className="field">
             <span>Work mode preference</span>
             <select
@@ -122,15 +125,15 @@ function ProfileForm({
             </select>
           </label>
         </div>
+
         <div className="row-2">
-          <label className="field">
-            <span>Education</span>
-            <input
-              value={education}
-              onChange={(e) => setEducation(e.target.value)}
-              placeholder="B.Tech in Mechanical / ECE / Computer Science"
-            />
-          </label>
+          <SearchableSingleSelect
+            label="Education"
+            options={EDUCATION_OPTIONS}
+            value={education}
+            onChange={setEducation}
+            placeholder="Search degree & engineering stream..."
+          />
           <label className="field">
             <span>Graduation year</span>
             <input
@@ -143,6 +146,7 @@ function ProfileForm({
             />
           </label>
         </div>
+
         <div>
           <button
             type="submit"
