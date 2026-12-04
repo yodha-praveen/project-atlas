@@ -8,15 +8,17 @@ import { COUNTRY_FILTER_OPTIONS } from "../data/profileOptions";
 const PAGE_SIZE = 20;
 
 export function RecommendationsPage() {
+  const [opportunityType, setOpportunityType] = useState("");
   const [country, setCountry] = useState("");
   const [offset, setOffset] = useState(0);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["recommendations", { country, offset }],
+    queryKey: ["recommendations", { opportunityType, country, offset }],
     queryFn: () =>
       atlasApi.listRecommendations({
         limit: PAGE_SIZE,
         offset,
+        opportunity_type: opportunityType || undefined,
         country: country || undefined,
       }),
     retry: false,
@@ -54,6 +56,17 @@ export function RecommendationsPage() {
           Ranked against your target roles, skills, work mode, and location ({data?.total ?? 0} matches).
         </p>
         <div className="filters-row">
+          <select
+            value={opportunityType}
+            onChange={(e) => {
+              setOpportunityType(e.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">All types</option>
+            <option value="internship">Internship</option>
+            <option value="job">Job</option>
+          </select>
           <select
             value={country}
             onChange={(e) => {

@@ -5,6 +5,7 @@ from app.api.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
+from app.schemas.opportunity import OpportunityType
 from app.schemas.recommendation import RecommendationResponse
 from app.services.matching_service import get_recommendations
 from app.services.profile_service import ProfileNotFoundError
@@ -21,11 +22,19 @@ def read_my_recommendations(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     country: str | None = Query(default=None, min_length=1, max_length=100),
+    opportunity_type: OpportunityType | None = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     try:
-        return get_recommendations(db, current_user.id, limit, offset, country=country)
+        return get_recommendations(
+            db,
+            current_user.id,
+            limit,
+            offset,
+            country=country,
+            opportunity_type=opportunity_type,
+        )
     except ProfileNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

@@ -95,6 +95,7 @@ export const atlasApi = {
     limit?: number;
     offset?: number;
     country?: string;
+    opportunity_type?: string;
   }) =>
     apiRequest<Paginated<RecommendationResponse>>(
       `/api/v1/recommendations${buildQuery(params)}`,

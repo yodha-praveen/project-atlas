@@ -208,12 +208,15 @@ def get_recommendations(
     limit: int,
     offset: int,
     country: str | None = None,
+    opportunity_type: str | None = None,
 ) -> dict:
     profile = get_user_profile(db, user_id)
 
     scored = []
 
     for opportunity in list_all_opportunities(db):
+        if opportunity_type is not None and opportunity.opportunity_type != opportunity_type:
+            continue
         if not location_matches_country(opportunity.location, country):
             continue
         result = score_opportunity(profile, opportunity)
