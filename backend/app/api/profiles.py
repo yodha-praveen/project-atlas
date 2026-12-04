@@ -1,14 +1,20 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models.user import User
-from app.schemas.profile import ProfileResponse, ProfileUpdate
+from app.schemas.profile import ProfileResponse, ProfileUpdate, ResumeUploadResponse
+from app.services.ai_client import AIClient, get_ai_client
 from app.services.profile_service import (
     ProfileNotFoundError,
     get_user_profile,
     save_user_profile,
+)
+from app.services.resume_service import (
+    InvalidResumeError,
+    delete_user_resume,
+    upload_user_resume,
 )
 
 
@@ -39,3 +45,34 @@ def save_my_profile(
     db: Session = Depends(get_db),
 ):
     return save_user_profile(db, current_user.id, profile_data)
+
+
+@router.post("/me/resume", response_model=ResumeUploadResponse)
+async def upload_my_resume(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    client: AIClient = Depends(get_ai_client),
+):
+    content = await file.read(5 * 1024 * 1024 + 1)
+    try:
+        return upload_user_resume(db, current_user.id, file.filename, content, client)
+    except InvalidResumeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        )
+
+
+@router.delete("/me/resume", response_model=ProfileResponse)
+def remove_my_resume(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        return delete_user_resume(db, current_user.id)
+    except ProfileNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profile not found",
+        )

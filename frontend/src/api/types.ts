@@ -6,8 +6,41 @@ export type TokenResponse = Schemas["TokenResponse"];
 export type UserResponse = Schemas["UserResponse"];
 export type UserCreate = Schemas["UserCreate"];
 export type UserLogin = Schemas["UserLogin"];
-export type ProfileResponse = Schemas["ProfileResponse"];
+export type ProfileResponse = Schemas["ProfileResponse"] & {
+  resume_filename?: string | null;
+  resume_updated_at?: string | null;
+};
 export type ProfileUpdate = Schemas["ProfileUpdate"];
+
+export interface ResumeSuggestedProfile {
+  headline: string | null;
+  target_roles: string[];
+  skills: string[];
+  location: string | null;
+  education: string | null;
+  graduation_year: number | null;
+}
+
+export interface ResumeUploadResponse {
+  resume_filename: string;
+  resume_updated_at: string;
+  extracted_chars: number;
+  suggested_profile: ResumeSuggestedProfile | null;
+  ai_warning: string | null;
+}
+
+export interface TailorContent {
+  tailored_bullets: string[];
+  keywords_to_highlight: string[];
+  outreach_note: string;
+}
+
+export interface TailorResponse {
+  opportunity_id: number;
+  cached: boolean;
+  created_at: string;
+  tailoring: TailorContent;
+}
 export type OpportunityResponse = Schemas["OpportunityResponse"];
 export type StartupResponse = Schemas["StartupResponse"];
 export type SavedOpportunityResponse = Schemas["SavedOpportunityResponse"];

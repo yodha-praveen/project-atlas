@@ -2,6 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.common import UTCDatetime
+
 RemotePreference = Literal["remote", "hybrid", "onsite", "any"]
 
 
@@ -27,3 +29,22 @@ class ProfileResponse(BaseModel):
     remote_preference: RemotePreference | None
     education: str | None
     graduation_year: int | None
+    resume_filename: str | None = None
+    resume_updated_at: UTCDatetime | None = None
+
+
+class ResumeSuggestedProfile(BaseModel):
+    headline: str | None = None
+    target_roles: list[str] = Field(default_factory=list)
+    skills: list[str] = Field(default_factory=list)
+    location: str | None = None
+    education: str | None = None
+    graduation_year: int | None = Field(default=None, ge=2000, le=2100)
+
+
+class ResumeUploadResponse(BaseModel):
+    resume_filename: str
+    resume_updated_at: UTCDatetime
+    extracted_chars: int
+    suggested_profile: ResumeSuggestedProfile | None = None
+    ai_warning: str | None = None

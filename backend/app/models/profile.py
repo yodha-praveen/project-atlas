@@ -1,4 +1,6 @@
-from sqlalchemy import ForeignKey, JSON, String
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
@@ -20,3 +22,6 @@ class Profile(Base):
     remote_preference: Mapped[str | None] = mapped_column(String(20))
     education: Mapped[str | None] = mapped_column(String(255))
     graduation_year: Mapped[int | None]
+    resume_text: Mapped[str | None] = mapped_column(Text)
+    resume_filename: Mapped[str | None] = mapped_column(String(255))
+    resume_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

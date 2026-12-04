@@ -12,8 +12,10 @@ import type {
   ProfileResponse,
   ProfileUpdate,
   RecommendationResponse,
+  ResumeUploadResponse,
   SavedOpportunityResponse,
   StartupResponse,
+  TailorResponse,
 } from "./types";
 
 function buildQuery(params: Record<string, string | number | boolean | undefined>) {
@@ -36,6 +38,20 @@ export const atlasApi = {
       body: JSON.stringify(data),
     }),
 
+  uploadResume: (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return apiRequest<ResumeUploadResponse>("/api/v1/profiles/me/resume", {
+      method: "POST",
+      body: formData,
+    });
+  },
+
+  deleteResume: () =>
+    apiRequest<ProfileResponse>("/api/v1/profiles/me/resume", {
+      method: "DELETE",
+    }),
+
   listOpportunities: (params: {
     limit?: number;
     offset?: number;
@@ -55,6 +71,11 @@ export const atlasApi = {
 
   analyzeOpportunity: (id: number) =>
     apiRequest<AnalysisResponse>(`/api/v1/opportunities/${id}/analysis`, {
+      method: "POST",
+    }),
+
+  tailorOpportunity: (id: number) =>
+    apiRequest<TailorResponse>(`/api/v1/opportunities/${id}/tailor`, {
       method: "POST",
     }),
 

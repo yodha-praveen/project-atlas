@@ -5,6 +5,7 @@ from app.api.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models.user import User
 from app.schemas.analysis import AnalysisResponse
+from app.schemas.tailor import TailorResponse
 from app.services.ai_client import (
     AIClient,
     AIProviderError,
@@ -18,6 +19,10 @@ from app.services.analysis_service import (
 )
 from app.services.opportunity_service import OpportunityNotFoundError
 from app.services.profile_service import ProfileNotFoundError
+from app.services.tailor_service import (
+    ResumeRequiredError,
+    tailor_resume_for_opportunity,
+)
 
 
 router = APIRouter(
@@ -59,4 +64,45 @@ def analyze_my_fit(
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="The AI service could not produce an analysis. Try again later.",
+        )
+
+
+@router.post("/{opportunity_id}/tailor", response_model=TailorResponse)
+def tailor_my_resume(
+    opportunity_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    client: AIClient = Depends(get_ai_client),
+):
+    try:
+        return tailor_resume_for_opportunity(db, current_user.id, opportunity_id, client)
+    except ProfileNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profile not found",
+        )
+    except ResumeRequiredError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Upload your PDF resume on the Profile page first to generate tailored bullets.",
+        )
+    except OpportunityNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Opportunity not found",
+        )
+    except DailyLimitReachedError:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Daily tailoring limit reached. Try again later.",
+        )
+    except AIUnavailableError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI tailoring is not configured.",
+        )
+    except (AIProviderError, InvalidAnalysisError):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The AI service could not tailor your resume. Try again later.",
         )

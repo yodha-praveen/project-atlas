@@ -83,7 +83,7 @@ export async function apiRequest<T>(
   const { auth = true, retryOnUnauthorized = true, headers, ...rest } = options;
   const requestHeaders = new Headers(headers);
 
-  if (rest.body && !requestHeaders.has("Content-Type")) {
+  if (rest.body && !(rest.body instanceof FormData) && !requestHeaders.has("Content-Type")) {
     requestHeaders.set("Content-Type", "application/json");
   }
 

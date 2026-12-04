@@ -35,6 +35,14 @@ function ProfileForm({
   const [graduationYear, setGraduationYear] = useState(
     initial?.graduation_year ? String(initial.graduation_year) : "",
   );
+  const [resumeFilename, setResumeFilename] = useState<string | null>(
+    initial?.resume_filename ?? null,
+  );
+  const [resumeUpdatedAt, setResumeUpdatedAt] = useState<string | null>(
+    initial?.resume_updated_at ?? null,
+  );
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [resumeNotice, setResumeNotice] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
   const mutation = useMutation({
@@ -43,6 +51,48 @@ function ProfileForm({
       queryClient.setQueryData(["profile"], updated);
       queryClient.invalidateQueries({ queryKey: ["recommendations"] });
       setSavedNotice(true);
+    },
+  });
+
+  const uploadResumeMutation = useMutation({
+    mutationFn: (file: File) => atlasApi.uploadResume(file),
+    onSuccess: (res) => {
+      setResumeFilename(res.resume_filename);
+      setResumeUpdatedAt(res.resume_updated_at);
+      setSelectedFile(null);
+      if (initial) {
+        queryClient.setQueryData(["profile"], {
+          ...initial,
+          resume_filename: res.resume_filename,
+          resume_updated_at: res.resume_updated_at,
+        });
+      }
+      const s = res.suggested_profile;
+      if (s) {
+        if (s.headline) setHeadline(s.headline);
+        if (s.target_roles.length > 0) setTargetRoles(s.target_roles);
+        if (s.skills.length > 0) setSkills(s.skills);
+        if (s.location) setLocation(s.location);
+        if (s.education) setEducation(s.education);
+        if (s.graduation_year) setGraduationYear(String(s.graduation_year));
+        setResumeNotice(
+          `Uploaded "${res.resume_filename}" and auto-filled profile fields below. Review and click Save Profile.`,
+        );
+      } else {
+        setResumeNotice(
+          res.ai_warning ?? `Uploaded "${res.resume_filename}".`,
+        );
+      }
+    },
+  });
+
+  const deleteResumeMutation = useMutation({
+    mutationFn: () => atlasApi.deleteResume(),
+    onSuccess: (updated) => {
+      setResumeFilename(null);
+      setResumeUpdatedAt(null);
+      setResumeNotice("Removed uploaded resume.");
+      queryClient.setQueryData(["profile"], updated);
     },
   });
 
@@ -78,6 +128,65 @@ function ProfileForm({
       {savedNotice && (
         <div className="alert-success">Profile saved! Recommendations updated.</div>
       )}
+      <div className="card stack" style={{ marginBottom: "1rem" }}>
+        <div className="item-header">
+          <div>
+            <h3>PDF Resume &amp; Auto-Fill</h3>
+            <p className="muted">
+              Upload your PDF resume to auto-fill your skills, roles, and education, and unlock tailored resume bullets on every job.
+            </p>
+          </div>
+          {resumeFilename && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={deleteResumeMutation.isPending}
+              onClick={() => deleteResumeMutation.mutate()}
+            >
+              {deleteResumeMutation.isPending ? "Removing..." : "Remove Resume"}
+            </button>
+          )}
+        </div>
+        {resumeFilename && (
+          <div className="muted">
+            Current resume: <strong>{resumeFilename}</strong>
+            {resumeUpdatedAt
+              ? ` · Updated ${new Date(resumeUpdatedAt).toLocaleDateString()}`
+              : ""}
+          </div>
+        )}
+        <div className="item-actions">
+          <input
+            type="file"
+            accept=".pdf,application/pdf"
+            aria-label="Upload PDF resume"
+            onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+          />
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={!selectedFile || uploadResumeMutation.isPending}
+            onClick={() => {
+              if (selectedFile) {
+                setResumeNotice(null);
+                uploadResumeMutation.mutate(selectedFile);
+              }
+            }}
+          >
+            {uploadResumeMutation.isPending
+              ? "Extracting..."
+              : "Upload PDF & Auto-Fill"}
+          </button>
+        </div>
+        {resumeNotice && <div className="alert-success">{resumeNotice}</div>}
+        {uploadResumeMutation.error && (
+          <div className="alert-error">
+            {uploadResumeMutation.error instanceof ApiError
+              ? uploadResumeMutation.error.detail
+              : "Could not process PDF resume"}
+          </div>
+        )}
+      </div>
       <form onSubmit={handleSubmit} className="stack">
         <label className="field">
           <span>Headline</span>

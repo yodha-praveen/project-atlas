@@ -3,13 +3,15 @@ import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
-import type { AnalysisResponse } from "../api/types";
+import type { AnalysisResponse, TailorResponse } from "../api/types";
 
 export function OpportunityDetailPage() {
   const { id } = useParams();
   const opportunityId = Number(id);
   const queryClient = useQueryClient();
   const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
+  const [tailoring, setTailoring] = useState<TailorResponse | null>(null);
+  const [copiedNote, setCopiedNote] = useState(false);
   const [trackNotice, setTrackNotice] = useState<string | null>(null);
 
   const { data: opp, isLoading, error } = useQuery({
@@ -21,6 +23,14 @@ export function OpportunityDetailPage() {
   const analyzeMutation = useMutation({
     mutationFn: () => atlasApi.analyzeOpportunity(opportunityId),
     onSuccess: (result) => setAnalysis(result),
+  });
+
+  const tailorMutation = useMutation({
+    mutationFn: () => atlasApi.tailorOpportunity(opportunityId),
+    onSuccess: (result) => {
+      setCopiedNote(false);
+      setTailoring(result);
+    },
   });
 
   const saveMutation = useMutation({
@@ -108,6 +118,14 @@ export function OpportunityDetailPage() {
           >
             {analyzeMutation.isPending ? "Analyzing..." : "Explain My Fit"}
           </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={tailorMutation.isPending}
+            onClick={() => tailorMutation.mutate()}
+          >
+            {tailorMutation.isPending ? "Tailoring..." : "Tailor My Resume"}
+          </button>
         </div>
 
         {trackNotice && <div className="alert-success">{trackNotice}</div>}
@@ -177,6 +195,69 @@ export function OpportunityDetailPage() {
                 ))}
               </ul>
             </div>
+          </div>
+        </div>
+      )}
+      {tailorMutation.error && (
+        <div className="alert-error">
+          {tailorMutation.error instanceof ApiError ? (
+            <>
+              {tailorMutation.error.detail}
+              {(tailorMutation.error.status === 400 ||
+                tailorMutation.error.status === 404) && (
+                <>
+                  {" "}
+                  <Link to="/profile">Go to Profile</Link>.
+                </>
+              )}
+            </>
+          ) : (
+            "Resume tailoring failed"
+          )}
+        </div>
+      )}
+
+      {tailoring && (
+        <div className="card stack">
+          <div className="item-header">
+            <h2>Tailored Resume &amp; Outreach</h2>
+            <span className="badge">
+              {tailoring.cached ? "Cached" : "Fresh"}
+            </span>
+          </div>
+          <div>
+            <h4>Tailored Resume Bullets</h4>
+            <ul>
+              {tailoring.tailoring.tailored_bullets.map((bullet, idx) => (
+                <li key={idx}>{bullet}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h4>Keywords to Highlight</h4>
+            <div className="badges">
+              {tailoring.tailoring.keywords_to_highlight.map((kw, idx) => (
+                <span key={idx} className="badge">
+                  {kw}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="item-header">
+              <h4>Recruiter / Referral Outreach Note</h4>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  navigator.clipboard?.writeText(tailoring.tailoring.outreach_note);
+                  setCopiedNote(true);
+                }}
+              >
+                {copiedNote ? "Copied!" : "Copy Note"}
+              </button>
+            </div>
+            <p className="pre-wrap">{tailoring.tailoring.outreach_note}</p>
           </div>
         </div>
       )}
