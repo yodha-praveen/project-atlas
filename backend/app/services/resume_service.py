@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 import io
 import json
+import logging
 import os
 import re
 
@@ -19,6 +20,8 @@ MAX_PDF_BYTES = 5 * 1024 * 1024
 MAX_PDF_PAGES = 20
 MAX_RESUME_CHARS = 20_000
 MAX_RESUME_PROMPT_CHARS = 12_000
+
+logger = logging.getLogger(__name__)
 
 RESUME_PARSE_INSTRUCTIONS = """Extract structured career profile details from the candidate's resume text.
 Return ONLY a single valid JSON object with these exact keys:
@@ -164,7 +167,8 @@ def upload_user_resume(
         suggested = parse_profile_from_resume(resume_text, client)
     except AIUnavailableError:
         ai_warning = "Resume saved, but AI auto-fill is not configured."
-    except (AIProviderError, ValueError, json.JSONDecodeError, ValidationError):
+    except (AIProviderError, ValueError, json.JSONDecodeError, ValidationError) as exc:
+        logger.warning("Resume auto-fill failed: %s: %s", type(exc).__name__, exc)
         ai_warning = "Resume saved, but AI could not auto-extract profile fields. You can still use tailored bullets."
 
     return ResumeUploadResponse(

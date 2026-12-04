@@ -1,5 +1,6 @@
 import json
 import logging
+import time
 from typing import Callable, Protocol
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -66,13 +67,25 @@ class GeminiAIClient:
             },
         )
 
+        raw_bytes: bytes | None = None
+        for attempt in range(2):
+            try:
+                raw_bytes = self.transport(request, self.timeout_seconds)
+                break
+            except HTTPError as error:
+                if error.code in (500, 502, 503, 504) and attempt == 0:
+                    logger.warning("Gemini request returned HTTP %s; retrying once", error.code)
+                    time.sleep(1.5)
+                    continue
+                logger.warning("Gemini request failed with HTTP %s", error.code)
+                raise AIProviderError("AI provider request failed") from None
+            except (URLError, TimeoutError, OSError) as error:
+                logger.warning("Gemini request failed: %s", type(error).__name__)
+                raise AIProviderError("AI provider request failed") from None
+
         try:
-            raw_bytes = self.transport(request, self.timeout_seconds)
-            payload = json.loads(raw_bytes.decode("utf-8"))
-        except HTTPError as error:
-            logger.warning("Gemini request failed with HTTP %s", error.code)
-            raise AIProviderError("AI provider request failed") from None
-        except (URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError, OSError) as error:
+            payload = json.loads((raw_bytes or b"").decode("utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
             logger.warning("Gemini request failed: %s", type(error).__name__)
             raise AIProviderError("AI provider request failed") from None
 
