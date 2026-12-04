@@ -68,9 +68,18 @@ export interface InterviewPrepResponse {
 export type OpportunityResponse = Schemas["OpportunityResponse"];
 export type StartupResponse = Schemas["StartupResponse"];
 export type SavedOpportunityResponse = Schemas["SavedOpportunityResponse"];
-export type ApplicationResponse = Schemas["ApplicationResponse"];
-export type ApplicationCreate = Schemas["ApplicationCreate"];
-export type ApplicationUpdate = Schemas["ApplicationUpdate"];
+export type ApplicationResponse = Schemas["ApplicationResponse"] & {
+  referral_contact?: string | null;
+  next_step?: string | null;
+};
+export type ApplicationCreate = Schemas["ApplicationCreate"] & {
+  referral_contact?: string | null;
+  next_step?: string | null;
+};
+export type ApplicationUpdate = Schemas["ApplicationUpdate"] & {
+  referral_contact?: string | null;
+  next_step?: string | null;
+};
 export type ApplicationStatus = ApplicationResponse["status"];
 export type RecommendationResponse = Schemas["RecommendationResponse"];
 export type AnalysisResponse = Schemas["AnalysisResponse"];

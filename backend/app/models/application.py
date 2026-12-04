@@ -39,6 +39,8 @@ class Application(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     applied_date: Mapped[date | None] = mapped_column(Date)
     deadline: Mapped[date | None] = mapped_column(Date)
+    referral_contact: Mapped[str | None] = mapped_column(String(255))
+    next_step: Mapped[str | None] = mapped_column(String(255))
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
