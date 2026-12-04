@@ -5,6 +5,7 @@ import type {
   ApplicationResponse,
   ApplicationStatus,
   ApplicationUpdate,
+  InterviewPrepResponse,
   NotificationPreferenceResponse,
   NotificationPreferenceUpdate,
   OpportunityResponse,
@@ -78,6 +79,12 @@ export const atlasApi = {
     apiRequest<TailorResponse>(`/api/v1/opportunities/${id}/tailor`, {
       method: "POST",
     }),
+
+  interviewPrepOpportunity: (id: number) =>
+    apiRequest<InterviewPrepResponse>(
+      `/api/v1/opportunities/${id}/interview-prep`,
+      { method: "POST" },
+    ),
 
   listStartups: (params: {
     limit?: number;

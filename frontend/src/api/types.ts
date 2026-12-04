@@ -41,6 +41,30 @@ export interface TailorResponse {
   created_at: string;
   tailoring: TailorContent;
 }
+
+export interface InterviewQuestion {
+  question: string;
+  category: string;
+  what_interviewer_looks_for: string;
+}
+
+export interface PrepRoadmapStep {
+  topic: string;
+  action: string;
+}
+
+export interface InterviewPrepContent {
+  focus_areas: string[];
+  questions: InterviewQuestion[];
+  gap_closing_plan: PrepRoadmapStep[];
+}
+
+export interface InterviewPrepResponse {
+  opportunity_id: number;
+  cached: boolean;
+  created_at: string;
+  prep: InterviewPrepContent;
+}
 export type OpportunityResponse = Schemas["OpportunityResponse"];
 export type StartupResponse = Schemas["StartupResponse"];
 export type SavedOpportunityResponse = Schemas["SavedOpportunityResponse"];

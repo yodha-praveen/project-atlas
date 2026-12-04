@@ -5,6 +5,7 @@ from app.api.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models.user import User
 from app.schemas.analysis import AnalysisResponse
+from app.schemas.interview_prep import InterviewPrepResponse
 from app.schemas.tailor import TailorResponse
 from app.services.ai_client import (
     AIClient,
@@ -17,6 +18,7 @@ from app.services.analysis_service import (
     DailyLimitReachedError,
     analyze_opportunity,
 )
+from app.services.interview_prep_service import generate_interview_prep
 from app.services.opportunity_service import OpportunityNotFoundError
 from app.services.profile_service import ProfileNotFoundError
 from app.services.tailor_service import (
@@ -105,4 +107,40 @@ def tailor_my_resume(
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="The AI service could not tailor your resume. Try again later.",
+        )
+
+
+@router.post("/{opportunity_id}/interview-prep", response_model=InterviewPrepResponse)
+def prepare_for_interview(
+    opportunity_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    client: AIClient = Depends(get_ai_client),
+):
+    try:
+        return generate_interview_prep(db, current_user.id, opportunity_id, client)
+    except ProfileNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profile not found",
+        )
+    except OpportunityNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Opportunity not found",
+        )
+    except DailyLimitReachedError:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Daily interview prep limit reached. Try again later.",
+        )
+    except AIUnavailableError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI interview prep is not configured.",
+        )
+    except (AIProviderError, InvalidAnalysisError):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The AI service could not generate interview prep. Try again later.",
         )

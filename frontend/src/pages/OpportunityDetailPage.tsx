@@ -3,7 +3,11 @@ import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
-import type { AnalysisResponse, TailorResponse } from "../api/types";
+import type {
+  AnalysisResponse,
+  InterviewPrepResponse,
+  TailorResponse,
+} from "../api/types";
 
 export function OpportunityDetailPage() {
   const { id } = useParams();
@@ -11,6 +15,7 @@ export function OpportunityDetailPage() {
   const queryClient = useQueryClient();
   const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
   const [tailoring, setTailoring] = useState<TailorResponse | null>(null);
+  const [interviewPrep, setInterviewPrep] = useState<InterviewPrepResponse | null>(null);
   const [copiedNote, setCopiedNote] = useState(false);
   const [trackNotice, setTrackNotice] = useState<string | null>(null);
 
@@ -31,6 +36,11 @@ export function OpportunityDetailPage() {
       setCopiedNote(false);
       setTailoring(result);
     },
+  });
+
+  const prepMutation = useMutation({
+    mutationFn: () => atlasApi.interviewPrepOpportunity(opportunityId),
+    onSuccess: (result) => setInterviewPrep(result),
   });
 
   const saveMutation = useMutation({
@@ -125,6 +135,14 @@ export function OpportunityDetailPage() {
             onClick={() => tailorMutation.mutate()}
           >
             {tailorMutation.isPending ? "Tailoring..." : "Tailor My Resume"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={prepMutation.isPending}
+            onClick={() => prepMutation.mutate()}
+          >
+            {prepMutation.isPending ? "Preparing..." : "Interview Prep"}
           </button>
         </div>
 
@@ -259,6 +277,76 @@ export function OpportunityDetailPage() {
             </div>
             <p className="pre-wrap">{tailoring.tailoring.outreach_note}</p>
           </div>
+        </div>
+      )}
+
+      {prepMutation.error && (
+        <div className="alert-error">
+          {prepMutation.error instanceof ApiError ? (
+            <>
+              {prepMutation.error.detail}
+              {prepMutation.error.status === 404 && (
+                <>
+                  {" "}
+                  <Link to="/profile">Set up your profile first</Link>.
+                </>
+              )}
+            </>
+          ) : (
+            "Interview prep failed"
+          )}
+        </div>
+      )}
+
+      {interviewPrep && (
+        <div className="card stack">
+          <div className="item-header">
+            <h2>Stream-Specific Interview Prep</h2>
+            <span className="badge">
+              {interviewPrep.cached ? "Cached" : "Fresh"}
+            </span>
+          </div>
+          {interviewPrep.prep.focus_areas.length > 0 && (
+            <div>
+              <h4>Focus Areas</h4>
+              <div className="badges">
+                {interviewPrep.prep.focus_areas.map((area, idx) => (
+                  <span key={idx} className="badge">
+                    {area}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          <div>
+            <h4>Practice Questions</h4>
+            <div className="stack">
+              {interviewPrep.prep.questions.map((q, idx) => (
+                <div key={idx} className="card">
+                  <div className="item-header">
+                    <strong>{q.question}</strong>
+                    <span className="badge">{q.category}</span>
+                  </div>
+                  <p className="muted" style={{ marginTop: "0.5rem" }}>
+                    <strong>What interviewers look for:</strong>{" "}
+                    {q.what_interviewer_looks_for}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+          {interviewPrep.prep.gap_closing_plan.length > 0 && (
+            <div>
+              <h4>Gap-Closing Prep Plan</h4>
+              <ul>
+                {interviewPrep.prep.gap_closing_plan.map((step, idx) => (
+                  <li key={idx}>
+                    <strong>{step.topic}:</strong> {step.action}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
     </div>

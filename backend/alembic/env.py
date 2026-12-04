@@ -35,6 +35,7 @@ from app.models.analysis import Analysis
 from app.models.refresh_token import RefreshToken
 from app.models.notification_preference import NotificationPreference
 from app.models.resume_tailoring import ResumeTailoring
+from app.models.interview_prep import InterviewPrep
 
 target_metadata = Base.metadata
 
