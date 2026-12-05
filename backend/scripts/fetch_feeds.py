@@ -1,4 +1,5 @@
 import argparse
+from pathlib import Path
 import sys
 import time
 
@@ -34,6 +35,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path to JSON file listing feed sources (see data/templates/feeds_template.json).",
     )
     parser.add_argument(
+        "--preset",
+        choices=["india-core", "adzuna-india"],
+        help="Use a built-in curated feed preset from backend/data/.",
+    )
+    parser.add_argument(
         "--provider",
         choices=["greenhouse", "lever", "ashby", "adzuna", "remotive", "arbeitnow"],
         help="Single-board provider.",
@@ -63,7 +69,14 @@ def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    if args.config:
+    if args.preset:
+        preset_files = {
+            "india-core": "feeds_india_core.json",
+            "adzuna-india": "feeds_adzuna_india.json",
+        }
+        config_path = Path(__file__).resolve().parent.parent / "data" / preset_files[args.preset]
+        sources = load_feed_sources(str(config_path))
+    elif args.config:
         try:
             sources = load_feed_sources(args.config)
         except (OSError, ValueError, KeyError) as error:
@@ -78,7 +91,7 @@ def main(argv=None) -> int:
             )
         ]
     else:
-        print("Provide either --config or all of --provider, --board, and --company.")
+        print("Provide --preset, --config, or all of --provider, --board, and --company.")
         return 1
 
     had_error = False

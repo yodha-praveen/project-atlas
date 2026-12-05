@@ -268,3 +268,18 @@ def test_infer_opportunity_type_handles_plural_and_student_variants():
     assert infer_opportunity_type("Working Student - Mechanical CAD") == "internship"
     assert infer_opportunity_type("Senior Backend Engineer") == "job"
 
+
+def test_curated_presets_load_cleanly():
+    from pathlib import Path
+    from app.services.feed_service import load_feed_sources
+
+    data_dir = Path(__file__).resolve().parent.parent / "data"
+    india_core = load_feed_sources(str(data_dir / "feeds_india_core.json"))
+    adzuna_india = load_feed_sources(str(data_dir / "feeds_adzuna_india.json"))
+
+    assert len(india_core) >= 10
+    assert any(s.company_name == "Groww" for s in india_core)
+    assert any(s.company_name == "SpaceX" for s in india_core)
+    assert len(adzuna_india) >= 5
+    assert all(s.provider == "adzuna" and s.company_name == "in" for s in adzuna_india)
+
