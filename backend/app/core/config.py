@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 7
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    app_base_url: str = "http://localhost:5173"
+    require_email_verification: bool = False
     ai_provider: str = "gemini"
     ai_api_key: str = ""
     ai_model: str = "gemini-3.8-flash"

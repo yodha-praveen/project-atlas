@@ -3,7 +3,13 @@ import type { components } from "./schema";
 type Schemas = components["schemas"];
 
 export type TokenResponse = Schemas["TokenResponse"];
-export type UserResponse = Schemas["UserResponse"];
+export type UserResponse = Schemas["UserResponse"] & {
+  is_verified?: boolean;
+};
+
+export interface MessageResponse {
+  detail: string;
+}
 export type UserCreate = Schemas["UserCreate"];
 export type UserLogin = Schemas["UserLogin"];
 export type ProfileResponse = Schemas["ProfileResponse"] & {

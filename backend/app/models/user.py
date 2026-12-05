@@ -27,3 +27,9 @@ class User(Base):
         server_default="0",
         nullable=False,
     )
+    is_verified: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="1",
+        nullable=False,
+    )

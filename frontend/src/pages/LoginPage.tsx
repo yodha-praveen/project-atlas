@@ -57,6 +57,9 @@ export function LoginPage() {
           </button>
         </form>
         <p className="auth-footer">
+          <Link to="/forgot-password">Forgot password?</Link>
+        </p>
+        <p className="auth-footer">
           New to Atlas? <Link to="/register">Create an account</Link>
         </p>
       </div>

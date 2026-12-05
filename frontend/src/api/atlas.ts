@@ -7,6 +7,7 @@ import type {
   ApplicationUpdate,
   EligibilityResponse,
   InterviewPrepResponse,
+  MessageResponse,
   NotificationPreferenceResponse,
   NotificationPreferenceUpdate,
   OpportunityResponse,
@@ -32,6 +33,32 @@ function buildQuery(params: Record<string, string | number | boolean | undefined
 }
 
 export const atlasApi = {
+  resendVerification: () =>
+    apiRequest<MessageResponse>("/api/v1/auth/resend-verification", {
+      method: "POST",
+    }),
+
+  forgotPassword: (email: string) =>
+    apiRequest<MessageResponse>("/api/v1/auth/forgot-password", {
+      method: "POST",
+      auth: false,
+      body: JSON.stringify({ email }),
+    }),
+
+  resetPassword: (token: string, new_password: string) =>
+    apiRequest<MessageResponse>("/api/v1/auth/reset-password", {
+      method: "POST",
+      auth: false,
+      body: JSON.stringify({ token, new_password }),
+    }),
+
+  verifyEmail: (token: string) =>
+    apiRequest<MessageResponse>("/api/v1/auth/verify-email", {
+      method: "POST",
+      auth: false,
+      body: JSON.stringify({ token }),
+    }),
+
   getProfile: () => apiRequest<ProfileResponse>("/api/v1/profiles/me"),
 
   updateProfile: (data: ProfileUpdate) =>

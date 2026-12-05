@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
+import { atlasApi } from "../api/atlas";
 import { useAuth } from "../auth/useAuth";
 
 const NAV_ITEMS = [
@@ -13,6 +15,21 @@ const NAV_ITEMS = [
 
 export function Layout() {
   const { user, logout } = useAuth();
+  const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
+  const [sendingVerify, setSendingVerify] = useState(false);
+
+  async function handleResendVerification() {
+    setSendingVerify(true);
+    setVerifyNotice(null);
+    try {
+      const res = await atlasApi.resendVerification();
+      setVerifyNotice(res.detail);
+    } catch {
+      setVerifyNotice("Could not send verification email right now.");
+    } finally {
+      setSendingVerify(false);
+    }
+  }
 
   return (
     <div className="app-shell">
@@ -43,6 +60,21 @@ export function Layout() {
         </div>
       </header>
       <main className="main-content">
+        {user && user.is_verified === false && (
+          <div className="alert-info item-header" style={{ marginBottom: "1rem" }}>
+            <span>
+              {verifyNotice ?? "Please verify your email address."}
+            </span>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={sendingVerify}
+              onClick={handleResendVerification}
+            >
+              {sendingVerify ? "Sending..." : "Resend Verification Email"}
+            </button>
+          </div>
+        )}
         <Outlet />
       </main>
     </div>

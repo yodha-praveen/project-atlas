@@ -28,6 +28,10 @@ class InvalidRefreshTokenError(Exception):
     pass
 
 
+class UnverifiedEmailError(Exception):
+    pass
+
+
 def authenticate_user(
     db: Session,
     login_data: UserLogin,
@@ -39,6 +43,9 @@ def authenticate_user(
 
     if not verify_password(login_data.password, user.password_hash):
         raise InvalidCredentialsError
+
+    if settings.require_email_verification and not user.is_verified:
+        raise UnverifiedEmailError
 
     return user
 
