@@ -10,17 +10,23 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [verificationPending, setVerificationPending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+    setVerificationPending(false);
     setSubmitting(true);
     try {
       await register(email, fullName, password);
       navigate("/profile", { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : "Unable to register");
+      if (err instanceof ApiError && err.status === 403) {
+        setVerificationPending(true);
+      } else {
+        setError(err instanceof ApiError ? err.detail : "Unable to register");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -32,6 +38,12 @@ export function RegisterPage() {
         <h1>Create your Atlas account</h1>
         <p className="muted">Start tracking internships, engineering companies, and AI fit.</p>
         {error && <div className="alert-error">{error}</div>}
+        {verificationPending && (
+          <div className="alert-success">
+            Account created! Check your email for the verification link before{" "}
+            <Link to="/login">signing in</Link>.
+          </div>
+        )}
         <form onSubmit={handleSubmit} className="stack">
           <label className="field">
             <span>Full name</span>
