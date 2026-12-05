@@ -1,0 +1,37 @@
+[
+  {
+    "provider": "adzuna",
+    "board": "software engineer intern",
+    "company_name": "in"
+  },
+  {
+    "provider": "adzuna",
+    "board": "engineering intern",
+    "company_name": "in"
+  },
+  {
+    "provider": "adzuna",
+    "board": "mechanical engineer",
+    "company_name": "in"
+  },
+  {
+    "provider": "adzuna",
+    "board": "embedded systems engineer",
+    "company_name": "in"
+  },
+  {
+    "provider": "adzuna",
+    "board": "electrical engineer",
+    "company_name": "in"
+  },
+  {
+    "provider": "adzuna",
+    "board": "civil engineer",
+    "company_name": "in"
+  },
+  {
+    "provider": "adzuna",
+    "board": "chemical engineer",
+    "company_name": "in"
+  }
+]

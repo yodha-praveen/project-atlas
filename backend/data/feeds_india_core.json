@@ -1,0 +1,77 @@
+[
+  {
+    "provider": "greenhouse",
+    "board": "groww",
+    "company_name": "Groww"
+  },
+  {
+    "provider": "lever",
+    "board": "meesho",
+    "company_name": "Meesho"
+  },
+  {
+    "provider": "lever",
+    "board": "cred",
+    "company_name": "CRED"
+  },
+  {
+    "provider": "lever",
+    "board": "zeta",
+    "company_name": "Zeta"
+  },
+  {
+    "provider": "ashby",
+    "board": "sarvam",
+    "company_name": "Sarvam AI"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "rubrik",
+    "company_name": "Rubrik"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "zscaler",
+    "company_name": "Zscaler"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "databricks",
+    "company_name": "Databricks"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "spacex",
+    "company_name": "SpaceX"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "andurilindustries",
+    "company_name": "Anduril"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "figureai",
+    "company_name": "Figure AI"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "nuro",
+    "company_name": "Nuro"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "verkada",
+    "company_name": "Verkada"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "samsara",
+    "company_name": "Samsara"
+  },
+  {
+    "provider": "ashby",
+    "board": "skydio",
+    "company_name": "Skydio"
+  }
+]

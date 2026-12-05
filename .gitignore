@@ -33,6 +33,8 @@ Thumbs.db
 *.sqlite3
 
 
-# Personal data files (your real CSV imports). Only the templates are tracked.
+# Personal data files (your real CSV imports). Only templates and curated presets are tracked.
 backend/data/*
 !backend/data/templates/
+!backend/data/feeds_india_core.json
+!backend/data/feeds_adzuna_india.json
