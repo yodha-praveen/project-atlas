@@ -20,9 +20,59 @@
     "company_name": "Zeta"
   },
   {
+    "provider": "lever",
+    "board": "paytm",
+    "company_name": "Paytm"
+  },
+  {
+    "provider": "lever",
+    "board": "fampay",
+    "company_name": "FamPay"
+  },
+  {
+    "provider": "lever",
+    "board": "hevodata",
+    "company_name": "Hevo Data"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "highradius",
+    "company_name": "HighRadius"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "druva",
+    "company_name": "Druva"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "observeai",
+    "company_name": "Observe.AI"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "zenoti",
+    "company_name": "Zenoti"
+  },
+  {
     "provider": "ashby",
     "board": "sarvam",
     "company_name": "Sarvam AI"
+  },
+  {
+    "provider": "ashby",
+    "board": "atlan",
+    "company_name": "Atlan"
+  },
+  {
+    "provider": "ashby",
+    "board": "composio",
+    "company_name": "Composio"
+  },
+  {
+    "provider": "ashby",
+    "board": "smallest",
+    "company_name": "Smallest.ai"
   },
   {
     "provider": "greenhouse",
