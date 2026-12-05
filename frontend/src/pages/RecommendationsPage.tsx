@@ -37,7 +37,7 @@ export function RecommendationsPage() {
       <div className="card">
         <h1>Recommendations</h1>
         <p>
-          You need a career profile before Atlas can rank opportunities for you.
+          You need a career profile before VedhaPath can rank opportunities for you.
         </p>
         <Link to="/profile" className="btn btn-primary">
           Create Career Profile

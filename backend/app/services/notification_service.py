@@ -147,7 +147,7 @@ def format_digest_text(
     digest: UserDigest,
     unsubscribe_token: str,
 ) -> str:
-    lines = [f"Project Atlas Digest for {user.full_name}", ""]
+    lines = [f"VedhaPath Digest for {user.full_name}", ""]
 
     if digest.deadlines:
         lines.append("Upcoming Deadlines:")
@@ -196,7 +196,7 @@ def send_due_notifications(
 
         if pref.email_enabled:
             try:
-                sender.send_email(user.email, "Project Atlas Career Digest", body)
+                sender.send_email(user.email, "VedhaPath Career Digest", body)
                 summary.emails_sent += 1
             except NotificationDeliveryError:
                 summary.errors += 1

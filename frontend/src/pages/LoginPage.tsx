@@ -28,7 +28,7 @@ export function LoginPage() {
   return (
     <div className="auth-page">
       <div className="card auth-card">
-        <h1>Sign in to Project Atlas</h1>
+        <h1>Sign in to VedhaPath</h1>
         <p className="muted">AI-powered career intelligence for all engineering streams.</p>
         {error && <div className="alert-error">{error}</div>}
         <form onSubmit={handleSubmit} className="stack">
@@ -60,7 +60,7 @@ export function LoginPage() {
           <Link to="/forgot-password">Forgot password?</Link>
         </p>
         <p className="auth-footer">
-          New to Atlas? <Link to="/register">Create an account</Link>
+          New to VedhaPath? <Link to="/register">Create an account</Link>
         </p>
       </div>
     </div>
