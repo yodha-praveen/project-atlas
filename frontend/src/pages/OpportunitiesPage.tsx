@@ -4,6 +4,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
 import { COUNTRY_FILTER_OPTIONS } from "../data/profileOptions";
+import {
+  getFreshnessBadge,
+  isCoreEngineeringRole,
+} from "../utils/opportunitySignals";
 
 const PAGE_SIZE = 20;
 
@@ -16,13 +20,14 @@ export function OpportunitiesPage() {
   const [opportunityType, setOpportunityType] = useState("");
   const [workMode, setWorkMode] = useState("");
   const [country, setCountry] = useState("");
+  const [postedWithinDays, setPostedWithinDays] = useState("");
   const [includeClosed, setIncludeClosed] = useState(false);
   const [offset, setOffset] = useState(0);
 
   const { data, isLoading, error } = useQuery({
     queryKey: [
       "opportunities",
-      { search, opportunityType, workMode, country, includeClosed, startupId, offset },
+      { search, opportunityType, workMode, country, postedWithinDays, includeClosed, startupId, offset },
     ],
     queryFn: () =>
       atlasApi.listOpportunities({
@@ -32,6 +37,7 @@ export function OpportunitiesPage() {
         opportunity_type: opportunityType || undefined,
         work_mode: workMode || undefined,
         country: country || undefined,
+        posted_within_days: postedWithinDays ? Number(postedWithinDays) : undefined,
         startup_id: Number.isFinite(startupId) ? startupId : undefined,
         include_closed: includeClosed,
       }),
@@ -110,6 +116,18 @@ export function OpportunitiesPage() {
               </option>
             ))}
           </select>
+          <select
+            value={postedWithinDays}
+            onChange={(e) => {
+              setPostedWithinDays(e.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">Any time</option>
+            <option value="2">New (&lt;48h)</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+          </select>
           <label className="checkbox-inline">
             <input
               type="checkbox"
@@ -154,6 +172,8 @@ export function OpportunitiesPage() {
             <div className="stack">
               {data.items.map((opp) => {
                 const isSaved = savedIds.has(opp.id);
+                const freshness = getFreshnessBadge(opp.posted_date);
+                const isCore = isCoreEngineeringRole(opp.title);
                 return (
                   <div key={opp.id} className="card item-card">
                     <div className="item-header">
@@ -167,6 +187,16 @@ export function OpportunitiesPage() {
                         </div>
                       </div>
                       <div className="badges">
+                        {freshness && (
+                          <span
+                            className={`badge ${
+                              freshness.tone === "success" ? "badge-success" : ""
+                            }`}
+                          >
+                            {freshness.label}
+                          </span>
+                        )}
+                        {isCore && <span className="badge">Core Engineering</span>}
                         <span className="badge">{opp.opportunity_type}</span>
                         {opp.work_mode && <span className="badge">{opp.work_mode}</span>}
                         {opp.closed_at && <span className="badge badge-danger">Closed</span>}

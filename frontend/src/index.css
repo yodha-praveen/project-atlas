@@ -425,6 +425,12 @@ a:hover {
   border-color: #fde68a;
 }
 
+.badge-success {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
 .kanban-board {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));

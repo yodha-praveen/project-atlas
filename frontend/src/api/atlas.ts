@@ -5,6 +5,7 @@ import type {
   ApplicationResponse,
   ApplicationStatus,
   ApplicationUpdate,
+  EligibilityResponse,
   InterviewPrepResponse,
   NotificationPreferenceResponse,
   NotificationPreferenceUpdate,
@@ -62,6 +63,7 @@ export const atlasApi = {
     startup_id?: number;
     include_closed?: boolean;
     country?: string;
+    posted_within_days?: number;
   }) =>
     apiRequest<Paginated<OpportunityResponse>>(
       `/api/v1/opportunities${buildQuery(params)}`,
@@ -69,6 +71,9 @@ export const atlasApi = {
 
   getOpportunity: (id: number) =>
     apiRequest<OpportunityResponse>(`/api/v1/opportunities/${id}`),
+
+  getOpportunityEligibility: (id: number) =>
+    apiRequest<EligibilityResponse>(`/api/v1/opportunities/${id}/eligibility`),
 
   analyzeOpportunity: (id: number) =>
     apiRequest<AnalysisResponse>(`/api/v1/opportunities/${id}/analysis`, {
@@ -103,6 +108,7 @@ export const atlasApi = {
     offset?: number;
     country?: string;
     opportunity_type?: string;
+    posted_within_days?: number;
   }) =>
     apiRequest<Paginated<RecommendationResponse>>(
       `/api/v1/recommendations${buildQuery(params)}`,

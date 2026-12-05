@@ -4,22 +4,28 @@ import { useQuery } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
 import { COUNTRY_FILTER_OPTIONS } from "../data/profileOptions";
+import {
+  getFreshnessBadge,
+  isCoreEngineeringRole,
+} from "../utils/opportunitySignals";
 
 const PAGE_SIZE = 20;
 
 export function RecommendationsPage() {
   const [opportunityType, setOpportunityType] = useState("");
   const [country, setCountry] = useState("");
+  const [postedWithinDays, setPostedWithinDays] = useState("");
   const [offset, setOffset] = useState(0);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["recommendations", { opportunityType, country, offset }],
+    queryKey: ["recommendations", { opportunityType, country, postedWithinDays, offset }],
     queryFn: () =>
       atlasApi.listRecommendations({
         limit: PAGE_SIZE,
         offset,
         opportunity_type: opportunityType || undefined,
         country: country || undefined,
+        posted_within_days: postedWithinDays ? Number(postedWithinDays) : undefined,
       }),
     retry: false,
   });
@@ -81,6 +87,18 @@ export function RecommendationsPage() {
               </option>
             ))}
           </select>
+          <select
+            value={postedWithinDays}
+            onChange={(e) => {
+              setPostedWithinDays(e.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">Any time</option>
+            <option value="2">New (&lt;48h)</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+          </select>
         </div>
       </div>
 
@@ -91,7 +109,10 @@ export function RecommendationsPage() {
         </div>
       ) : (
         <div className="stack">
-          {data?.items.map(({ score, reasons, opportunity }) => (
+          {data?.items.map(({ score, reasons, opportunity }) => {
+            const freshness = getFreshnessBadge(opportunity.posted_date);
+            const isCore = isCoreEngineeringRole(opportunity.title);
+            return (
             <div key={opportunity.id} className="card item-card">
               <div className="item-header">
                 <div>
@@ -110,6 +131,16 @@ export function RecommendationsPage() {
               </div>
 
               <div className="badges">
+                {freshness && (
+                  <span
+                    className={`badge ${
+                      freshness.tone === "success" ? "badge-success" : ""
+                    }`}
+                  >
+                    {freshness.label}
+                  </span>
+                )}
+                {isCore && <span className="badge">Core Engineering</span>}
                 {reasons.matched_roles.map((role) => (
                   <span key={role} className="badge badge-success">
                     Role: {role}
@@ -146,7 +177,8 @@ export function RecommendationsPage() {
                 </a>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

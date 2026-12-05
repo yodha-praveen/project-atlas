@@ -8,6 +8,10 @@ import type {
   InterviewPrepResponse,
   TailorResponse,
 } from "../api/types";
+import {
+  getFreshnessBadge,
+  isCoreEngineeringRole,
+} from "../utils/opportunitySignals";
 
 export function OpportunityDetailPage() {
   const { id } = useParams();
@@ -22,6 +26,12 @@ export function OpportunityDetailPage() {
   const { data: opp, isLoading, error } = useQuery({
     queryKey: ["opportunity", opportunityId],
     queryFn: () => atlasApi.getOpportunity(opportunityId),
+    enabled: Number.isFinite(opportunityId) && opportunityId > 0,
+  });
+
+  const { data: eligibility } = useQuery({
+    queryKey: ["opportunity-eligibility", opportunityId],
+    queryFn: () => atlasApi.getOpportunityEligibility(opportunityId),
     enabled: Number.isFinite(opportunityId) && opportunityId > 0,
   });
 
@@ -89,11 +99,55 @@ export function OpportunityDetailPage() {
             </div>
           </div>
           <div className="badges">
+            {getFreshnessBadge(opp.posted_date) && (
+              <span
+                className={`badge ${
+                  getFreshnessBadge(opp.posted_date)?.tone === "success"
+                    ? "badge-success"
+                    : ""
+                }`}
+              >
+                {getFreshnessBadge(opp.posted_date)?.label}
+              </span>
+            )}
+            {isCoreEngineeringRole(opp.title) && (
+              <span className="badge">Core Engineering</span>
+            )}
             <span className="badge">{opp.opportunity_type}</span>
             {opp.work_mode && <span className="badge">{opp.work_mode}</span>}
             {opp.closed_at && <span className="badge badge-danger">Closed</span>}
           </div>
         </div>
+
+        {eligibility && (
+          <div className="card" style={{ background: "#f8fafc" }}>
+            <div className="item-header" style={{ marginBottom: "0.5rem" }}>
+              <strong>Am I Eligible?</strong>
+              <span
+                className={`badge ${
+                  eligibility.status === "eligible"
+                    ? "badge-success"
+                    : eligibility.status === "caution"
+                      ? "badge-warn"
+                      : "badge-danger"
+                }`}
+              >
+                {eligibility.status === "eligible"
+                  ? "Likely Eligible"
+                  : eligibility.status === "caution"
+                    ? "Check Requirements"
+                    : "Eligibility Mismatch"}
+              </span>
+            </div>
+            <ul style={{ margin: 0, paddingLeft: "1.2rem" }}>
+              {eligibility.checks.map((c, idx) => (
+                <li key={idx}>
+                  <strong>{c.label}:</strong> {c.detail}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="item-actions">
           <a

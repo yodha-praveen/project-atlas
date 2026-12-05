@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -38,9 +40,17 @@ def _apply_opportunity_filters(
     startup_id: int | None = None,
     include_closed: bool = False,
     country: str | None = None,
+    posted_within_days: int | None = None,
 ):
     if not include_closed:
         statement = statement.where(Opportunity.closed_at.is_(None))
+
+    if posted_within_days is not None:
+        cutoff = date.today() - timedelta(days=posted_within_days)
+        statement = statement.where(
+            Opportunity.posted_date.is_not(None),
+            Opportunity.posted_date >= cutoff,
+        )
 
     if opportunity_type is not None:
         statement = statement.where(
@@ -76,6 +86,7 @@ def list_opportunities(
     startup_id: int | None = None,
     include_closed: bool = False,
     country: str | None = None,
+    posted_within_days: int | None = None,
 ) -> tuple[list[Opportunity], int]:
     filter_kwargs = dict(
         opportunity_type=opportunity_type,
@@ -84,6 +95,7 @@ def list_opportunities(
         startup_id=startup_id,
         include_closed=include_closed,
         country=country,
+        posted_within_days=posted_within_days,
     )
     total = db.scalar(
         _apply_opportunity_filters(

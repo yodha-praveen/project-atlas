@@ -1,5 +1,6 @@
-import re
 from dataclasses import dataclass, field
+from datetime import date, timedelta
+import re
 
 from sqlalchemy.orm import Session
 
@@ -209,13 +210,23 @@ def get_recommendations(
     offset: int,
     country: str | None = None,
     opportunity_type: str | None = None,
+    posted_within_days: int | None = None,
 ) -> dict:
     profile = get_user_profile(db, user_id)
+    cutoff = (
+        date.today() - timedelta(days=posted_within_days)
+        if posted_within_days is not None
+        else None
+    )
 
     scored = []
 
     for opportunity in list_all_opportunities(db):
         if opportunity_type is not None and opportunity.opportunity_type != opportunity_type:
+            continue
+        if cutoff is not None and (
+            opportunity.posted_date is None or opportunity.posted_date < cutoff
+        ):
             continue
         if not location_matches_country(opportunity.location, country):
             continue

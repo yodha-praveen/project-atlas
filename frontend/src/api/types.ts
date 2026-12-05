@@ -65,6 +65,18 @@ export interface InterviewPrepResponse {
   created_at: string;
   prep: InterviewPrepContent;
 }
+
+export interface EligibilityCheck {
+  label: string;
+  status: "pass" | "caution" | "fail";
+  detail: string;
+}
+
+export interface EligibilityResponse {
+  opportunity_id: number;
+  status: "eligible" | "caution" | "unlikely";
+  checks: EligibilityCheck[];
+}
 export type OpportunityResponse = Schemas["OpportunityResponse"];
 export type StartupResponse = Schemas["StartupResponse"];
 export type SavedOpportunityResponse = Schemas["SavedOpportunityResponse"];
