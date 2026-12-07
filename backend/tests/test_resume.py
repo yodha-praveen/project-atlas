@@ -207,7 +207,7 @@ def test_tailor_resume_generates_and_caches(client, db_session):
                 "Engineered RESTful APIs using Python and FastAPI backed by PostgreSQL for a campus placement portal.",
                 "Containerized backend services with Docker to streamline deployment.",
             ],
-            "keywords_to_highlight": ["Python", "FastAPI", "PostgreSQL", "Docker"],
+            "keywords_to_highlight": ["Python", "FastAPI", "PostgreSQL", "Docker", "Kubernetes"],
             "outreach_note": "Hi team, I saw the Backend Engineering Intern role at Atlas Labs and would love to connect. I recently built FastAPI + PostgreSQL services in Python and would be excited to contribute.",
         }
     )
@@ -216,6 +216,8 @@ def test_tailor_resume_generates_and_caches(client, db_session):
     assert first.status_code == 200
     assert first.json()["cached"] is False
     assert len(first.json()["tailoring"]["tailored_bullets"]) == 2
+    assert "Kubernetes" in first.json()["tailoring"]["gap_keywords_not_on_resume"]
+    assert "Python" in first.json()["tailoring"]["keywords_to_highlight"]
 
     # Second call should return cached result without calling AI again
     calls_after_first = len(fake_ai.calls)

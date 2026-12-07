@@ -38,6 +38,7 @@ export interface ResumeUploadResponse {
 export interface TailorContent {
   tailored_bullets: string[];
   keywords_to_highlight: string[];
+  gap_keywords_not_on_resume?: string[];
   outreach_note: string;
 }
 

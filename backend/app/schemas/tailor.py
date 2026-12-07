@@ -23,6 +23,7 @@ def _clean_list(value, max_items: int, max_len: int):
 class TailorContent(BaseModel):
     tailored_bullets: list[str]
     keywords_to_highlight: list[str]
+    gap_keywords_not_on_resume: list[str] = []
     outreach_note: str
 
     @field_validator("tailored_bullets", mode="before")
@@ -30,7 +31,7 @@ class TailorContent(BaseModel):
     def clean_bullets(cls, value):
         return _clean_list(value, MAX_BULLETS, MAX_BULLET_LENGTH)
 
-    @field_validator("keywords_to_highlight", mode="before")
+    @field_validator("keywords_to_highlight", "gap_keywords_not_on_resume", mode="before")
     @classmethod
     def clean_keywords(cls, value):
         return _clean_list(value, MAX_KEYWORDS, MAX_KEYWORD_LENGTH)

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
+import { useAuth } from "../auth/useAuth";
 import type {
   AnalysisResponse,
   InterviewPrepResponse,
@@ -13,9 +14,74 @@ import {
   isCoreEngineeringRole,
 } from "../utils/opportunitySignals";
 
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function openTailoredPrintSheet(params: {
+  fullName: string;
+  email: string;
+  headline: string | null;
+  education: string | null;
+  graduationYear: number | null;
+  location: string | null;
+  jobTitle: string;
+  companyName: string;
+  bullets: string[];
+  keywords: string[];
+}) {
+  const win = window.open("", "_blank", "width=820,height=960");
+  if (!win) return;
+  const metaParts = [params.email, params.location].filter(Boolean).map((v) => escapeHtml(String(v)));
+  const eduLine = [
+    params.education ? escapeHtml(params.education) : "",
+    params.graduationYear ? `Class of ${params.graduationYear}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const html = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(params.fullName)} — ${escapeHtml(params.jobTitle)}</title>
+  <style>
+    body { font-family: Georgia, "Times New Roman", serif; color: #111827; max-width: 760px; margin: 32px auto; padding: 0 24px; line-height: 1.45; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    .meta { font-size: 13px; color: #4b5563; margin-bottom: 14px; }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid #d1d5db; padding-bottom: 3px; margin: 18px 0 8px; }
+    ul { margin: 6px 0 0; padding-left: 18px; }
+    li { margin-bottom: 6px; font-size: 14px; }
+    p { margin: 4px 0; font-size: 14px; }
+    @media print { body { margin: 0; } }
+  </style>
+</head>
+<body>
+  <h1>${escapeHtml(params.fullName)}</h1>
+  <div class="meta">${metaParts.join(" · ")}</div>
+  ${params.headline ? `<p><strong>${escapeHtml(params.headline)}</strong></p>` : ""}
+  <p class="meta">Tailored for: <strong>${escapeHtml(params.jobTitle)}</strong> at <strong>${escapeHtml(params.companyName)}</strong></p>
+  ${eduLine ? `<h2>Education</h2><p>${eduLine}</p>` : ""}
+  <h2>Tailored Experience Highlights</h2>
+  <ul>${params.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>
+  ${params.keywords.length > 0 ? `<h2>Verified Skills &amp; Keywords</h2><p>${params.keywords.map(escapeHtml).join(" · ")}</p>` : ""}
+</body>
+</html>`;
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  win.print();
+}
+
 export function OpportunityDetailPage() {
   const { id } = useParams();
   const opportunityId = Number(id);
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
   const [tailoring, setTailoring] = useState<TailorResponse | null>(null);
@@ -33,6 +99,12 @@ export function OpportunityDetailPage() {
     queryKey: ["opportunity-eligibility", opportunityId],
     queryFn: () => atlasApi.getOpportunityEligibility(opportunityId),
     enabled: Number.isFinite(opportunityId) && opportunityId > 0,
+  });
+
+  const { data: profile } = useQuery({
+    queryKey: ["profile"],
+    queryFn: atlasApi.getProfile,
+    retry: false,
   });
 
   const analyzeMutation = useMutation({
@@ -293,9 +365,31 @@ export function OpportunityDetailPage() {
         <div className="card stack">
           <div className="item-header">
             <h2>Tailored Resume &amp; Outreach</h2>
-            <span className="badge">
-              {tailoring.cached ? "Cached" : "Fresh"}
-            </span>
+            <div className="item-actions">
+              <span className="badge">
+                {tailoring.cached ? "Cached" : "Fresh"}
+              </span>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() =>
+                  openTailoredPrintSheet({
+                    fullName: user?.full_name ?? "Candidate",
+                    email: user?.email ?? "",
+                    headline: profile?.headline ?? null,
+                    education: profile?.education ?? null,
+                    graduationYear: profile?.graduation_year ?? null,
+                    location: profile?.location ?? null,
+                    jobTitle: opp.title,
+                    companyName: opp.company_name,
+                    bullets: tailoring.tailoring.tailored_bullets,
+                    keywords: tailoring.tailoring.keywords_to_highlight,
+                  })
+                }
+              >
+                Print / Save Resume PDF
+              </button>
+            </div>
           </div>
           <div>
             <h4>Tailored Resume Bullets</h4>
@@ -306,15 +400,27 @@ export function OpportunityDetailPage() {
             </ul>
           </div>
           <div>
-            <h4>Keywords to Highlight</h4>
+            <h4>Verified Keywords to Highlight</h4>
             <div className="badges">
               {tailoring.tailoring.keywords_to_highlight.map((kw, idx) => (
-                <span key={idx} className="badge">
+                <span key={idx} className="badge badge-success">
                   {kw}
                 </span>
               ))}
             </div>
           </div>
+          {(tailoring.tailoring.gap_keywords_not_on_resume?.length ?? 0) > 0 && (
+            <div>
+              <h4>New JD Keywords (add only if you have experience)</h4>
+              <div className="badges">
+                {tailoring.tailoring.gap_keywords_not_on_resume?.map((kw, idx) => (
+                  <span key={idx} className="badge badge-warn">
+                    {kw}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           <div>
             <div className="item-header">
               <h4>Recruiter / Referral Outreach Note</h4>

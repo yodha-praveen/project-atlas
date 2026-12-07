@@ -68,6 +68,35 @@ def _parse_tailoring(raw: str) -> TailorContent:
         raise InvalidAnalysisError("The answer is not valid tailoring JSON.") from exc
 
 
+def _verify_keywords_against_resume(
+    content: TailorContent,
+    profile: Profile,
+) -> TailorContent:
+    corpus = " ".join(
+        [
+            profile.resume_text or "",
+            profile.headline or "",
+            profile.education or "",
+            *(profile.skills or []),
+        ]
+    ).lower()
+
+    verified: list[str] = []
+    unverified: list[str] = []
+    for kw in content.keywords_to_highlight:
+        if kw.lower() in corpus:
+            verified.append(kw)
+        else:
+            unverified.append(kw)
+
+    return TailorContent(
+        tailored_bullets=content.tailored_bullets,
+        keywords_to_highlight=verified or content.keywords_to_highlight,
+        gap_keywords_not_on_resume=unverified if verified else [],
+        outreach_note=content.outreach_note,
+    )
+
+
 def _to_response(row: ResumeTailoring, cached: bool) -> TailorResponse:
     return TailorResponse(
         opportunity_id=row.opportunity_id,
@@ -105,7 +134,7 @@ def tailor_resume_for_opportunity(
         raise DailyLimitReachedError
 
     raw = client.generate(TAILOR_INSTRUCTIONS, data)
-    content = _parse_tailoring(raw)
+    content = _verify_keywords_against_resume(_parse_tailoring(raw), profile)
 
     try:
         row = create_tailoring(
