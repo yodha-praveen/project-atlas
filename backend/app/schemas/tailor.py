@@ -20,11 +20,48 @@ def _clean_list(value, max_items: int, max_len: int):
     return cleaned[:max_items]
 
 
+class ResumeExperienceItem(BaseModel):
+    role: str
+    company: str
+    duration: str = ""
+    bullets: list[str] = []
+
+
+class ResumeProjectItem(BaseModel):
+    name: str
+    tech_stack: str = ""
+    bullets: list[str] = []
+
+
+class ResumeEducationItem(BaseModel):
+    degree: str
+    institution: str
+    year: str = ""
+    details: str = ""
+
+
+class ResumeSkillGroup(BaseModel):
+    category: str
+    items: list[str] = []
+
+
+class TailoredResumeDraft(BaseModel):
+    phone: str | None = None
+    links: list[str] = []
+    professional_summary: str = ""
+    education_entries: list[ResumeEducationItem] = []
+    experience: list[ResumeExperienceItem] = []
+    projects: list[ResumeProjectItem] = []
+    skills_grouped: list[ResumeSkillGroup] = []
+    achievements: list[str] = []
+
+
 class TailorContent(BaseModel):
     tailored_bullets: list[str]
     keywords_to_highlight: list[str]
     gap_keywords_not_on_resume: list[str] = []
     outreach_note: str
+    resume_draft: TailoredResumeDraft | None = None
 
     @field_validator("tailored_bullets", mode="before")
     @classmethod

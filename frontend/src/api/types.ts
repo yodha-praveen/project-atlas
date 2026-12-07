@@ -35,11 +35,48 @@ export interface ResumeUploadResponse {
   ai_warning: string | null;
 }
 
+export interface ResumeExperienceItem {
+  role: string;
+  company: string;
+  duration: string;
+  bullets: string[];
+}
+
+export interface ResumeProjectItem {
+  name: string;
+  tech_stack: string;
+  bullets: string[];
+}
+
+export interface ResumeEducationItem {
+  degree: string;
+  institution: string;
+  year: string;
+  details: string;
+}
+
+export interface ResumeSkillGroup {
+  category: string;
+  items: string[];
+}
+
+export interface TailoredResumeDraft {
+  phone?: string | null;
+  links: string[];
+  professional_summary: string;
+  education_entries: ResumeEducationItem[];
+  experience: ResumeExperienceItem[];
+  projects: ResumeProjectItem[];
+  skills_grouped: ResumeSkillGroup[];
+  achievements: string[];
+}
+
 export interface TailorContent {
   tailored_bullets: string[];
   keywords_to_highlight: string[];
   gap_keywords_not_on_resume?: string[];
   outreach_note: string;
+  resume_draft?: TailoredResumeDraft | null;
 }
 
 export interface TailorResponse {

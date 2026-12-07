@@ -7,6 +7,7 @@ import { useAuth } from "../auth/useAuth";
 import type {
   AnalysisResponse,
   InterviewPrepResponse,
+  TailoredResumeDraft,
   TailorResponse,
 } from "../api/types";
 import {
@@ -30,19 +31,90 @@ function openTailoredPrintSheet(params: {
   graduationYear: number | null;
   location: string | null;
   jobTitle: string;
-  companyName: string;
   bullets: string[];
   keywords: string[];
+  draft: TailoredResumeDraft | null | undefined;
 }) {
-  const win = window.open("", "_blank", "width=820,height=960");
+  const win = window.open("", "_blank", "width=850,height=1000");
   if (!win) return;
-  const metaParts = [params.email, params.location].filter(Boolean).map((v) => escapeHtml(String(v)));
-  const eduLine = [
-    params.education ? escapeHtml(params.education) : "",
-    params.graduationYear ? `Class of ${params.graduationYear}` : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+
+  const d = params.draft;
+  const contactParts = [
+    d?.phone ? escapeHtml(d.phone) : "",
+    params.email ? escapeHtml(params.email) : "",
+    params.location ? escapeHtml(params.location) : "",
+    ...(d?.links ?? []).map((link) => escapeHtml(link)),
+  ].filter(Boolean);
+
+  const summaryHtml = d?.professional_summary
+    ? `<section><h2>Summary</h2><p>${escapeHtml(d.professional_summary)}</p></section>`
+    : params.headline
+      ? `<section><h2>Summary</h2><p>${escapeHtml(params.headline)}</p></section>`
+      : "";
+
+  const eduEntries = d?.education_entries ?? [];
+  const educationHtml =
+    eduEntries.length > 0
+      ? `<section><h2>Education</h2>${eduEntries
+          .map(
+            (e) => `<div class="entry">
+              <div class="entry-row"><strong>${escapeHtml(e.institution)}</strong><span>${escapeHtml(e.year)}</span></div>
+              <div class="entry-sub">${escapeHtml(e.degree)}${e.details ? ` · ${escapeHtml(e.details)}` : ""}</div>
+            </div>`,
+          )
+          .join("")}</section>`
+      : params.education
+        ? `<section><h2>Education</h2><div class="entry"><div class="entry-row"><strong>${escapeHtml(params.education)}</strong><span>${params.graduationYear ?? ""}</span></div></div></section>`
+        : "";
+
+  const expEntries = d?.experience ?? [];
+  const experienceHtml =
+    expEntries.length > 0
+      ? `<section><h2>Experience</h2>${expEntries
+          .map(
+            (exp) => `<div class="entry">
+              <div class="entry-row"><strong>${escapeHtml(exp.role)}</strong><span>${escapeHtml(exp.duration)}</span></div>
+              <div class="entry-sub">${escapeHtml(exp.company)}</div>
+              <ul>${exp.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>
+            </div>`,
+          )
+          .join("")}</section>`
+      : "";
+
+  const projEntries = d?.projects ?? [];
+  const projectsHtml =
+    projEntries.length > 0
+      ? `<section><h2>Projects</h2>${projEntries
+          .map(
+            (proj) => `<div class="entry">
+              <div class="entry-row"><strong>${escapeHtml(proj.name)}</strong><span class="tech">${escapeHtml(proj.tech_stack)}</span></div>
+              <ul>${proj.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>
+            </div>`,
+          )
+          .join("")}</section>`
+      : `<section><h2>Relevant Highlights</h2><ul>${params.bullets
+          .map((b) => `<li>${escapeHtml(b)}</li>`)
+          .join("")}</ul></section>`;
+
+  const skillGroups = d?.skills_grouped ?? [];
+  const skillsHtml =
+    skillGroups.length > 0
+      ? `<section><h2>Technical Skills</h2>${skillGroups
+          .map(
+            (g) => `<p class="skill-line"><strong>${escapeHtml(g.category)}:</strong> ${g.items.map(escapeHtml).join(", ")}</p>`,
+          )
+          .join("")}</section>`
+      : params.keywords.length > 0
+        ? `<section><h2>Technical Skills</h2><p>${params.keywords.map(escapeHtml).join(", ")}</p></section>`
+        : "";
+
+  const achievements = d?.achievements ?? [];
+  const achievementsHtml =
+    achievements.length > 0
+      ? `<section><h2>Certifications &amp; Achievements</h2><ul>${achievements
+          .map((a) => `<li>${escapeHtml(a)}</li>`)
+          .join("")}</ul></section>`
+      : "";
 
   const html = `<!doctype html>
 <html>
@@ -50,25 +122,36 @@ function openTailoredPrintSheet(params: {
   <meta charset="utf-8" />
   <title>${escapeHtml(params.fullName)} — ${escapeHtml(params.jobTitle)}</title>
   <style>
-    body { font-family: Georgia, "Times New Roman", serif; color: #111827; max-width: 760px; margin: 32px auto; padding: 0 24px; line-height: 1.45; }
-    h1 { font-size: 22px; margin: 0 0 4px; }
-    .meta { font-size: 13px; color: #4b5563; margin-bottom: 14px; }
-    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid #d1d5db; padding-bottom: 3px; margin: 18px 0 8px; }
-    ul { margin: 6px 0 0; padding-left: 18px; }
-    li { margin-bottom: 6px; font-size: 14px; }
-    p { margin: 4px 0; font-size: 14px; }
-    @media print { body { margin: 0; } }
+    @page { size: letter; margin: 0.45in 0.55in; }
+    * { box-sizing: border-box; }
+    body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: #111827; max-width: 780px; margin: 24px auto; padding: 0 20px; line-height: 1.38; font-size: 10.5pt; }
+    header { text-align: center; margin-bottom: 10px; }
+    h1 { font-size: 20pt; margin: 0 0 4px; letter-spacing: 0.02em; }
+    .contact { font-size: 9.5pt; color: #374151; }
+    section { margin-top: 10px; }
+    h2 { font-size: 10.5pt; text-transform: uppercase; letter-spacing: 0.07em; border-bottom: 1.5px solid #111827; padding-bottom: 2px; margin: 0 0 6px; }
+    .entry { margin-bottom: 7px; }
+    .entry-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .entry-sub { font-size: 9.5pt; color: #374151; font-style: italic; margin-bottom: 2px; }
+    .tech { font-size: 9.5pt; color: #374151; font-style: italic; }
+    ul { margin: 3px 0 0; padding-left: 16px; }
+    li { margin-bottom: 2.5px; }
+    p { margin: 2px 0; }
+    .skill-line { margin: 2px 0; }
+    @media print { body { margin: 0; padding: 0; } }
   </style>
 </head>
 <body>
-  <h1>${escapeHtml(params.fullName)}</h1>
-  <div class="meta">${metaParts.join(" · ")}</div>
-  ${params.headline ? `<p><strong>${escapeHtml(params.headline)}</strong></p>` : ""}
-  <p class="meta">Tailored for: <strong>${escapeHtml(params.jobTitle)}</strong> at <strong>${escapeHtml(params.companyName)}</strong></p>
-  ${eduLine ? `<h2>Education</h2><p>${eduLine}</p>` : ""}
-  <h2>Tailored Experience Highlights</h2>
-  <ul>${params.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>
-  ${params.keywords.length > 0 ? `<h2>Verified Skills &amp; Keywords</h2><p>${params.keywords.map(escapeHtml).join(" · ")}</p>` : ""}
+  <header>
+    <h1>${escapeHtml(params.fullName)}</h1>
+    <div class="contact">${contactParts.join(" &nbsp;|&nbsp; ")}</div>
+  </header>
+  ${summaryHtml}
+  ${educationHtml}
+  ${experienceHtml}
+  ${projectsHtml}
+  ${skillsHtml}
+  ${achievementsHtml}
 </body>
 </html>`;
   win.document.open();
@@ -381,9 +464,9 @@ export function OpportunityDetailPage() {
                     graduationYear: profile?.graduation_year ?? null,
                     location: profile?.location ?? null,
                     jobTitle: opp.title,
-                    companyName: opp.company_name,
                     bullets: tailoring.tailoring.tailored_bullets,
                     keywords: tailoring.tailoring.keywords_to_highlight,
+                    draft: tailoring.tailoring.resume_draft,
                   })
                 }
               >

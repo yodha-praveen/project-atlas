@@ -27,12 +27,21 @@ LIMIT_WINDOW = timedelta(hours=24)
 MAX_RESUME_TAILOR_CHARS = 8000
 MAX_DESCRIPTION_CHARS = 6000
 
-TAILOR_INSTRUCTIONS = """You are a career coach helping an engineering candidate tailor their existing resume for a specific job posting.
-Use ONLY facts, projects, and skills grounded in the candidate's resume—never invent fake experience or metrics.
+TAILOR_INSTRUCTIONS = """You are an expert engineering career coach tailoring a candidate's real resume for a specific job posting.
+Use ONLY facts, companies, projects, education, links, and skills grounded in the candidate's resume—never invent fake experience, companies, or metrics.
 Return ONLY a single valid JSON object with these exact keys:
 - "tailored_bullets": list of 3 to 5 strong, action-verb resume bullet points rewritten to highlight the candidate's relevant experience using the job's terminology.
 - "keywords_to_highlight": list of up to 8 relevant technical keywords or tools from the job description that match or belong on their resume.
-- "outreach_note": a concise 2 to 4 sentence cold-email or LinkedIn referral note to a recruiter or hiring manager for this specific role."""
+- "outreach_note": a concise 2 to 4 sentence cold-email or LinkedIn referral note to a recruiter or hiring manager for this specific role.
+- "resume_draft": a complete, submission-ready 1-page ATS resume built from the candidate's real resume and tailored to this job, with keys:
+  - "phone": string or null (from resume, or null)
+  - "links": list of up to 4 profile/portfolio URLs from resume (e.g. GitHub, LinkedIn)
+  - "professional_summary": 2 to 3 sentence summary tailored to this role
+  - "education_entries": list of {"degree": str, "institution": str, "year": str, "details": str}
+  - "experience": list of {"role": str, "company": str, "duration": str, "bullets": list[str]} (empty list if none in resume)
+  - "projects": list of {"name": str, "tech_stack": str, "bullets": list[str]}
+  - "skills_grouped": list of {"category": str, "items": list[str]}
+  - "achievements": list of up to 5 certifications or achievements from resume (empty list if none)."""
 
 
 class ResumeRequiredError(Exception):
@@ -94,6 +103,7 @@ def _verify_keywords_against_resume(
         keywords_to_highlight=verified or content.keywords_to_highlight,
         gap_keywords_not_on_resume=unverified if verified else [],
         outreach_note=content.outreach_note,
+        resume_draft=content.resume_draft,
     )
 
 
