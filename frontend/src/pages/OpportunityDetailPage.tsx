@@ -122,7 +122,7 @@ function openTailoredPrintSheet(params: {
   <meta charset="utf-8" />
   <title>${escapeHtml(params.fullName)} — ${escapeHtml(params.jobTitle)}</title>
   <style>
-    @page { size: letter; margin: 0.45in 0.55in; }
+    @page { size: letter; margin: 0; }
     * { box-sizing: border-box; }
     body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: #111827; max-width: 780px; margin: 24px auto; padding: 0 20px; line-height: 1.38; font-size: 10.5pt; }
     header { text-align: center; margin-bottom: 10px; }
@@ -138,7 +138,7 @@ function openTailoredPrintSheet(params: {
     li { margin-bottom: 2.5px; }
     p { margin: 2px 0; }
     .skill-line { margin: 2px 0; }
-    @media print { body { margin: 0; padding: 0; } }
+    @media print { body { max-width: none; margin: 0; padding: 0.45in 0.55in; } }
   </style>
 </head>
 <body>
