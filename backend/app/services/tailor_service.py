@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import json
+import logging
 
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
@@ -26,6 +27,8 @@ DAILY_TAILOR_LIMIT = 20
 LIMIT_WINDOW = timedelta(hours=24)
 MAX_RESUME_TAILOR_CHARS = 8000
 MAX_DESCRIPTION_CHARS = 6000
+
+logger = logging.getLogger(__name__)
 
 TAILOR_INSTRUCTIONS = """You are an expert engineering career coach tailoring a candidate's real resume for a specific job posting.
 Use ONLY facts, companies, projects, education, links, and skills grounded in the candidate's resume—never invent fake experience, companies, or metrics.
@@ -74,6 +77,7 @@ def _parse_tailoring(raw: str) -> TailorContent:
         data = json.loads(raw[start : end + 1])
         return TailorContent.model_validate(data)
     except (json.JSONDecodeError, ValidationError) as exc:
+        logger.warning("Tailor JSON validation failed: %s: %s", type(exc).__name__, exc)
         raise InvalidAnalysisError("The answer is not valid tailoring JSON.") from exc
 
 

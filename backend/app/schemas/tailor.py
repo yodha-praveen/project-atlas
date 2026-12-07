@@ -20,29 +20,76 @@ def _clean_list(value, max_items: int, max_len: int):
     return cleaned[:max_items]
 
 
+def _coerce_str(value) -> str:
+    if value is None:
+        return ""
+    return str(value).strip()
+
+
+def _coerce_str_list(value) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    return [str(item).strip() for item in value if item is not None and str(item).strip()]
+
+
 class ResumeExperienceItem(BaseModel):
-    role: str
-    company: str
+    role: str = ""
+    company: str = ""
     duration: str = ""
     bullets: list[str] = []
 
+    @field_validator("role", "company", "duration", mode="before")
+    @classmethod
+    def clean_str_fields(cls, value):
+        return _coerce_str(value)
+
+    @field_validator("bullets", mode="before")
+    @classmethod
+    def clean_bullets(cls, value):
+        return _coerce_str_list(value)
+
 
 class ResumeProjectItem(BaseModel):
-    name: str
+    name: str = ""
     tech_stack: str = ""
     bullets: list[str] = []
 
+    @field_validator("name", "tech_stack", mode="before")
+    @classmethod
+    def clean_str_fields(cls, value):
+        return _coerce_str(value)
+
+    @field_validator("bullets", mode="before")
+    @classmethod
+    def clean_bullets(cls, value):
+        return _coerce_str_list(value)
+
 
 class ResumeEducationItem(BaseModel):
-    degree: str
-    institution: str
+    degree: str = ""
+    institution: str = ""
     year: str = ""
     details: str = ""
 
+    @field_validator("degree", "institution", "year", "details", mode="before")
+    @classmethod
+    def clean_str_fields(cls, value):
+        return _coerce_str(value)
+
 
 class ResumeSkillGroup(BaseModel):
-    category: str
+    category: str = ""
     items: list[str] = []
+
+    @field_validator("category", mode="before")
+    @classmethod
+    def clean_category(cls, value):
+        return _coerce_str(value)
+
+    @field_validator("items", mode="before")
+    @classmethod
+    def clean_items(cls, value):
+        return _coerce_str_list(value)
 
 
 class TailoredResumeDraft(BaseModel):
@@ -54,6 +101,27 @@ class TailoredResumeDraft(BaseModel):
     projects: list[ResumeProjectItem] = []
     skills_grouped: list[ResumeSkillGroup] = []
     achievements: list[str] = []
+
+    @field_validator("phone", mode="before")
+    @classmethod
+    def clean_phone(cls, value):
+        cleaned = _coerce_str(value)
+        return cleaned or None
+
+    @field_validator("professional_summary", mode="before")
+    @classmethod
+    def clean_summary(cls, value):
+        return _coerce_str(value)
+
+    @field_validator("links", "achievements", mode="before")
+    @classmethod
+    def clean_str_lists(cls, value):
+        return _coerce_str_list(value)
+
+    @field_validator("education_entries", "experience", "projects", "skills_grouped", mode="before")
+    @classmethod
+    def clean_object_lists(cls, value):
+        return value if isinstance(value, list) else []
 
 
 class TailorContent(BaseModel):
