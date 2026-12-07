@@ -20,7 +20,16 @@ from app.repositories.opportunity_repository import (
 from app.services.import_service import import_opportunities
 from app.services.linking_service import link_opportunities_to_startups
 
-FeedProvider = Literal["greenhouse", "lever", "ashby", "adzuna", "remotive", "arbeitnow"]
+FeedProvider = Literal[
+    "greenhouse",
+    "lever",
+    "ashby",
+    "smartrecruiters",
+    "workable",
+    "adzuna",
+    "remotive",
+    "arbeitnow",
+]
 USER_AGENT = "ProjectAtlas/0.1 (career-copilot; polite-feed-sync)"
 
 
@@ -104,6 +113,10 @@ def board_source_prefix(source: FeedSource) -> str:
         return f"https://api.lever.co/v0/postings/{source.board}"
     if source.provider == "ashby":
         return f"https://api.ashbyhq.com/posting-api/job-board/{source.board}"
+    if source.provider == "smartrecruiters":
+        return f"https://api.smartrecruiters.com/v1/companies/{source.board}/postings"
+    if source.provider == "workable":
+        return f"https://apply.workable.com/api/v1/widget/accounts/{source.board}"
     if source.provider == "adzuna":
         country = source.company_name.strip().lower() or "in"
         return f"https://api.adzuna.com/v1/api/jobs/{country}/search"
@@ -121,6 +134,10 @@ def feed_url(source: FeedSource) -> str:
     if source.provider == "lever":
         return f"{prefix}?mode=json"
     if source.provider == "ashby":
+        return prefix
+    if source.provider == "smartrecruiters":
+        return f"{prefix}?limit=100"
+    if source.provider == "workable":
         return prefix
     if source.provider == "adzuna":
         if not settings.adzuna_app_id.strip() or not settings.adzuna_app_key.strip():
@@ -371,6 +388,102 @@ def parse_arbeitnow_jobs(source: FeedSource, payload: dict) -> list[tuple[int, d
     return rows
 
 
+def parse_smartrecruiters_jobs(
+    source: FeedSource, payload: dict
+) -> list[tuple[int, dict, None]]:
+    jobs = payload.get("content", [])
+    if not isinstance(jobs, list):
+        raise FeedFetchError("SmartRecruiters response 'content' is not a list")
+
+    source_prefix = board_source_prefix(source)
+    rows: list[tuple[int, dict, None]] = []
+    for index, job in enumerate(jobs, start=1):
+        title = (job.get("name") or "").strip()
+        job_id = str(job.get("id") or "").strip()
+        app_url = (
+            f"https://jobs.smartrecruiters.com/{source.board}/{job_id}"
+            if job_id
+            else ""
+        )
+        loc_obj = job.get("location") or {}
+        loc_parts = [
+            p.strip()
+            for p in (loc_obj.get("city"), loc_obj.get("region"), loc_obj.get("country"))
+            if isinstance(p, str) and p.strip()
+        ]
+        location = _clean_location(", ".join(loc_parts)) if loc_parts else None
+        is_remote = bool(loc_obj.get("remote"))
+        emp = (job.get("typeOfEmployment") or {}).get("label")
+        work_mode = "remote" if is_remote else infer_work_mode(location, title)
+        posted_raw = job.get("releasedDate")
+        posted_date = posted_raw[:10] if isinstance(posted_raw, str) and len(posted_raw) >= 10 else None
+        rows.append(
+            (
+                index,
+                {
+                    "title": title,
+                    "company_name": source.company_name,
+                    "opportunity_type": infer_opportunity_type(title, emp),
+                    "location": location,
+                    "work_mode": work_mode,
+                    "description": None,
+                    "source_url": source_prefix,
+                    "application_url": app_url,
+                    "posted_date": posted_date,
+                },
+                None,
+            )
+        )
+    return rows
+
+
+def parse_workable_jobs(
+    source: FeedSource, payload: dict
+) -> list[tuple[int, dict, None]]:
+    jobs = payload.get("jobs", [])
+    if not isinstance(jobs, list):
+        raise FeedFetchError("Workable response 'jobs' is not a list")
+
+    source_prefix = board_source_prefix(source)
+    rows: list[tuple[int, dict, None]] = []
+    for index, job in enumerate(jobs, start=1):
+        title = (job.get("title") or "").strip()
+        shortcode = (job.get("shortcode") or "").strip()
+        app_url = (
+            job.get("url")
+            or (f"https://apply.workable.com/{source.board}/j/{shortcode}/" if shortcode else "")
+        ).strip()
+        loc_parts = [
+            p.strip()
+            for p in (job.get("city"), job.get("state"), job.get("country"))
+            if isinstance(p, str) and p.strip()
+        ]
+        location = _clean_location(", ".join(loc_parts)) if loc_parts else None
+        is_remote = bool(job.get("telecommuting"))
+        emp = job.get("employment_type")
+        work_mode = "remote" if is_remote else infer_work_mode(location, title)
+        posted_raw = job.get("published_on")
+        posted_date = posted_raw[:10] if isinstance(posted_raw, str) and len(posted_raw) >= 10 else None
+        rows.append(
+            (
+                index,
+                {
+                    "title": title,
+                    "company_name": source.company_name,
+                    "opportunity_type": infer_opportunity_type(title, emp),
+                    "location": location,
+                    "work_mode": work_mode,
+                    "description": None,
+                    "source_url": source_prefix,
+                    "application_url": app_url,
+                    "posted_date": posted_date,
+                },
+                None,
+            )
+        )
+    return rows
+
+
 def sync_feed_source(
     db: Session,
     source: FeedSource,
@@ -386,6 +499,10 @@ def sync_feed_source(
         rows = parse_lever_jobs(source, payload)
     elif source.provider == "ashby":
         rows = parse_ashby_jobs(source, payload)
+    elif source.provider == "smartrecruiters":
+        rows = parse_smartrecruiters_jobs(source, payload)
+    elif source.provider == "workable":
+        rows = parse_workable_jobs(source, payload)
     elif source.provider == "adzuna":
         rows = parse_adzuna_jobs(source, payload)
         close_missing = False
@@ -440,7 +557,16 @@ def load_feed_sources(path: str | Path) -> list[FeedSource]:
     sources: list[FeedSource] = []
     for item in data:
         provider = item["provider"]
-        if provider not in ("greenhouse", "lever", "ashby", "adzuna", "remotive", "arbeitnow"):
+        if provider not in (
+            "greenhouse",
+            "lever",
+            "ashby",
+            "smartrecruiters",
+            "workable",
+            "adzuna",
+            "remotive",
+            "arbeitnow",
+        ):
             raise ValueError(f"Unsupported provider: {provider}")
         sources.append(
             FeedSource(

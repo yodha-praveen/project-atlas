@@ -46,7 +46,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--provider",
-        choices=["greenhouse", "lever", "ashby", "adzuna", "remotive", "arbeitnow"],
+        choices=[
+            "greenhouse",
+            "lever",
+            "ashby",
+            "smartrecruiters",
+            "workable",
+            "adzuna",
+            "remotive",
+            "arbeitnow",
+        ],
         help="Single-board provider.",
     )
     parser.add_argument("--board", help="Single-board slug/token.")
@@ -75,11 +84,15 @@ def _careers_url(source: FeedSource) -> str:
         return f"https://boards.greenhouse.io/{source.board}"
     if source.provider == "lever":
         return f"https://jobs.lever.co/{source.board}"
+    if source.provider == "smartrecruiters":
+        return f"https://jobs.smartrecruiters.com/{source.board}"
+    if source.provider == "workable":
+        return f"https://apply.workable.com/{source.board}"
     return f"https://jobs.ashbyhq.com/{source.board}"
 
 
 def _ensure_startup_for_source(db, source: FeedSource) -> None:
-    if source.provider not in ("greenhouse", "lever", "ashby"):
+    if source.provider not in ("greenhouse", "lever", "ashby", "smartrecruiters", "workable"):
         return
     if list_startups_by_name(db, source.company_name):
         return

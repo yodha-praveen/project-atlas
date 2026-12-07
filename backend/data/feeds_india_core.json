@@ -5,6 +5,21 @@
     "company_name": "Groww"
   },
   {
+    "provider": "smartrecruiters",
+    "board": "swiggy",
+    "company_name": "Swiggy"
+  },
+  {
+    "provider": "smartrecruiters",
+    "board": "freshworks",
+    "company_name": "Freshworks"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "inmobi",
+    "company_name": "InMobi"
+  },
+  {
     "provider": "lever",
     "board": "meesho",
     "company_name": "Meesho"

@@ -283,3 +283,65 @@ def test_curated_presets_load_cleanly():
     assert len(adzuna_india) >= 5
     assert all(s.provider == "adzuna" and s.company_name == "in" for s in adzuna_india)
 
+
+def test_sync_smartrecruiters_and_workable(db_session):
+    smart_payload = {
+        "content": [
+            {
+                "id": "sr-101",
+                "name": "Embedded Firmware Intern",
+                "location": {"city": "Bengaluru", "country": "India", "remote": False},
+                "typeOfEmployment": {"label": "Intern"},
+                "releasedDate": "2026-12-01T10:00:00Z",
+            }
+        ]
+    }
+    workable_payload = {
+        "jobs": [
+            {
+                "title": "Mechanical CAD Engineer",
+                "shortcode": "W123",
+                "url": "https://apply.workable.com/ather/j/W123/",
+                "city": "Bengaluru",
+                "country": "India",
+                "telecommuting": True,
+                "employment_type": "Full-time",
+                "published_on": "2026-12-02",
+            }
+        ]
+    }
+
+    r1 = sync_feed_source(
+        db_session,
+        FeedSource(provider="smartrecruiters", board="boschindia", company_name="Bosch India"),
+        fetch_json=lambda url: smart_payload,
+    )
+    r2 = sync_feed_source(
+        db_session,
+        FeedSource(provider="workable", board="ather", company_name="Ather"),
+        fetch_json=lambda url: workable_payload,
+    )
+
+    assert (r1.fetched, r1.created) == (1, 1)
+    assert (r2.fetched, r2.created) == (1, 1)
+    opps = {o.title: o for o in list_all_opportunities(db_session)}
+    assert opps["Embedded Firmware Intern"].opportunity_type == "internship"
+    assert opps["Mechanical CAD Engineer"].work_mode == "remote"
+
+
+def test_discover_company_ats():
+    from app.services.feed_service import FeedFetchError
+    from scripts.discover_ats import discover_company_ats
+
+    def fake_fetch(url: str):
+        if "apply.workable.com" in url:
+            return {"jobs": [{"title": "Software Engineer"}, {"title": "QA Engineer"}]}
+        raise FeedFetchError("404")
+
+    result = discover_company_ats("Acme India", fetch_json=fake_fetch)
+    assert result is not None
+    source, count = result
+    assert source.provider == "workable"
+    assert source.board == "acmeindia"
+    assert count == 2
+
