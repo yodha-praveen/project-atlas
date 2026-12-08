@@ -7,12 +7,14 @@ from app.models.user import User
 from app.repositories.profile_repository import get_profile_by_user_id
 from app.schemas.common import PaginatedResponse
 from app.schemas.eligibility import EligibilityResponse
+from app.schemas.hiring_pulse import PostingPulseResponse
 from app.schemas.opportunity import (
     OpportunityResponse,
     OpportunityType,
     WorkMode,
 )
 from app.services.eligibility_service import check_opportunity_eligibility
+from app.services.hiring_pulse_service import compute_posting_pulse
 from app.services.opportunity_service import (
     OpportunityNotFoundError,
     get_opportunity,
@@ -38,6 +40,7 @@ def read_opportunities(
     include_closed: bool = False,
     country: str | None = Query(default=None, min_length=1, max_length=100),
     posted_within_days: int | None = Query(default=None, ge=1, le=90),
+    hide_stale: bool = False,
     db: Session = Depends(get_db),
 ):
     return get_opportunity_list(
@@ -51,6 +54,7 @@ def read_opportunities(
         include_closed=include_closed,
         country=country,
         posted_within_days=posted_within_days,
+        hide_stale=hide_stale,
     )
 
 
@@ -83,3 +87,18 @@ def read_opportunity_eligibility(
         )
     profile = get_profile_by_user_id(db, current_user.id)
     return check_opportunity_eligibility(opportunity, profile)
+
+
+@router.get("/{opportunity_id}/pulse", response_model=PostingPulseResponse)
+def read_opportunity_pulse(
+    opportunity_id: int,
+    db: Session = Depends(get_db),
+):
+    try:
+        opportunity = get_opportunity(db, opportunity_id)
+    except OpportunityNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Opportunity not found",
+        )
+    return compute_posting_pulse(db, opportunity)

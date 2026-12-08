@@ -184,6 +184,12 @@ export function OpportunityDetailPage() {
     enabled: Number.isFinite(opportunityId) && opportunityId > 0,
   });
 
+  const { data: pulse } = useQuery({
+    queryKey: ["opportunity-pulse", opportunityId],
+    queryFn: () => atlasApi.getOpportunityPulse(opportunityId),
+    enabled: Number.isFinite(opportunityId) && opportunityId > 0,
+  });
+
   const { data: profile } = useQuery({
     queryKey: ["profile"],
     queryFn: atlasApi.getProfile,
@@ -301,6 +307,30 @@ export function OpportunityDetailPage() {
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {pulse && (
+          <div className="card" style={{ background: "#f8fafc" }}>
+            <div className="item-header" style={{ marginBottom: "0.35rem" }}>
+              <strong>Hiring Pulse &amp; Ghost-Job Check</strong>
+              <span
+                className={`badge ${
+                  pulse.status === "active_hiring"
+                    ? "badge-success"
+                    : pulse.status === "aging"
+                      ? "badge-warn"
+                      : pulse.status === "ghost_risk" || pulse.status === "closed"
+                        ? "badge-danger"
+                        : ""
+                }`}
+              >
+                {pulse.label}
+              </span>
+            </div>
+            <p className="muted" style={{ margin: 0 }}>
+              {pulse.detail}
+            </p>
           </div>
         )}
 

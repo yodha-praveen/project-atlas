@@ -21,13 +21,14 @@ export function OpportunitiesPage() {
   const [workMode, setWorkMode] = useState("");
   const [country, setCountry] = useState("");
   const [postedWithinDays, setPostedWithinDays] = useState("");
+  const [hideStale, setHideStale] = useState(false);
   const [includeClosed, setIncludeClosed] = useState(false);
   const [offset, setOffset] = useState(0);
 
   const { data, isLoading, error } = useQuery({
     queryKey: [
       "opportunities",
-      { search, opportunityType, workMode, country, postedWithinDays, includeClosed, startupId, offset },
+      { search, opportunityType, workMode, country, postedWithinDays, hideStale, includeClosed, startupId, offset },
     ],
     queryFn: () =>
       atlasApi.listOpportunities({
@@ -38,6 +39,7 @@ export function OpportunitiesPage() {
         work_mode: workMode || undefined,
         country: country || undefined,
         posted_within_days: postedWithinDays ? Number(postedWithinDays) : undefined,
+        hide_stale: hideStale,
         startup_id: Number.isFinite(startupId) ? startupId : undefined,
         include_closed: includeClosed,
       }),
@@ -131,6 +133,17 @@ export function OpportunitiesPage() {
           <label className="checkbox-inline">
             <input
               type="checkbox"
+              checked={hideStale}
+              onChange={(e) => {
+                setHideStale(e.target.checked);
+                setOffset(0);
+              }}
+            />
+            Hide stale (45d+)
+          </label>
+          <label className="checkbox-inline">
+            <input
+              type="checkbox"
               checked={includeClosed}
               onChange={(e) => {
                 setIncludeClosed(e.target.checked);
@@ -190,7 +203,13 @@ export function OpportunitiesPage() {
                         {freshness && (
                           <span
                             className={`badge ${
-                              freshness.tone === "success" ? "badge-success" : ""
+                              freshness.tone === "success"
+                                ? "badge-success"
+                                : freshness.tone === "warn"
+                                  ? "badge-warn"
+                                  : freshness.tone === "danger"
+                                    ? "badge-danger"
+                                    : ""
                             }`}
                           >
                             {freshness.label}

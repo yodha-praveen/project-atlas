@@ -141,3 +141,47 @@ def test_eligibility_guardrails(client, db_session):
     r3 = client.get(f"/api/v1/opportunities/{good_fit.id}/eligibility", headers=headers)
     assert r3.status_code == 200
     assert r3.json()["status"] == "eligible"
+
+
+def test_hiring_pulse_and_hide_stale(client, db_session):
+    headers = register_and_login(client, "pulse@example.com")
+    today = date.today()
+
+    stale_opp = create_opportunity(
+        db_session,
+        OpportunityCreate(
+            title="Mechanical Engineer",
+            company_name="SlowCorp",
+            opportunity_type="job",
+            location="Pune, India",
+            work_mode="onsite",
+            application_url="https://example.com/stale-75",
+            posted_date=today - timedelta(days=75),
+        ),
+    )
+    active_opp = create_opportunity(
+        db_session,
+        OpportunityCreate(
+            title="Robotics Intern",
+            company_name="FastStartup",
+            opportunity_type="internship",
+            location="Bengaluru, India",
+            work_mode="onsite",
+            application_url="https://example.com/active-3",
+            posted_date=today - timedelta(days=3),
+        ),
+    )
+
+    p1 = client.get(f"/api/v1/opportunities/{stale_opp.id}/pulse", headers=headers)
+    assert p1.status_code == 200
+    assert p1.json()["status"] == "ghost_risk"
+
+    p2 = client.get(f"/api/v1/opportunities/{active_opp.id}/pulse", headers=headers)
+    assert p2.status_code == 200
+    assert p2.json()["status"] == "active_hiring"
+
+    filtered = client.get("/api/v1/opportunities?hide_stale=true", headers=headers)
+    assert filtered.status_code == 200
+    ids = {item["id"] for item in filtered.json()["items"]}
+    assert active_opp.id in ids
+    assert stale_opp.id not in ids

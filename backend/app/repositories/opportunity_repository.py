@@ -41,9 +41,19 @@ def _apply_opportunity_filters(
     include_closed: bool = False,
     country: str | None = None,
     posted_within_days: int | None = None,
+    hide_stale: bool = False,
 ):
     if not include_closed:
         statement = statement.where(Opportunity.closed_at.is_(None))
+
+    if hide_stale:
+        stale_cutoff = date.today() - timedelta(days=45)
+        statement = statement.where(
+            or_(
+                Opportunity.posted_date.is_(None),
+                Opportunity.posted_date >= stale_cutoff,
+            )
+        )
 
     if posted_within_days is not None:
         cutoff = date.today() - timedelta(days=posted_within_days)
@@ -87,6 +97,7 @@ def list_opportunities(
     include_closed: bool = False,
     country: str | None = None,
     posted_within_days: int | None = None,
+    hide_stale: bool = False,
 ) -> tuple[list[Opportunity], int]:
     filter_kwargs = dict(
         opportunity_type=opportunity_type,
@@ -96,6 +107,7 @@ def list_opportunities(
         include_closed=include_closed,
         country=country,
         posted_within_days=posted_within_days,
+        hide_stale=hide_stale,
     )
     total = db.scalar(
         _apply_opportunity_filters(

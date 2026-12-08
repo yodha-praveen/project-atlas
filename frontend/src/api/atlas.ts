@@ -12,6 +12,7 @@ import type {
   NotificationPreferenceUpdate,
   OpportunityResponse,
   Paginated,
+  PostingPulseResponse,
   ProfileResponse,
   ProfileUpdate,
   RecommendationResponse,
@@ -91,6 +92,7 @@ export const atlasApi = {
     include_closed?: boolean;
     country?: string;
     posted_within_days?: number;
+    hide_stale?: boolean;
   }) =>
     apiRequest<Paginated<OpportunityResponse>>(
       `/api/v1/opportunities${buildQuery(params)}`,
@@ -101,6 +103,9 @@ export const atlasApi = {
 
   getOpportunityEligibility: (id: number) =>
     apiRequest<EligibilityResponse>(`/api/v1/opportunities/${id}/eligibility`),
+
+  getOpportunityPulse: (id: number) =>
+    apiRequest<PostingPulseResponse>(`/api/v1/opportunities/${id}/pulse`),
 
   analyzeOpportunity: (id: number) =>
     apiRequest<AnalysisResponse>(`/api/v1/opportunities/${id}/analysis`, {

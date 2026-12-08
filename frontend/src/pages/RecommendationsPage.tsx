@@ -134,7 +134,13 @@ export function RecommendationsPage() {
                 {freshness && (
                   <span
                     className={`badge ${
-                      freshness.tone === "success" ? "badge-success" : ""
+                      freshness.tone === "success"
+                        ? "badge-success"
+                        : freshness.tone === "warn"
+                          ? "badge-warn"
+                          : freshness.tone === "danger"
+                            ? "badge-danger"
+                            : ""
                     }`}
                   >
                     {freshness.label}

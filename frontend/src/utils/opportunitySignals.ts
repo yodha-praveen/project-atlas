@@ -3,7 +3,7 @@ const CORE_ENGINEERING_RE =
 
 export function getFreshnessBadge(
   postedDate: string | null | undefined,
-): { label: string; tone: "success" | "neutral" } | null {
+): { label: string; tone: "success" | "warn" | "danger" | "neutral" } | null {
   if (!postedDate) return null;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -15,6 +15,12 @@ export function getFreshnessBadge(
   }
   if (diffDays <= 7) {
     return { label: "Posted this week", tone: "neutral" };
+  }
+  if (diffDays > 60) {
+    return { label: `Ghost Risk (${diffDays}d)`, tone: "danger" };
+  }
+  if (diffDays > 30) {
+    return { label: `Aging (${diffDays}d)`, tone: "warn" };
   }
   return null;
 }

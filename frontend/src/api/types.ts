@@ -121,6 +121,17 @@ export interface EligibilityResponse {
   status: "eligible" | "caution" | "unlikely";
   checks: EligibilityCheck[];
 }
+
+export interface PostingPulseResponse {
+  opportunity_id: number;
+  status: "active_hiring" | "steady" | "aging" | "ghost_risk" | "closed";
+  label: string;
+  detail: string;
+  age_days: number | null;
+  company_open_roles: number;
+  company_recent_30d: number;
+  company_closed_30d: number;
+}
 export type OpportunityResponse = Schemas["OpportunityResponse"];
 export type StartupResponse = Schemas["StartupResponse"];
 export type SavedOpportunityResponse = Schemas["SavedOpportunityResponse"];
