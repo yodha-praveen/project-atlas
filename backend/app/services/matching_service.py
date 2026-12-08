@@ -1,15 +1,21 @@
 from dataclasses import dataclass, field
-from datetime import date, timedelta
 from functools import lru_cache
+import hashlib
+import json
 import re
+import time
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.models.opportunity import Opportunity
 from app.repositories.opportunity_repository import list_all_opportunities
 from app.schemas.opportunity import OpportunityResponse
 from app.schemas.recommendation import MatchReasons, RecommendationResponse
 from app.services.profile_service import get_user_profile
-from app.utils.location_filter import location_matches_country
+
+RECOMMENDATIONS_CACHE_TTL_SECONDS = 300.0
+_RECOMMENDATIONS_CACHE: dict[tuple[int, str], tuple[float, list[RecommendationResponse]]] = {}
 
 ROLE_POINTS = 40
 SKILL_POINTS_EACH = 8
@@ -225,10 +231,11 @@ def get_recommendations(
     posted_within_days: int | None = None,
 ) -> dict:
     profile = get_user_profile(db, user_id)
+    verified_skills = getattr(profile, "verified_skills", None) or []
     if (
         not profile.target_roles
         and not profile.skills
-        and not (getattr(profile, "verified_skills", None) or [])
+        and not verified_skills
     ):
         return {
             "items": [],
@@ -237,38 +244,70 @@ def get_recommendations(
             "offset": offset,
         }
 
-    scored = []
-
-    for opportunity in list_all_opportunities(
-        db,
-        opportunity_type=opportunity_type,
-        country=country,
-        posted_within_days=posted_within_days,
-    ):
-        result = score_opportunity(profile, opportunity)
-
-        if result.is_relevant:
-            scored.append((result, opportunity))
-
-    scored.sort(key=lambda pair: (-pair[0].score, -pair[1].id))
-
-    items = [
-        RecommendationResponse(
-            score=result.score,
-            reasons=MatchReasons(
-                matched_roles=result.matched_roles,
-                matched_skills=result.matched_skills,
-                work_mode=result.work_mode,
-                location_match=result.location_match,
-                experience_mismatch=result.experience_mismatch,
-            ),
-            opportunity=OpportunityResponse.model_validate(opportunity),
+    latest_opp_id = db.scalar(select(func.max(Opportunity.id))) or 0
+    open_count = (
+        db.scalar(
+            select(func.count(Opportunity.id)).where(Opportunity.closed_at.is_(None))
         )
-        for result, opportunity in scored[offset : offset + limit]
-    ]
+        or 0
+    )
+    profile_sig = hashlib.sha256(
+        json.dumps(
+            {
+                "roles": profile.target_roles,
+                "skills": profile.skills,
+                "verified": verified_skills,
+                "pref": profile.remote_preference,
+                "loc": profile.location,
+                "country": country,
+                "type": opportunity_type,
+                "days": posted_within_days,
+                "latest": latest_opp_id,
+                "open_count": open_count,
+            },
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()
+
+    cache_key = (user_id, profile_sig)
+    now_ts = time.monotonic()
+    cached = _RECOMMENDATIONS_CACHE.get(cache_key)
+    if cached is not None and (now_ts - cached[0]) < RECOMMENDATIONS_CACHE_TTL_SECONDS:
+        ranked_items = cached[1]
+    else:
+        scored = []
+        for opportunity in list_all_opportunities(
+            db,
+            opportunity_type=opportunity_type,
+            country=country,
+            posted_within_days=posted_within_days,
+        ):
+            result = score_opportunity(profile, opportunity)
+            if result.is_relevant:
+                scored.append((result, opportunity))
+
+        scored.sort(key=lambda pair: (-pair[0].score, -pair[1].id))
+        ranked_items = [
+            RecommendationResponse(
+                score=result.score,
+                reasons=MatchReasons(
+                    matched_roles=result.matched_roles,
+                    matched_skills=result.matched_skills,
+                    work_mode=result.work_mode,
+                    location_match=result.location_match,
+                    experience_mismatch=result.experience_mismatch,
+                ),
+                opportunity=OpportunityResponse.model_validate(opportunity),
+            )
+            for result, opportunity in scored
+        ]
+        if len(_RECOMMENDATIONS_CACHE) >= 128:
+            _RECOMMENDATIONS_CACHE.clear()
+        _RECOMMENDATIONS_CACHE[cache_key] = (now_ts, ranked_items)
+
     return {
-        "items": items,
-        "total": len(scored),
+        "items": ranked_items[offset : offset + limit],
+        "total": len(ranked_items),
         "limit": limit,
         "offset": offset,
     }
