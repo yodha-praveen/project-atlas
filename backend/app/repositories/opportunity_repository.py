@@ -8,6 +8,7 @@ from app.models.application import Application
 from app.models.opportunity import Opportunity
 from app.models.saved_opportunity import SavedOpportunity
 from app.schemas.opportunity import OpportunityCreate
+from app.utils.experience_filter import apply_experience_filter
 from app.utils.location_filter import apply_country_filter
 
 
@@ -42,6 +43,7 @@ def _apply_opportunity_filters(
     country: str | None = None,
     posted_within_days: int | None = None,
     hide_stale: bool = False,
+    experience_level: str | None = None,
 ):
     if not include_closed:
         statement = statement.where(Opportunity.closed_at.is_(None))
@@ -82,6 +84,7 @@ def _apply_opportunity_filters(
         )
 
     statement = apply_country_filter(statement, Opportunity.location, country)
+    statement = apply_experience_filter(statement, Opportunity.title, experience_level)
 
     return statement
 
@@ -98,6 +101,7 @@ def list_opportunities(
     country: str | None = None,
     posted_within_days: int | None = None,
     hide_stale: bool = False,
+    experience_level: str | None = None,
 ) -> tuple[list[Opportunity], int]:
     filter_kwargs = dict(
         opportunity_type=opportunity_type,
@@ -108,6 +112,7 @@ def list_opportunities(
         country=country,
         posted_within_days=posted_within_days,
         hide_stale=hide_stale,
+        experience_level=experience_level,
     )
     total = db.scalar(
         _apply_opportunity_filters(
@@ -162,6 +167,7 @@ def list_all_opportunities(
     work_mode: str | None = None,
     country: str | None = None,
     posted_within_days: int | None = None,
+    experience_level: str | None = None,
 ) -> list[Opportunity]:
     statement = _apply_opportunity_filters(
         select(Opportunity),
@@ -170,6 +176,7 @@ def list_all_opportunities(
         include_closed=include_closed,
         country=country,
         posted_within_days=posted_within_days,
+        experience_level=experience_level,
     ).order_by(Opportunity.id.desc())
 
     return list(db.scalars(statement).all())

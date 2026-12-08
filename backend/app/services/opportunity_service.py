@@ -32,6 +32,7 @@ def get_opportunity_list(
     country: str | None = None,
     posted_within_days: int | None = None,
     hide_stale: bool = False,
+    experience_level: str | None = None,
 ) -> dict:
     items, total = list_opportunities(
         db,
@@ -45,6 +46,7 @@ def get_opportunity_list(
         country=country,
         posted_within_days=posted_within_days,
         hide_stale=hide_stale,
+        experience_level=experience_level,
     )
     return {
         "items": items,

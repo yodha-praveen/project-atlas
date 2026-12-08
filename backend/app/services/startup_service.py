@@ -28,6 +28,7 @@ def get_startup_list(
     is_hiring: bool | None = None,
     search: str | None = None,
     country: str | None = None,
+    experience_level: str | None = None,
 ) -> dict:
     items, total = list_startups(
         db,
@@ -37,6 +38,7 @@ def get_startup_list(
         is_hiring=is_hiring,
         search=search,
         country=country,
+        experience_level=experience_level,
     )
     return {
         "items": items,

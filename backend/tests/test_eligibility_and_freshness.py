@@ -185,3 +185,91 @@ def test_hiring_pulse_and_hide_stale(client, db_session):
     ids = {item["id"] for item in filtered.json()["items"]}
     assert active_opp.id in ids
     assert stale_opp.id not in ids
+
+
+def test_experience_level_filter_across_opportunities_recommendations_and_startups(
+    client, db_session
+):
+    from app.repositories.startup_repository import create_startup
+    from app.schemas.startup import StartupCreate
+
+    headers = register_and_login(client, "explevel@example.com")
+    client.put(
+        "/api/v1/profiles/me",
+        headers=headers,
+        json={
+            "target_roles": ["Software Engineer"],
+            "skills": ["Python"],
+            "location": "Bengaluru, India",
+        },
+    )
+
+    fresher_startup = create_startup(
+        db_session,
+        StartupCreate(
+            name="FresherLab",
+            website="https://fresherlab.example.com",
+            location="Bengaluru, India",
+            is_hiring=True,
+        ),
+    )
+    senior_startup = create_startup(
+        db_session,
+        StartupCreate(
+            name="SeniorLab",
+            website="https://seniorlab.example.com",
+            location="Bengaluru, India",
+            is_hiring=True,
+        ),
+    )
+
+    fresher_opp = create_opportunity(
+        db_session,
+        OpportunityCreate(
+            title="Software Engineer Intern",
+            company_name="FresherLab",
+            opportunity_type="internship",
+            location="Bengaluru, India",
+            work_mode="hybrid",
+            application_url="https://example.com/fresher-opp",
+            description="Python backend internship.",
+            startup_id=fresher_startup.id,
+        ),
+    )
+    senior_opp = create_opportunity(
+        db_session,
+        OpportunityCreate(
+            title="Senior Software Engineer",
+            company_name="SeniorLab",
+            opportunity_type="job",
+            location="Bengaluru, India",
+            work_mode="hybrid",
+            application_url="https://example.com/senior-opp",
+            description="Python backend lead role.",
+            startup_id=senior_startup.id,
+        ),
+    )
+
+    opp_fresher = client.get("/api/v1/opportunities?experience_level=fresher", headers=headers)
+    assert opp_fresher.status_code == 200
+    fresher_ids = {i["id"] for i in opp_fresher.json()["items"]}
+    assert fresher_opp.id in fresher_ids
+    assert senior_opp.id not in fresher_ids
+
+    opp_exp = client.get("/api/v1/opportunities?experience_level=experienced", headers=headers)
+    assert opp_exp.status_code == 200
+    exp_ids = {i["id"] for i in opp_exp.json()["items"]}
+    assert senior_opp.id in exp_ids
+    assert fresher_opp.id not in exp_ids
+
+    rec_fresher = client.get("/api/v1/recommendations?experience_level=fresher", headers=headers)
+    assert rec_fresher.status_code == 200
+    rec_ids = {i["opportunity"]["id"] for i in rec_fresher.json()["items"]}
+    assert fresher_opp.id in rec_ids
+    assert senior_opp.id not in rec_ids
+
+    st_fresher = client.get("/api/v1/startups?experience_level=fresher", headers=headers)
+    assert st_fresher.status_code == 200
+    st_names = {s["name"] for s in st_fresher.json()["items"]}
+    assert "FresherLab" in st_names
+    assert "SeniorLab" not in st_names

@@ -17,6 +17,7 @@ interface SavedRecFilters {
   workMode: string;
   country: string;
   postedWithinDays: string;
+  experienceLevel: string;
   hasSearched: boolean;
   offset: number;
 }
@@ -31,6 +32,7 @@ function loadSavedFilters(): SavedRecFilters {
         workMode: parsed.workMode ?? "",
         country: parsed.country ?? "",
         postedWithinDays: parsed.postedWithinDays ?? "",
+        experienceLevel: parsed.experienceLevel ?? "",
         hasSearched: Boolean(parsed.hasSearched),
         offset: Number.isFinite(parsed.offset) ? Number(parsed.offset) : 0,
       };
@@ -43,6 +45,7 @@ function loadSavedFilters(): SavedRecFilters {
     workMode: "",
     country: "",
     postedWithinDays: "",
+    experienceLevel: "",
     hasSearched: false,
     offset: 0,
   };
@@ -54,6 +57,7 @@ export function RecommendationsPage() {
   const [workMode, setWorkMode] = useState(initial.workMode);
   const [country, setCountry] = useState(initial.country);
   const [postedWithinDays, setPostedWithinDays] = useState(initial.postedWithinDays);
+  const [experienceLevel, setExperienceLevel] = useState(initial.experienceLevel);
   const [hasSearched, setHasSearched] = useState(initial.hasSearched);
   const [offset, setOffset] = useState(initial.offset);
 
@@ -68,7 +72,7 @@ export function RecommendationsPage() {
   const { data, isLoading, isFetching, error } = useQuery({
     queryKey: [
       "recommendations",
-      { opportunityType, workMode, country, postedWithinDays, offset },
+      { opportunityType, workMode, country, postedWithinDays, experienceLevel, offset },
     ],
     queryFn: () =>
       atlasApi.listRecommendations({
@@ -78,6 +82,7 @@ export function RecommendationsPage() {
         work_mode: workMode || undefined,
         country: country || undefined,
         posted_within_days: postedWithinDays ? Number(postedWithinDays) : undefined,
+        experience_level: experienceLevel || undefined,
       }),
     enabled: hasSearched,
     retry: false,
@@ -128,6 +133,7 @@ export function RecommendationsPage() {
                 workMode,
                 country,
                 postedWithinDays,
+                experienceLevel,
                 hasSearched,
                 offset: 0,
               });
@@ -148,6 +154,7 @@ export function RecommendationsPage() {
                 workMode: val,
                 country,
                 postedWithinDays,
+                experienceLevel,
                 hasSearched,
                 offset: 0,
               });
@@ -169,6 +176,7 @@ export function RecommendationsPage() {
                 workMode,
                 country: val,
                 postedWithinDays,
+                experienceLevel,
                 hasSearched,
                 offset: 0,
               });
@@ -192,6 +200,7 @@ export function RecommendationsPage() {
                 workMode,
                 country,
                 postedWithinDays: val,
+                experienceLevel,
                 hasSearched,
                 offset: 0,
               });
@@ -201,6 +210,27 @@ export function RecommendationsPage() {
             <option value="2">New (&lt;48h)</option>
             <option value="7">Last 7 days</option>
             <option value="30">Last 30 days</option>
+          </select>
+          <select
+            value={experienceLevel}
+            onChange={(e) => {
+              const val = e.target.value;
+              setExperienceLevel(val);
+              setOffset(0);
+              persistFilters({
+                opportunityType,
+                workMode,
+                country,
+                postedWithinDays,
+                experienceLevel: val,
+                hasSearched,
+                offset: 0,
+              });
+            }}
+          >
+            <option value="">All experience levels</option>
+            <option value="fresher">Fresher / Entry-level</option>
+            <option value="experienced">Experienced / Senior</option>
           </select>
           <button
             type="button"
@@ -214,6 +244,7 @@ export function RecommendationsPage() {
                 workMode,
                 country,
                 postedWithinDays,
+                experienceLevel,
                 hasSearched: true,
                 offset: 0,
               });
@@ -230,6 +261,7 @@ export function RecommendationsPage() {
                 setWorkMode("");
                 setCountry("");
                 setPostedWithinDays("");
+                setExperienceLevel("");
                 setOffset(0);
                 setHasSearched(false);
                 persistFilters({
@@ -237,6 +269,7 @@ export function RecommendationsPage() {
                   workMode: "",
                   country: "",
                   postedWithinDays: "",
+                  experienceLevel: "",
                   hasSearched: false,
                   offset: 0,
                 });

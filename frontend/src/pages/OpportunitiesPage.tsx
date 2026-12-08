@@ -21,6 +21,7 @@ export function OpportunitiesPage() {
   const [workMode, setWorkMode] = useState("");
   const [country, setCountry] = useState("");
   const [postedWithinDays, setPostedWithinDays] = useState("");
+  const [experienceLevel, setExperienceLevel] = useState("");
   const [hideStale, setHideStale] = useState(false);
   const [includeClosed, setIncludeClosed] = useState(false);
   const [offset, setOffset] = useState(0);
@@ -28,7 +29,7 @@ export function OpportunitiesPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: [
       "opportunities",
-      { search, opportunityType, workMode, country, postedWithinDays, hideStale, includeClosed, startupId, offset },
+      { search, opportunityType, workMode, country, postedWithinDays, experienceLevel, hideStale, includeClosed, startupId, offset },
     ],
     queryFn: () =>
       atlasApi.listOpportunities({
@@ -39,6 +40,7 @@ export function OpportunitiesPage() {
         work_mode: workMode || undefined,
         country: country || undefined,
         posted_within_days: postedWithinDays ? Number(postedWithinDays) : undefined,
+        experience_level: experienceLevel || undefined,
         hide_stale: hideStale,
         startup_id: Number.isFinite(startupId) ? startupId : undefined,
         include_closed: includeClosed,
@@ -129,6 +131,17 @@ export function OpportunitiesPage() {
             <option value="2">New (&lt;48h)</option>
             <option value="7">Last 7 days</option>
             <option value="30">Last 30 days</option>
+          </select>
+          <select
+            value={experienceLevel}
+            onChange={(e) => {
+              setExperienceLevel(e.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">All experience levels</option>
+            <option value="fresher">Fresher / Entry-level</option>
+            <option value="experienced">Experienced / Senior</option>
           </select>
           <label className="checkbox-inline">
             <input

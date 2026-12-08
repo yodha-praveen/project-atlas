@@ -233,6 +233,7 @@ def get_recommendations(
     opportunity_type: str | None = None,
     work_mode: str | None = None,
     posted_within_days: int | None = None,
+    experience_level: str | None = None,
 ) -> dict:
     profile = get_user_profile(db, user_id)
     verified_skills = getattr(profile, "verified_skills", None) or []
@@ -267,6 +268,7 @@ def get_recommendations(
                 "type": opportunity_type,
                 "mode": work_mode,
                 "days": posted_within_days,
+                "exp": experience_level,
                 "latest": latest_opp_id,
                 "open_count": open_count,
             },
@@ -287,6 +289,7 @@ def get_recommendations(
             work_mode=work_mode,
             country=country,
             posted_within_days=posted_within_days,
+            experience_level=experience_level,
         ):
             result = score_opportunity(profile, opportunity)
             if result.is_relevant:

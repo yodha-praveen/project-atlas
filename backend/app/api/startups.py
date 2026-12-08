@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_current_user
 from app.database.connection import get_db
 from app.schemas.common import PaginatedResponse
+from app.schemas.opportunity import ExperienceLevel
 from app.schemas.startup import FundingStage, StartupResponse
 from app.services.startup_service import (
     StartupNotFoundError,
@@ -27,6 +28,7 @@ def read_startups(
     is_hiring: bool | None = None,
     search: str | None = Query(default=None, min_length=1, max_length=100),
     country: str | None = Query(default=None, min_length=1, max_length=100),
+    experience_level: ExperienceLevel | None = None,
     db: Session = Depends(get_db),
 ):
     return get_startup_list(
@@ -37,6 +39,7 @@ def read_startups(
         is_hiring,
         search,
         country,
+        experience_level,
     )
 
 

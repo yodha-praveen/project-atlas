@@ -12,10 +12,11 @@ export function StartupsPage() {
   const [fundingStage, setFundingStage] = useState("");
   const [isHiring, setIsHiring] = useState("");
   const [country, setCountry] = useState("");
+  const [experienceLevel, setExperienceLevel] = useState("");
   const [offset, setOffset] = useState(0);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["startups", { search, fundingStage, isHiring, country, offset }],
+    queryKey: ["startups", { search, fundingStage, isHiring, country, experienceLevel, offset }],
     queryFn: () =>
       atlasApi.listStartups({
         limit: PAGE_SIZE,
@@ -24,6 +25,7 @@ export function StartupsPage() {
         funding_stage: fundingStage || undefined,
         is_hiring: isHiring || undefined,
         country: country || undefined,
+        experience_level: experienceLevel || undefined,
       }),
   });
 
@@ -79,6 +81,17 @@ export function StartupsPage() {
                 {c}
               </option>
             ))}
+          </select>
+          <select
+            value={experienceLevel}
+            onChange={(e) => {
+              setExperienceLevel(e.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">All experience levels</option>
+            <option value="fresher">Fresher / Entry-level</option>
+            <option value="experienced">Experienced / Senior</option>
           </select>
         </div>
       </div>

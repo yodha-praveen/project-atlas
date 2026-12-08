@@ -99,6 +99,7 @@ export const atlasApi = {
     country?: string;
     posted_within_days?: number;
     hide_stale?: boolean;
+    experience_level?: string;
   }) =>
     apiRequest<Paginated<OpportunityResponse>>(
       `/api/v1/opportunities${buildQuery(params)}`,
@@ -136,6 +137,7 @@ export const atlasApi = {
     is_hiring?: string;
     search?: string;
     country?: string;
+    experience_level?: string;
   }) =>
     apiRequest<Paginated<StartupResponse>>(
       `/api/v1/startups${buildQuery(params)}`,
@@ -148,6 +150,7 @@ export const atlasApi = {
     opportunity_type?: string;
     work_mode?: string;
     posted_within_days?: number;
+    experience_level?: string;
   }) =>
     apiRequest<Paginated<RecommendationResponse>>(
       `/api/v1/recommendations${buildQuery(params)}`,

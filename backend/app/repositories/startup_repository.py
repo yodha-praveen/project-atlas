@@ -1,8 +1,10 @@
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.models.opportunity import Opportunity
 from app.models.startup import Startup
 from app.schemas.startup import StartupCreate
+from app.utils.experience_filter import apply_experience_filter
 from app.utils.location_filter import apply_country_filter
 
 
@@ -32,6 +34,7 @@ def _apply_startup_filters(
     is_hiring: bool | None = None,
     search: str | None = None,
     country: str | None = None,
+    experience_level: str | None = None,
 ):
     if funding_stage is not None:
         statement = statement.where(Startup.funding_stage == funding_stage)
@@ -49,6 +52,17 @@ def _apply_startup_filters(
 
     statement = apply_country_filter(statement, Startup.location, country)
 
+    if experience_level is not None:
+        opp_subquery = apply_experience_filter(
+            select(Opportunity.startup_id).where(
+                Opportunity.closed_at.is_(None),
+                Opportunity.startup_id.is_not(None),
+            ),
+            Opportunity.title,
+            experience_level,
+        )
+        statement = statement.where(Startup.id.in_(opp_subquery))
+
     return statement
 
 
@@ -60,12 +74,14 @@ def list_startups(
     is_hiring: bool | None = None,
     search: str | None = None,
     country: str | None = None,
+    experience_level: str | None = None,
 ) -> tuple[list[Startup], int]:
     filter_kwargs = dict(
         funding_stage=funding_stage,
         is_hiring=is_hiring,
         search=search,
         country=country,
+        experience_level=experience_level,
     )
     total = db.scalar(
         _apply_startup_filters(

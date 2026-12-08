@@ -9,6 +9,7 @@ from app.schemas.common import PaginatedResponse
 from app.schemas.eligibility import EligibilityResponse
 from app.schemas.hiring_pulse import PostingPulseResponse
 from app.schemas.opportunity import (
+    ExperienceLevel,
     OpportunityResponse,
     OpportunityType,
     WorkMode,
@@ -41,6 +42,7 @@ def read_opportunities(
     country: str | None = Query(default=None, min_length=1, max_length=100),
     posted_within_days: int | None = Query(default=None, ge=1, le=90),
     hide_stale: bool = False,
+    experience_level: ExperienceLevel | None = None,
     db: Session = Depends(get_db),
 ):
     return get_opportunity_list(
@@ -55,6 +57,7 @@ def read_opportunities(
         country=country,
         posted_within_days=posted_within_days,
         hide_stale=hide_stale,
+        experience_level=experience_level,
     )
 
 

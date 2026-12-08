@@ -7,6 +7,7 @@ from app.schemas.common import UTCDatetime
 
 OpportunityType = Literal["internship", "job"]
 WorkMode = Literal["remote", "hybrid", "onsite"]
+ExperienceLevel = Literal["fresher", "experienced"]
 
 
 class OpportunityCreate(BaseModel):
