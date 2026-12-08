@@ -15,7 +15,12 @@ from app.repositories.interview_prep_repository import (
     create_interview_prep,
     get_interview_prep,
 )
-from app.schemas.interview_prep import InterviewPrepContent, InterviewPrepResponse
+from app.schemas.interview_prep import (
+    InterviewAnswerGrade,
+    InterviewAnswerRequest,
+    InterviewPrepContent,
+    InterviewPrepResponse,
+)
 from app.services.ai_client import AIClient
 from app.services.analysis_prompt import InvalidAnalysisError, prompt_fingerprint
 from app.services.analysis_service import DailyLimitReachedError
@@ -131,3 +136,46 @@ def generate_interview_prep(
         return _to_response(stored, cached=True)
 
     return _to_response(row, cached=False)
+
+
+ANSWER_GRADE_INSTRUCTIONS = """You are an engineering interviewer grading a candidate's practice answer against the question rubric.
+Return ONLY a single valid JSON object with these exact keys:
+- "score": integer from 1 to 10
+- "verdict": short label ("Strong", "Solid", or "Needs Work")
+- "strengths": list of 1 to 3 specific things the candidate got right
+- "missed_points": list of 1 to 3 key technical or STAR points missing from their answer
+- "improved_sample_answer": a concise, crisp model answer (3 to 5 sentences) tailored to this role."""
+
+
+def grade_interview_answer(
+    db: Session,
+    user_id: int,
+    opportunity_id: int,
+    req: InterviewAnswerRequest,
+    client: AIClient,
+) -> InterviewAnswerGrade:
+    profile = get_user_profile(db, user_id)
+    opportunity = get_opportunity(db, opportunity_id)
+
+    payload = json.dumps(
+        {
+            "role": opportunity.title,
+            "company": opportunity.company_name,
+            "candidate_stream": profile.education,
+            "question": req.question,
+            "rubric": req.what_interviewer_looks_for,
+            "candidate_answer": req.answer,
+        },
+        ensure_ascii=True,
+        indent=2,
+    )
+    raw = client.generate(ANSWER_GRADE_INSTRUCTIONS, payload)
+    start = raw.find("{")
+    end = raw.rfind("}")
+    if start == -1 or end <= start:
+        raise InvalidAnalysisError("The answer contains no JSON object.")
+    try:
+        data = json.loads(raw[start : end + 1])
+        return InterviewAnswerGrade.model_validate(data)
+    except (json.JSONDecodeError, ValidationError) as exc:
+        raise InvalidAnalysisError("The answer is not valid grading JSON.") from exc

@@ -5,7 +5,11 @@ from app.api.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models.user import User
 from app.schemas.analysis import AnalysisResponse
-from app.schemas.interview_prep import InterviewPrepResponse
+from app.schemas.interview_prep import (
+    InterviewAnswerGrade,
+    InterviewAnswerRequest,
+    InterviewPrepResponse,
+)
 from app.schemas.tailor import TailorResponse
 from app.services.ai_client import (
     AIClient,
@@ -18,7 +22,10 @@ from app.services.analysis_service import (
     DailyLimitReachedError,
     analyze_opportunity,
 )
-from app.services.interview_prep_service import generate_interview_prep
+from app.services.interview_prep_service import (
+    generate_interview_prep,
+    grade_interview_answer,
+)
 from app.services.opportunity_service import OpportunityNotFoundError
 from app.services.profile_service import ProfileNotFoundError
 from app.services.tailor_service import (
@@ -143,4 +150,36 @@ def prepare_for_interview(
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="The AI service could not generate interview prep. Try again later.",
+        )
+
+
+@router.post("/{opportunity_id}/interview-prep/grade", response_model=InterviewAnswerGrade)
+def grade_my_interview_answer(
+    opportunity_id: int,
+    body: InterviewAnswerRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    client: AIClient = Depends(get_ai_client),
+):
+    try:
+        return grade_interview_answer(db, current_user.id, opportunity_id, body, client)
+    except ProfileNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profile not found",
+        )
+    except OpportunityNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Opportunity not found",
+        )
+    except AIUnavailableError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI grading is not configured.",
+        )
+    except (AIProviderError, InvalidAnalysisError):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The AI service could not grade your answer. Try again later.",
         )

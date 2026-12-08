@@ -6,6 +6,7 @@ import type {
   ApplicationStatus,
   ApplicationUpdate,
   EligibilityResponse,
+  InterviewAnswerGrade,
   InterviewPrepResponse,
   MessageResponse,
   NotificationPreferenceResponse,
@@ -128,6 +129,22 @@ export const atlasApi = {
     apiRequest<InterviewPrepResponse>(
       `/api/v1/opportunities/${id}/interview-prep`,
       { method: "POST" },
+    ),
+
+  gradeInterviewAnswer: (
+    id: number,
+    payload: {
+      question: string;
+      what_interviewer_looks_for: string;
+      answer: string;
+    },
+  ) =>
+    apiRequest<InterviewAnswerGrade>(
+      `/api/v1/opportunities/${id}/interview-prep/grade`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
     ),
 
   listStartups: (params: {

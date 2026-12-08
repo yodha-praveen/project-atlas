@@ -130,6 +130,14 @@ export interface InterviewPrepResponse {
   prep: InterviewPrepContent;
 }
 
+export interface InterviewAnswerGrade {
+  score: number;
+  verdict: string;
+  strengths: string[];
+  missed_points: string[];
+  improved_sample_answer: string;
+}
+
 export interface EligibilityCheck {
   label: string;
   status: "pass" | "caution" | "fail";

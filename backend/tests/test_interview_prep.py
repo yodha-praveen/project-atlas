@@ -145,3 +145,51 @@ def test_interview_prep_ai_error_returns_502(client, db_session):
 
     res = client.post(f"/api/v1/opportunities/{opp.id}/interview-prep", headers=headers)
     assert res.status_code == 502
+
+
+def test_grade_interview_answer(client, db_session):
+    headers = register_and_login(client, "prep_grade@example.com")
+    client.put(
+        "/api/v1/profiles/me",
+        headers=headers,
+        json={"headline": "ECE Student", "education": "B.Tech ECE", "skills": ["Verilog"]},
+    )
+    opp = create_opportunity(
+        db_session,
+        OpportunityCreate(
+            title="RTL Design Engineer",
+            company_name="ChipCo",
+            opportunity_type="job",
+            location="Hyderabad, India",
+            work_mode="onsite",
+            application_url="https://example.com/jobs/13",
+            description="Verilog RTL and static timing analysis.",
+        ),
+    )
+
+    fake_grade = json.dumps(
+        {
+            "score": 8,
+            "verdict": "Strong",
+            "strengths": ["Clear explanation of setup vs hold timing"],
+            "missed_points": ["Mention clock skew impact"],
+            "improved_sample_answer": "Setup time requires data to be stable before the clock edge, while hold time requires stability after. Accounting for clock skew ensures zero timing violations across PVT corners.",
+        }
+    )
+    app.dependency_overrides[get_ai_client] = lambda: FakePrepAIClient(fake_grade)
+
+    res = client.post(
+        f"/api/v1/opportunities/{opp.id}/interview-prep/grade",
+        headers=headers,
+        json={
+            "question": "Explain setup and hold time violations.",
+            "what_interviewer_looks_for": "Setup/hold definitions, clock skew, and fixes.",
+            "answer": "Setup time is before the clock edge and hold time is after the clock edge.",
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["score"] == 8
+    assert body["verdict"] == "Strong"
+    assert len(body["strengths"]) == 1
+    assert len(body["missed_points"]) == 1

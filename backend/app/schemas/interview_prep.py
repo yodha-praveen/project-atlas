@@ -1,4 +1,4 @@
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.common import UTCDatetime
 
@@ -89,3 +89,38 @@ class InterviewPrepResponse(BaseModel):
     cached: bool
     created_at: UTCDatetime
     prep: InterviewPrepContent
+
+
+class InterviewAnswerRequest(BaseModel):
+    question: str = Field(min_length=5, max_length=600)
+    what_interviewer_looks_for: str = Field(default="", max_length=600)
+    answer: str = Field(min_length=10, max_length=3000)
+
+
+class InterviewAnswerGrade(BaseModel):
+    score: int = Field(ge=1, le=10)
+    verdict: str
+    strengths: list[str]
+    missed_points: list[str]
+    improved_sample_answer: str
+
+    @field_validator("score", mode="before")
+    @classmethod
+    def clamp_score(cls, value):
+        try:
+            num = int(round(float(value)))
+        except (TypeError, ValueError):
+            return 5
+        return max(1, min(10, num))
+
+    @field_validator("verdict", "improved_sample_answer", mode="before")
+    @classmethod
+    def clean_str(cls, value):
+        return str(value or "").strip()[:1500]
+
+    @field_validator("strengths", "missed_points", mode="before")
+    @classmethod
+    def clean_list(cls, value):
+        if not isinstance(value, list):
+            return []
+        return [str(v).strip()[:300] for v in value if v is not None and str(v).strip()][:5]

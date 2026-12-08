@@ -6,7 +6,9 @@ import { ApiError } from "../api/client";
 import { useAuth } from "../auth/useAuth";
 import type {
   AnalysisResponse,
+  InterviewAnswerGrade,
   InterviewPrepResponse,
+  InterviewQuestion,
   TailoredResumeDraft,
   TailorResponse,
 } from "../api/types";
@@ -159,6 +161,154 @@ function openTailoredPrintSheet(params: {
   win.document.close();
   win.focus();
   win.print();
+}
+
+function PracticeQuestionCard({
+  opportunityId,
+  q,
+}: {
+  opportunityId: number;
+  q: InterviewQuestion;
+}) {
+  const [answer, setAnswer] = useState("");
+  const [grade, setGrade] = useState<InterviewAnswerGrade | null>(null);
+  const [listening, setListening] = useState(false);
+
+  const gradeMutation = useMutation({
+    mutationFn: () =>
+      atlasApi.gradeInterviewAnswer(opportunityId, {
+        question: q.question,
+        what_interviewer_looks_for: q.what_interviewer_looks_for,
+        answer: answer.trim(),
+      }),
+    onSuccess: (result) => setGrade(result),
+  });
+
+  function handleVoiceInput() {
+    const win = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+      };
+    };
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!SpeechRec) return;
+    const rec = new SpeechRec();
+    rec.lang = "en-US";
+    rec.interimResults = false;
+    setListening(true);
+    rec.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript ?? "";
+      if (transcript) {
+        setAnswer((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      }
+    };
+    rec.onend = () => setListening(false);
+    rec.start();
+  }
+
+  const hasSpeechApi =
+    typeof window !== "undefined" &&
+    ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
+
+  return (
+    <div className="card stack">
+      <div className="item-header">
+        <strong>{q.question}</strong>
+        <span className="badge">{q.category}</span>
+      </div>
+      <p className="muted" style={{ margin: 0 }}>
+        <strong>What interviewers look for:</strong> {q.what_interviewer_looks_for}
+      </p>
+      <textarea
+        rows={3}
+        value={answer}
+        onChange={(e) => setAnswer(e.target.value)}
+        placeholder="Type your practice answer (at least 10 characters)..."
+      />
+      <div className="item-actions">
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={answer.trim().length < 10 || gradeMutation.isPending}
+          onClick={() => gradeMutation.mutate()}
+        >
+          {gradeMutation.isPending ? "Grading..." : "Grade My Answer"}
+        </button>
+        {hasSpeechApi && (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={listening}
+            onClick={handleVoiceInput}
+          >
+            {listening ? "Listening..." : "Speak Answer"}
+          </button>
+        )}
+      </div>
+      {gradeMutation.error && (
+        <div className="alert-error">
+          {gradeMutation.error instanceof ApiError
+            ? gradeMutation.error.detail
+            : "Could not grade answer"}
+        </div>
+      )}
+      {grade && (
+        <div className="card stack" style={{ background: "#f8fafc" }}>
+          <div className="item-header">
+            <strong>Live Rubric Feedback</strong>
+            <span
+              className={`badge ${
+                grade.score >= 8
+                  ? "badge-success"
+                  : grade.score >= 5
+                    ? "badge-warn"
+                    : "badge-danger"
+              }`}
+            >
+              {grade.score} / 10 · {grade.verdict}
+            </span>
+          </div>
+          {grade.strengths.length > 0 && (
+            <div>
+              <strong>What you nailed:</strong>
+              <ul>
+                {grade.strengths.map((s, i) => (
+                  <li key={i}>{s}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {grade.missed_points.length > 0 && (
+            <div>
+              <strong>Missed points:</strong>
+              <ul>
+                {grade.missed_points.map((m, i) => (
+                  <li key={i}>{m}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div>
+            <strong>Upgraded sample answer:</strong>
+            <p className="pre-wrap" style={{ marginTop: "0.25rem" }}>
+              {grade.improved_sample_answer}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function OpportunityDetailPage() {
@@ -595,16 +745,11 @@ export function OpportunityDetailPage() {
             <h4>Practice Questions</h4>
             <div className="stack">
               {interviewPrep.prep.questions.map((q, idx) => (
-                <div key={idx} className="card">
-                  <div className="item-header">
-                    <strong>{q.question}</strong>
-                    <span className="badge">{q.category}</span>
-                  </div>
-                  <p className="muted" style={{ marginTop: "0.5rem" }}>
-                    <strong>What interviewers look for:</strong>{" "}
-                    {q.what_interviewer_looks_for}
-                  </p>
-                </div>
+                <PracticeQuestionCard
+                  key={idx}
+                  opportunityId={opportunityId}
+                  q={q}
+                />
               ))}
             </div>
           </div>
