@@ -10,14 +10,60 @@ import {
 } from "../utils/opportunitySignals";
 
 const PAGE_SIZE = 20;
+const REC_FILTERS_STORAGE_KEY = "vedhapath.recommendations.filters";
+
+interface SavedRecFilters {
+  opportunityType: string;
+  workMode: string;
+  country: string;
+  postedWithinDays: string;
+  hasSearched: boolean;
+  offset: number;
+}
+
+function loadSavedFilters(): SavedRecFilters {
+  try {
+    const raw = sessionStorage.getItem(REC_FILTERS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<SavedRecFilters>;
+      return {
+        opportunityType: parsed.opportunityType ?? "",
+        workMode: parsed.workMode ?? "",
+        country: parsed.country ?? "",
+        postedWithinDays: parsed.postedWithinDays ?? "",
+        hasSearched: Boolean(parsed.hasSearched),
+        offset: Number.isFinite(parsed.offset) ? Number(parsed.offset) : 0,
+      };
+    }
+  } catch {
+    // Ignore invalid storage
+  }
+  return {
+    opportunityType: "",
+    workMode: "",
+    country: "",
+    postedWithinDays: "",
+    hasSearched: false,
+    offset: 0,
+  };
+}
 
 export function RecommendationsPage() {
-  const [opportunityType, setOpportunityType] = useState("");
-  const [workMode, setWorkMode] = useState("");
-  const [country, setCountry] = useState("");
-  const [postedWithinDays, setPostedWithinDays] = useState("");
-  const [hasSearched, setHasSearched] = useState(false);
-  const [offset, setOffset] = useState(0);
+  const [initial] = useState<SavedRecFilters>(() => loadSavedFilters());
+  const [opportunityType, setOpportunityType] = useState(initial.opportunityType);
+  const [workMode, setWorkMode] = useState(initial.workMode);
+  const [country, setCountry] = useState(initial.country);
+  const [postedWithinDays, setPostedWithinDays] = useState(initial.postedWithinDays);
+  const [hasSearched, setHasSearched] = useState(initial.hasSearched);
+  const [offset, setOffset] = useState(initial.offset);
+
+  function persistFilters(next: SavedRecFilters) {
+    try {
+      sessionStorage.setItem(REC_FILTERS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
 
   const { data, isLoading, isFetching, error } = useQuery({
     queryKey: [
@@ -74,8 +120,17 @@ export function RecommendationsPage() {
           <select
             value={opportunityType}
             onChange={(e) => {
-              setOpportunityType(e.target.value);
+              const val = e.target.value;
+              setOpportunityType(val);
               setOffset(0);
+              persistFilters({
+                opportunityType: val,
+                workMode,
+                country,
+                postedWithinDays,
+                hasSearched,
+                offset: 0,
+              });
             }}
           >
             <option value="">All types</option>
@@ -85,8 +140,17 @@ export function RecommendationsPage() {
           <select
             value={workMode}
             onChange={(e) => {
-              setWorkMode(e.target.value);
+              const val = e.target.value;
+              setWorkMode(val);
               setOffset(0);
+              persistFilters({
+                opportunityType,
+                workMode: val,
+                country,
+                postedWithinDays,
+                hasSearched,
+                offset: 0,
+              });
             }}
           >
             <option value="">All work modes</option>
@@ -97,8 +161,17 @@ export function RecommendationsPage() {
           <select
             value={country}
             onChange={(e) => {
-              setCountry(e.target.value);
+              const val = e.target.value;
+              setCountry(val);
               setOffset(0);
+              persistFilters({
+                opportunityType,
+                workMode,
+                country: val,
+                postedWithinDays,
+                hasSearched,
+                offset: 0,
+              });
             }}
           >
             <option value="">All countries</option>
@@ -111,8 +184,17 @@ export function RecommendationsPage() {
           <select
             value={postedWithinDays}
             onChange={(e) => {
-              setPostedWithinDays(e.target.value);
+              const val = e.target.value;
+              setPostedWithinDays(val);
               setOffset(0);
+              persistFilters({
+                opportunityType,
+                workMode,
+                country,
+                postedWithinDays: val,
+                hasSearched,
+                offset: 0,
+              });
             }}
           >
             <option value="">Any time</option>
@@ -127,10 +209,42 @@ export function RecommendationsPage() {
             onClick={() => {
               setOffset(0);
               setHasSearched(true);
+              persistFilters({
+                opportunityType,
+                workMode,
+                country,
+                postedWithinDays,
+                hasSearched: true,
+                offset: 0,
+              });
             }}
           >
             {isFetching ? "Ranking..." : "Find Recommendations"}
           </button>
+          {hasSearched && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                setOpportunityType("");
+                setWorkMode("");
+                setCountry("");
+                setPostedWithinDays("");
+                setOffset(0);
+                setHasSearched(false);
+                persistFilters({
+                  opportunityType: "",
+                  workMode: "",
+                  country: "",
+                  postedWithinDays: "",
+                  hasSearched: false,
+                  offset: 0,
+                });
+              }}
+            >
+              Reset
+            </button>
+          )}
         </div>
       </div>
 
