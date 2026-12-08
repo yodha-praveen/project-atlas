@@ -144,9 +144,12 @@ def score_opportunity(profile, opportunity) -> MatchResult:
         for role in roles
         if _role_matches(opportunity.title, role)
     ]
+    combined_skills = _unique(
+        [*(profile.skills or []), *(getattr(profile, "verified_skills", None) or [])]
+    )
     matched_skills = [
         skill
-        for skill in _unique(profile.skills)
+        for skill in combined_skills
         if _term_or_synonym_in_text(searchable, skill)
     ]
 

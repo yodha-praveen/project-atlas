@@ -35,6 +35,17 @@ function ProfileForm({
   const [graduationYear, setGraduationYear] = useState(
     initial?.graduation_year ? String(initial.graduation_year) : "",
   );
+  const [portfolioUrl, setPortfolioUrl] = useState(initial?.portfolio_url ?? "");
+  const [githubUsername, setGithubUsername] = useState(
+    initial?.github_username ?? "",
+  );
+  const [verifiedSkills, setVerifiedSkills] = useState<string[]>(
+    initial?.verified_skills ?? [],
+  );
+  const [proofSummary, setProofSummary] = useState(
+    initial?.proof_of_work_summary ?? null,
+  );
+  const [githubNotice, setGithubNotice] = useState<string | null>(null);
   const [resumeFilename, setResumeFilename] = useState<string | null>(
     initial?.resume_filename ?? null,
   );
@@ -96,6 +107,22 @@ function ProfileForm({
     },
   });
 
+  const githubMutation = useMutation({
+    mutationFn: (username: string) => atlasApi.syncGitHub(username),
+    onSuccess: (updated) => {
+      setGithubUsername(updated.github_username ?? "");
+      setVerifiedSkills(updated.verified_skills ?? []);
+      setProofSummary(updated.proof_of_work_summary ?? null);
+      setGithubNotice(
+        `Synced ${updated.proof_of_work_summary?.repo_count ?? 0} public repos and verified ${updated.verified_skills?.length ?? 0} skills.`,
+      );
+      if (initial) {
+        queryClient.setQueryData(["profile"], updated);
+      }
+      queryClient.invalidateQueries({ queryKey: ["recommendations"] });
+    },
+  });
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setSavedNotice(false);
@@ -107,6 +134,7 @@ function ProfileForm({
       remote_preference: (remotePreference || null) as ProfileUpdate["remote_preference"],
       education: education.trim() || null,
       graduation_year: graduationYear.trim() ? Number(graduationYear) : null,
+      portfolio_url: portfolioUrl.trim() || null,
     });
   }
 
@@ -187,6 +215,73 @@ function ProfileForm({
           </div>
         )}
       </div>
+
+      <div className="card stack" style={{ marginBottom: "1rem" }}>
+        <div>
+          <h3>GitHub &amp; Proof-of-Work Verifier</h3>
+          <p className="muted">
+            Link your GitHub username to verify your real engineering skills from public repositories and boost job matching.
+          </p>
+        </div>
+        <div className="item-actions">
+          <input
+            type="text"
+            value={githubUsername}
+            onChange={(e) => setGithubUsername(e.target.value)}
+            placeholder="GitHub username (e.g. octocat)"
+            style={{ minWidth: "220px" }}
+          />
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={!githubUsername.trim() || githubMutation.isPending}
+            onClick={() => {
+              setGithubNotice(null);
+              githubMutation.mutate(githubUsername.trim());
+            }}
+          >
+            {githubMutation.isPending ? "Syncing..." : "Sync GitHub Proof-of-Work"}
+          </button>
+        </div>
+        {githubNotice && <div className="alert-success">{githubNotice}</div>}
+        {githubMutation.error && (
+          <div className="alert-error">
+            {githubMutation.error instanceof ApiError
+              ? githubMutation.error.detail
+              : "Could not sync GitHub repositories"}
+          </div>
+        )}
+        {verifiedSkills.length > 0 && (
+          <div>
+            <strong>Verified Skills from GitHub:</strong>
+            <div className="badges" style={{ marginTop: "0.35rem" }}>
+              {verifiedSkills.map((skill) => (
+                <span key={skill} className="badge badge-success">
+                  {skill}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        {proofSummary && proofSummary.top_repos.length > 0 && (
+          <div>
+            <strong>Top Public Projects ({proofSummary.repo_count} total):</strong>
+            <ul style={{ marginTop: "0.35rem" }}>
+              {proofSummary.top_repos.map((repo) => (
+                <li key={repo.url}>
+                  <a href={repo.url} target="_blank" rel="noreferrer">
+                    {repo.name}
+                  </a>
+                  {repo.language ? ` · ${repo.language}` : ""}
+                  {repo.stars > 0 ? ` · ★ ${repo.stars}` : ""}
+                  {repo.description ? ` — ${repo.description}` : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
       <form onSubmit={handleSubmit} className="stack">
         <label className="field">
           <span>Headline</span>
@@ -255,6 +350,16 @@ function ProfileForm({
             />
           </label>
         </div>
+
+        <label className="field">
+          <span>Portfolio / CAD / Project Showcase URL (optional)</span>
+          <input
+            type="url"
+            value={portfolioUrl}
+            onChange={(e) => setPortfolioUrl(e.target.value)}
+            placeholder="https://github.com/you or GrabCAD / Behance / portfolio link"
+          />
+        </label>
 
         <div>
           <button

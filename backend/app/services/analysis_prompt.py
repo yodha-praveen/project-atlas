@@ -49,6 +49,7 @@ def build_data(profile, opportunity, match) -> str:
         "headline": profile.headline,
         "target_roles": profile.target_roles,
         "skills": profile.skills,
+        "verified_github_skills": getattr(profile, "verified_skills", None) or [],
         "location": profile.location,
         "remote_preference": profile.remote_preference,
         "education": profile.education,

@@ -25,3 +25,7 @@ class Profile(Base):
     resume_text: Mapped[str | None] = mapped_column(Text)
     resume_filename: Mapped[str | None] = mapped_column(String(255))
     resume_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    github_username: Mapped[str | None] = mapped_column(String(100))
+    portfolio_url: Mapped[str | None] = mapped_column(String(2048))
+    verified_skills: Mapped[list[str]] = mapped_column(JSON, default=list)
+    proof_of_work_summary: Mapped[dict | None] = mapped_column(JSON)

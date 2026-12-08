@@ -15,6 +15,7 @@ class ProfileUpdate(BaseModel):
     remote_preference: RemotePreference | None = None
     education: str | None = Field(default=None, max_length=255)
     graduation_year: int | None = Field(default=None, ge=2000, le=2100)
+    portfolio_url: str | None = Field(default=None, max_length=2048)
 
 
 class ProfileResponse(BaseModel):
@@ -31,6 +32,14 @@ class ProfileResponse(BaseModel):
     graduation_year: int | None
     resume_filename: str | None = None
     resume_updated_at: UTCDatetime | None = None
+    github_username: str | None = None
+    portfolio_url: str | None = None
+    verified_skills: list[str] = Field(default_factory=list)
+    proof_of_work_summary: dict | None = None
+
+
+class GitHubSyncRequest(BaseModel):
+    github_username: str = Field(min_length=1, max_length=100)
 
 
 class ResumeSuggestedProfile(BaseModel):

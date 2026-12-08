@@ -82,6 +82,12 @@ export const atlasApi = {
       method: "DELETE",
     }),
 
+  syncGitHub: (github_username: string) =>
+    apiRequest<ProfileResponse>("/api/v1/profiles/me/github", {
+      method: "POST",
+      body: JSON.stringify({ github_username }),
+    }),
+
   listOpportunities: (params: {
     limit?: number;
     offset?: number;

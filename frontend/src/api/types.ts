@@ -12,11 +12,31 @@ export interface MessageResponse {
 }
 export type UserCreate = Schemas["UserCreate"];
 export type UserLogin = Schemas["UserLogin"];
+export interface GitHubRepoSummary {
+  name: string;
+  url: string;
+  description?: string | null;
+  language?: string | null;
+  stars: number;
+}
+
+export interface ProofOfWorkSummary {
+  synced_at: string;
+  repo_count: number;
+  top_repos: GitHubRepoSummary[];
+}
+
 export type ProfileResponse = Schemas["ProfileResponse"] & {
   resume_filename?: string | null;
   resume_updated_at?: string | null;
+  github_username?: string | null;
+  portfolio_url?: string | null;
+  verified_skills?: string[];
+  proof_of_work_summary?: ProofOfWorkSummary | null;
 };
-export type ProfileUpdate = Schemas["ProfileUpdate"];
+export type ProfileUpdate = Schemas["ProfileUpdate"] & {
+  portfolio_url?: string | null;
+};
 
 export interface ResumeSuggestedProfile {
   headline: string | null;
