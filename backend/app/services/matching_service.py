@@ -96,7 +96,10 @@ def _compiled_term_pattern(term_lower: str) -> re.Pattern[str]:
 
 
 def _contains_term_lower(text_lower: str, term: str) -> bool:
-    return _compiled_term_pattern(term.lower()).search(text_lower) is not None
+    term_lower = term.lower()
+    if term_lower not in text_lower:
+        return False
+    return _compiled_term_pattern(term_lower).search(text_lower) is not None
 
 
 def _contains_term(text: str, term: str) -> bool:
@@ -228,6 +231,7 @@ def get_recommendations(
     offset: int,
     country: str | None = None,
     opportunity_type: str | None = None,
+    work_mode: str | None = None,
     posted_within_days: int | None = None,
 ) -> dict:
     profile = get_user_profile(db, user_id)
@@ -261,6 +265,7 @@ def get_recommendations(
                 "loc": profile.location,
                 "country": country,
                 "type": opportunity_type,
+                "mode": work_mode,
                 "days": posted_within_days,
                 "latest": latest_opp_id,
                 "open_count": open_count,
@@ -279,6 +284,7 @@ def get_recommendations(
         for opportunity in list_all_opportunities(
             db,
             opportunity_type=opportunity_type,
+            work_mode=work_mode,
             country=country,
             posted_within_days=posted_within_days,
         ):

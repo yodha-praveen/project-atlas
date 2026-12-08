@@ -13,24 +13,31 @@ const PAGE_SIZE = 20;
 
 export function RecommendationsPage() {
   const [opportunityType, setOpportunityType] = useState("");
+  const [workMode, setWorkMode] = useState("");
   const [country, setCountry] = useState("");
   const [postedWithinDays, setPostedWithinDays] = useState("");
+  const [hasSearched, setHasSearched] = useState(false);
   const [offset, setOffset] = useState(0);
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["recommendations", { opportunityType, country, postedWithinDays, offset }],
+  const { data, isLoading, isFetching, error } = useQuery({
+    queryKey: [
+      "recommendations",
+      { opportunityType, workMode, country, postedWithinDays, offset },
+    ],
     queryFn: () =>
       atlasApi.listRecommendations({
         limit: PAGE_SIZE,
         offset,
         opportunity_type: opportunityType || undefined,
+        work_mode: workMode || undefined,
         country: country || undefined,
         posted_within_days: postedWithinDays ? Number(postedWithinDays) : undefined,
       }),
+    enabled: hasSearched,
     retry: false,
   });
 
-  if (isLoading) return <div className="page-loading">Ranking opportunities...</div>;
+  if (isLoading) return <div className="page-loading">Ranking matching opportunities...</div>;
 
   if (error instanceof ApiError && error.status === 404) {
     return (
@@ -59,7 +66,9 @@ export function RecommendationsPage() {
       <div className="card">
         <h1>Recommended for You</h1>
         <p className="muted">
-          Ranked against your target roles, skills, work mode, and location ({data?.total ?? 0} matches).
+          {hasSearched
+            ? `Ranked against your target roles, skills, work mode, and location (${data?.total ?? 0} matches).`
+            : "Select your filters below before ranking opportunities for a faster, focused search."}
         </p>
         <div className="filters-row">
           <select
@@ -72,6 +81,18 @@ export function RecommendationsPage() {
             <option value="">All types</option>
             <option value="internship">Internship</option>
             <option value="job">Job</option>
+          </select>
+          <select
+            value={workMode}
+            onChange={(e) => {
+              setWorkMode(e.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">All work modes</option>
+            <option value="remote">Remote</option>
+            <option value="hybrid">Hybrid</option>
+            <option value="onsite">Onsite</option>
           </select>
           <select
             value={country}
@@ -99,10 +120,25 @@ export function RecommendationsPage() {
             <option value="7">Last 7 days</option>
             <option value="30">Last 30 days</option>
           </select>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={isFetching}
+            onClick={() => {
+              setOffset(0);
+              setHasSearched(true);
+            }}
+          >
+            {isFetching ? "Ranking..." : "Find Recommendations"}
+          </button>
         </div>
       </div>
 
-      {data && data.items.length === 0 ? (
+      {!hasSearched ? (
+        <div className="card muted">
+          Pick a <strong>Country</strong>, <strong>Type</strong>, <strong>Work mode</strong>, or <strong>Freshness</strong> above and click <strong>Find Recommendations</strong>.
+        </div>
+      ) : data && data.items.length === 0 ? (
         <div className="card muted">
           No matches yet. Try adding more skills or roles in{" "}
           <Link to="/profile">your profile</Link>.

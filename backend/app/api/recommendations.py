@@ -5,7 +5,7 @@ from app.api.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
-from app.schemas.opportunity import OpportunityType
+from app.schemas.opportunity import OpportunityType, WorkMode
 from app.schemas.recommendation import RecommendationResponse
 from app.services.matching_service import get_recommendations
 from app.services.profile_service import ProfileNotFoundError
@@ -23,6 +23,7 @@ def read_my_recommendations(
     offset: int = Query(default=0, ge=0),
     country: str | None = Query(default=None, min_length=1, max_length=100),
     opportunity_type: OpportunityType | None = None,
+    work_mode: WorkMode | None = None,
     posted_within_days: int | None = Query(default=None, ge=1, le=90),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -35,6 +36,7 @@ def read_my_recommendations(
             offset,
             country=country,
             opportunity_type=opportunity_type,
+            work_mode=work_mode,
             posted_within_days=posted_within_days,
         )
     except ProfileNotFoundError:

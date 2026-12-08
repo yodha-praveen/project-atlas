@@ -146,6 +146,7 @@ export const atlasApi = {
     offset?: number;
     country?: string;
     opportunity_type?: string;
+    work_mode?: string;
     posted_within_days?: number;
   }) =>
     apiRequest<Paginated<RecommendationResponse>>(

@@ -159,12 +159,14 @@ def list_all_opportunities(
     db: Session,
     include_closed: bool = False,
     opportunity_type: str | None = None,
+    work_mode: str | None = None,
     country: str | None = None,
     posted_within_days: int | None = None,
 ) -> list[Opportunity]:
     statement = _apply_opportunity_filters(
         select(Opportunity),
         opportunity_type=opportunity_type,
+        work_mode=work_mode,
         include_closed=include_closed,
         country=country,
         posted_within_days=posted_within_days,
