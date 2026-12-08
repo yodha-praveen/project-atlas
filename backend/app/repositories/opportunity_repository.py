@@ -158,11 +158,17 @@ def set_opportunity_startup(
 def list_all_opportunities(
     db: Session,
     include_closed: bool = False,
+    opportunity_type: str | None = None,
+    country: str | None = None,
+    posted_within_days: int | None = None,
 ) -> list[Opportunity]:
-    statement = select(Opportunity).order_by(Opportunity.id.desc())
-
-    if not include_closed:
-        statement = statement.where(Opportunity.closed_at.is_(None))
+    statement = _apply_opportunity_filters(
+        select(Opportunity),
+        opportunity_type=opportunity_type,
+        include_closed=include_closed,
+        country=country,
+        posted_within_days=posted_within_days,
+    ).order_by(Opportunity.id.desc())
 
     return list(db.scalars(statement).all())
 

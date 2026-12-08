@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from functools import lru_cache
 import re
 
 from sqlalchemy.orm import Session
@@ -83,15 +84,22 @@ def _unique(items: list[str]) -> list[str]:
     return list(seen.values())
 
 
+@lru_cache(maxsize=2048)
+def _compiled_term_pattern(term_lower: str) -> re.Pattern[str]:
+    return re.compile(rf"(?<![a-z0-9]){re.escape(term_lower)}(?![a-z0-9])")
+
+
+def _contains_term_lower(text_lower: str, term: str) -> bool:
+    return _compiled_term_pattern(term.lower()).search(text_lower) is not None
+
+
 def _contains_term(text: str, term: str) -> bool:
-    pattern = rf"(?<![a-z0-9]){re.escape(term.lower())}(?![a-z0-9])"
-
-    return re.search(pattern, text.lower()) is not None
+    return _contains_term_lower(text.lower(), term)
 
 
-def _term_or_synonym_in_text(text: str, term: str) -> bool:
+def _term_or_synonym_in_text(text_lower: str, term: str) -> bool:
     candidates = SYNONYMS.get(term.lower(), (term.lower(),))
-    return any(_contains_term(text, candidate) for candidate in candidates)
+    return any(_contains_term_lower(text_lower, candidate) for candidate in candidates)
 
 
 def _role_units(role: str) -> list[str]:
@@ -118,9 +126,9 @@ def _role_units(role: str) -> list[str]:
     return units
 
 
-def _role_matches(title: str, role: str) -> bool:
+def _role_matches(title_lower: str, role: str) -> bool:
     units = _role_units(role)
-    return bool(units) and all(_term_or_synonym_in_text(title, unit) for unit in units)
+    return bool(units) and all(_term_or_synonym_in_text(title_lower, unit) for unit in units)
 
 
 def _location_matches(profile_location: str | None, opp_location: str | None) -> bool:
@@ -136,13 +144,14 @@ def _location_matches(profile_location: str | None, opp_location: str | None) ->
 
 
 def score_opportunity(profile, opportunity) -> MatchResult:
-    searchable = f"{opportunity.title} {opportunity.description or ''}"
+    title_lower = opportunity.title.lower()
+    searchable_lower = f"{title_lower} {(opportunity.description or '').lower()}"
     roles = _unique(profile.target_roles)
 
     matched_roles = [
         role
         for role in roles
-        if _role_matches(opportunity.title, role)
+        if _role_matches(title_lower, role)
     ]
     combined_skills = _unique(
         [*(profile.skills or []), *(getattr(profile, "verified_skills", None) or [])]
@@ -150,7 +159,7 @@ def score_opportunity(profile, opportunity) -> MatchResult:
     matched_skills = [
         skill
         for skill in combined_skills
-        if _term_or_synonym_in_text(searchable, skill)
+        if _term_or_synonym_in_text(searchable_lower, skill)
     ]
 
     score = ROLE_POINTS if matched_roles else 0
@@ -186,7 +195,7 @@ def score_opportunity(profile, opportunity) -> MatchResult:
         for term in SENIOR_LEVEL_TERMS
     )
     opportunity_is_senior = any(
-        _contains_term(opportunity.title, term)
+        _contains_term_lower(title_lower, term)
         for term in SENIOR_LEVEL_TERMS
     )
     experience_mismatch = opportunity_is_senior and not profile_wants_senior
@@ -216,23 +225,26 @@ def get_recommendations(
     posted_within_days: int | None = None,
 ) -> dict:
     profile = get_user_profile(db, user_id)
-    cutoff = (
-        date.today() - timedelta(days=posted_within_days)
-        if posted_within_days is not None
-        else None
-    )
+    if (
+        not profile.target_roles
+        and not profile.skills
+        and not (getattr(profile, "verified_skills", None) or [])
+    ):
+        return {
+            "items": [],
+            "total": 0,
+            "limit": limit,
+            "offset": offset,
+        }
 
     scored = []
 
-    for opportunity in list_all_opportunities(db):
-        if opportunity_type is not None and opportunity.opportunity_type != opportunity_type:
-            continue
-        if cutoff is not None and (
-            opportunity.posted_date is None or opportunity.posted_date < cutoff
-        ):
-            continue
-        if not location_matches_country(opportunity.location, country):
-            continue
+    for opportunity in list_all_opportunities(
+        db,
+        opportunity_type=opportunity_type,
+        country=country,
+        posted_within_days=posted_within_days,
+    ):
         result = score_opportunity(profile, opportunity)
 
         if result.is_relevant:
