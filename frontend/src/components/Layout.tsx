@@ -36,7 +36,7 @@ export function Layout() {
       <header className="topbar">
         <div className="topbar-inner">
           <NavLink to="/recommendations" className="brand">
-            VedhaPath
+            KinetRole
           </NavLink>
           <nav className="nav-links">
             {NAV_ITEMS.map((item) => (

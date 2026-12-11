@@ -50,4 +50,4 @@ def unsubscribe(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Invalid unsubscribe token",
         )
-    return {"detail": "You have been unsubscribed from VedhaPath digests."}
+    return {"detail": "You have been unsubscribed from KinetRole digests."}

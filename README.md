@@ -1,10 +1,10 @@
-# VedhaPath
+# KinetRole
 
-VedhaPath (formerly Project Atlas) is an AI-powered career intelligence platform that helps engineering students and graduates across all streams discover startup and engineering opportunities, tailor their resumes, prepare for branch-specific interviews, and track their applications from discovery to offer.
+KinetRole (formerly VedhaPath / Project Atlas) is an AI-powered career intelligence platform that helps engineering students and graduates across all streams discover startup and engineering opportunities, tailor their resumes, prepare for branch-specific interviews, and track their applications from discovery to offer.
 
 ## Status
 
-The full-stack platform (FastAPI backend, React + TypeScript frontend, PostgreSQL + Docker + Caddy HTTPS setup, public job-board feed sync, Gemini AI copilot, notifications, and CI) is built, tested, and live at `https://vedhapath.duckdns.org`.
+The full-stack platform (FastAPI backend, React + TypeScript frontend, PostgreSQL + Docker + Caddy HTTPS setup, public job-board feed sync, Gemini AI copilot, notifications, and CI) is built, tested, and live at `https://kinetrole.duckdns.org`.
 
 What is working today:
 

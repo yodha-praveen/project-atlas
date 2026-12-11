@@ -18,7 +18,7 @@ from app.api.notifications import router as notifications_router
 from app.api.admin import router as admin_router
 
 app = FastAPI(
-    title = "VedhaPath API",
+    title = "KinetRole API",
     description = "AI-powered career intelligence platform",
     version = "0.1.0",
 )

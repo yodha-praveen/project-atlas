@@ -10,7 +10,7 @@ import {
 } from "../utils/opportunitySignals";
 
 const PAGE_SIZE = 20;
-const REC_FILTERS_STORAGE_KEY = "vedhapath.recommendations.filters";
+const REC_FILTERS_STORAGE_KEY = "kinetrole.recommendations.filters";
 
 interface SavedRecFilters {
   opportunityType: string;
@@ -95,7 +95,7 @@ export function RecommendationsPage() {
       <div className="card">
         <h1>Recommendations</h1>
         <p>
-          You need a career profile before VedhaPath can rank opportunities for you.
+          You need a career profile before KinetRole can rank opportunities for you.
         </p>
         <Link to="/profile" className="btn btn-primary">
           Create Career Profile

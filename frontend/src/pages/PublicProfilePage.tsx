@@ -28,7 +28,7 @@ export function PublicProfilePage() {
               : "This public Proof-of-Work card is unavailable or private."}
           </p>
           <Link to="/login" className="btn btn-primary">
-            Explore VedhaPath
+            Explore KinetRole
           </Link>
         </div>
       </div>
@@ -52,7 +52,7 @@ export function PublicProfilePage() {
                 .join(" · ")}
             </div>
           </div>
-          <span className="badge badge-success">Verified on VedhaPath</span>
+          <span className="badge badge-success">Verified on KinetRole</span>
         </div>
 
         {(data.github_username || data.portfolio_url) && (
@@ -159,7 +159,7 @@ export function PublicProfilePage() {
       )}
 
       <div className="muted" style={{ textAlign: "center", fontSize: "0.9rem" }}>
-        Powered by <Link to="/register">VedhaPath</Link> — AI Career Intelligence for
+        Powered by <Link to="/register">KinetRole</Link> — AI Career Intelligence for
         Engineering Students
       </div>
     </div>

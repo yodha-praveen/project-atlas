@@ -93,7 +93,7 @@ def fetch_github_json(url: str) -> object:
         url,
         headers={
             "Accept": "application/vnd.github+json",
-            "User-Agent": "VedhaPath/1.0",
+            "User-Agent": "KinetRole/1.0",
         },
     )
     try:
@@ -116,7 +116,7 @@ def fetch_github_text(url: str) -> str:
         url,
         headers={
             "Accept": "application/vnd.github.raw+json",
-            "User-Agent": "VedhaPath/1.0",
+            "User-Agent": "KinetRole/1.0",
         },
     )
     try:

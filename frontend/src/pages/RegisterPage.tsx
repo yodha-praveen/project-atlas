@@ -35,7 +35,7 @@ export function RegisterPage() {
   return (
     <div className="auth-page">
       <div className="card auth-card">
-        <h1>Create your VedhaPath account</h1>
+        <h1>Create your KinetRole account</h1>
         <p className="muted">Start tracking internships, engineering companies, and AI fit.</p>
         {error && <div className="alert-error">{error}</div>}
         {verificationPending && (
