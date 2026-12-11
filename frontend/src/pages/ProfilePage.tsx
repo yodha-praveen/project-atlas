@@ -36,6 +36,9 @@ function ProfileForm({
     initial?.graduation_year ? String(initial.graduation_year) : "",
   );
   const [portfolioUrl, setPortfolioUrl] = useState(initial?.portfolio_url ?? "");
+  const [publicSlug, setPublicSlug] = useState(initial?.public_slug ?? "");
+  const [isPublic, setIsPublic] = useState(initial?.is_public ?? false);
+  const [copiedPublicUrl, setCopiedPublicUrl] = useState(false);
   const [githubUsername, setGithubUsername] = useState(
     initial?.github_username ?? "",
   );
@@ -135,6 +138,8 @@ function ProfileForm({
       education: education.trim() || null,
       graduation_year: graduationYear.trim() ? Number(graduationYear) : null,
       portfolio_url: portfolioUrl.trim() || null,
+      public_slug: publicSlug.trim().toLowerCase() || null,
+      is_public: isPublic,
     });
   }
 
@@ -360,6 +365,55 @@ function ProfileForm({
             placeholder="https://github.com/you or GrabCAD / Behance / portfolio link"
           />
         </label>
+
+        <div className="card stack" style={{ background: "#f8fafc" }}>
+          <label className="checkbox-inline">
+            <input
+              type="checkbox"
+              checked={isPublic}
+              onChange={(e) => setIsPublic(e.target.checked)}
+            />
+            <strong>Make my Proof-of-Work card public</strong>
+          </label>
+          <label className="field">
+            <span>Public handle (3–60 lowercase letters, numbers, hyphens)</span>
+            <input
+              value={publicSlug}
+              onChange={(e) => {
+                setCopiedPublicUrl(false);
+                setPublicSlug(e.target.value);
+              }}
+              placeholder="e.g. praveen-mech"
+            />
+          </label>
+          {isPublic && publicSlug.trim() && (
+            <div className="item-actions">
+              <span className="muted" style={{ fontSize: "0.9rem" }}>
+                {`${window.location.origin}/u/${publicSlug.trim().toLowerCase()}`}
+              </span>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  navigator.clipboard?.writeText(
+                    `${window.location.origin}/u/${publicSlug.trim().toLowerCase()}`,
+                  );
+                  setCopiedPublicUrl(true);
+                }}
+              >
+                {copiedPublicUrl ? "Copied!" : "Copy Public Link"}
+              </button>
+              <a
+                href={`/u/${publicSlug.trim().toLowerCase()}`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-secondary"
+              >
+                Open Card
+              </a>
+            </div>
+          )}
+        </div>
 
         <div>
           <button

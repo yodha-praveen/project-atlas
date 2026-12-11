@@ -1,10 +1,12 @@
+import re
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.common import UTCDatetime
 
 RemotePreference = Literal["remote", "hybrid", "onsite", "any"]
+PUBLIC_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$")
 
 
 class ProfileUpdate(BaseModel):
@@ -16,6 +18,22 @@ class ProfileUpdate(BaseModel):
     education: str | None = Field(default=None, max_length=255)
     graduation_year: int | None = Field(default=None, ge=2000, le=2100)
     portfolio_url: str | None = Field(default=None, max_length=2048)
+    public_slug: str | None = Field(default=None, max_length=60)
+    is_public: bool = False
+
+    @field_validator("public_slug", mode="before")
+    @classmethod
+    def validate_slug(cls, value):
+        if value is None:
+            return None
+        cleaned = str(value).strip().lower()
+        if not cleaned:
+            return None
+        if not PUBLIC_SLUG_RE.match(cleaned):
+            raise ValueError(
+                "Public handle must be 3-60 characters using lowercase letters, numbers, and hyphens."
+            )
+        return cleaned
 
 
 class ProfileResponse(BaseModel):
@@ -36,6 +54,23 @@ class ProfileResponse(BaseModel):
     portfolio_url: str | None = None
     verified_skills: list[str] = Field(default_factory=list)
     proof_of_work_summary: dict | None = None
+    public_slug: str | None = None
+    is_public: bool = False
+
+
+class PublicProfileResponse(BaseModel):
+    full_name: str
+    headline: str | None
+    education: str | None
+    graduation_year: int | None
+    location: str | None
+    target_roles: list[str]
+    skills: list[str]
+    verified_skills: list[str]
+    github_username: str | None
+    portfolio_url: str | None
+    proof_of_work_summary: dict | None
+    public_slug: str
 
 
 class GitHubSyncRequest(BaseModel):

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, JSON, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
@@ -29,3 +29,14 @@ class Profile(Base):
     portfolio_url: Mapped[str | None] = mapped_column(String(2048))
     verified_skills: Mapped[list[str]] = mapped_column(JSON, default=list)
     proof_of_work_summary: Mapped[dict | None] = mapped_column(JSON)
+    public_slug: Mapped[str | None] = mapped_column(
+        String(60),
+        unique=True,
+        index=True,
+    )
+    is_public: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="0",
+        nullable=False,
+    )

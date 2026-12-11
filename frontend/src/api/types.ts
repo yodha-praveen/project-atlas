@@ -33,10 +33,29 @@ export type ProfileResponse = Schemas["ProfileResponse"] & {
   portfolio_url?: string | null;
   verified_skills?: string[];
   proof_of_work_summary?: ProofOfWorkSummary | null;
+  public_slug?: string | null;
+  is_public?: boolean;
 };
 export type ProfileUpdate = Schemas["ProfileUpdate"] & {
   portfolio_url?: string | null;
+  public_slug?: string | null;
+  is_public?: boolean;
 };
+
+export interface PublicProfileResponse {
+  full_name: string;
+  headline: string | null;
+  education: string | null;
+  graduation_year: number | null;
+  location: string | null;
+  target_roles: string[];
+  skills: string[];
+  verified_skills: string[];
+  github_username: string | null;
+  portfolio_url: string | null;
+  proof_of_work_summary: ProofOfWorkSummary | null;
+  public_slug: string;
+}
 
 export interface ResumeSuggestedProfile {
   headline: string | null;

@@ -1,5 +1,6 @@
 from urllib.parse import quote_plus
 
+from app.core.config import settings
 from app.models.opportunity import Opportunity
 from app.models.profile import Profile
 from app.models.user import User
@@ -91,10 +92,15 @@ def build_backchannel_playbook(
     )[:300]
 
     cold_email_subject = f"{opportunity.title} at {company} — {user.full_name}"
+    public_card_line = (
+        f"\nProof-of-Work Card: {settings.app_base_url.rstrip('/')}/u/{profile.public_slug}"
+        if profile and profile.is_public and profile.public_slug
+        else ""
+    )
     cold_email_body = (
         f"Hi,\n\n"
         f"I recently applied for the {opportunity.title} role at {company} and wanted to reach out directly. "
-        f"I'm {user.full_name}{grad_note}. {proof_line}\n\n"
+        f"I'm {user.full_name}{grad_note}. {proof_line}{public_card_line}\n\n"
         f"I'd be grateful for 5 minutes of your time or a referral if my background looks relevant.\n\n"
         f"Best,\n{user.full_name}"
     )

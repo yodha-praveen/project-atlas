@@ -10,6 +10,7 @@ from app.schemas.profile import (
     GitHubSyncRequest,
     ProfileResponse,
     ProfileUpdate,
+    PublicProfileResponse,
     ResumeUploadResponse,
 )
 from app.services.ai_client import AIClient, get_ai_client
@@ -21,7 +22,9 @@ from app.services.github_service import (
     sync_github_proof_of_work,
 )
 from app.services.profile_service import (
+    DuplicatePublicSlugError,
     ProfileNotFoundError,
+    get_public_profile_by_slug,
     get_user_profile,
     save_user_profile,
 )
@@ -52,35 +55,33 @@ def read_my_profile(
         )
 
 
-@router.post("/me/github", response_model=ProfileResponse)
-def sync_my_github(
-    body: GitHubSyncRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-    fetch_json: Callable[[str], object] = Depends(get_github_fetcher),
-):
-    try:
-        return sync_github_proof_of_work(
-            db,
-            current_user.id,
-            body.github_username,
-            fetch_json=fetch_json,
-        )
-    except InvalidGitHubUsernameError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
-    except GitHubUserNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
-    except GitHubSyncError as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
-
-
 @router.put("/me", response_model=ProfileResponse)
 def save_my_profile(
     profile_data: ProfileUpdate,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return save_user_profile(db, current_user.id, profile_data)
+    try:
+        return save_user_profile(db, current_user.id, profile_data)
+    except DuplicatePublicSlugError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        )
+
+
+@router.get("/public/{slug}", response_model=PublicProfileResponse)
+def read_public_profile(
+    slug: str,
+    db: Session = Depends(get_db),
+):
+    try:
+        return get_public_profile_by_slug(db, slug)
+    except ProfileNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Public profile not found",
+        )
 
 
 @router.post("/me/resume", response_model=ResumeUploadResponse)

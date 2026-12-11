@@ -17,6 +17,7 @@ import type {
   PostingPulseResponse,
   ProfileResponse,
   ProfileUpdate,
+  PublicProfileResponse,
   RecommendationResponse,
   ResumeUploadResponse,
   SavedOpportunityResponse,
@@ -63,6 +64,11 @@ export const atlasApi = {
     }),
 
   getProfile: () => apiRequest<ProfileResponse>("/api/v1/profiles/me"),
+
+  getPublicProfile: (slug: string) =>
+    apiRequest<PublicProfileResponse>(`/api/v1/profiles/public/${encodeURIComponent(slug)}`, {
+      auth: false,
+    }),
 
   updateProfile: (data: ProfileUpdate) =>
     apiRequest<ProfileResponse>("/api/v1/profiles/me", {

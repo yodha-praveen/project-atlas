@@ -159,3 +159,47 @@ def test_backchannel_playbook_uses_github_proof_and_skills(client, db_session):
     assert "linkedin.com/search/results/people/" in body["targets"][0]["linkedin_search_url"]
     assert "stm32-canbus" in body["cold_email_body"]
     assert len(body["linkedin_dm"]) <= 300
+
+
+def test_public_profile_opt_in_and_slug_conflict(client):
+    h1 = register_and_login(client, "pub1@example.com")
+    h2 = register_and_login(client, "pub2@example.com")
+
+    # Private by default -> 404
+    client.put(
+        "/api/v1/profiles/me",
+        headers=h1,
+        json={
+            "headline": "Mechanical CAD Student",
+            "skills": ["SolidWorks"],
+            "public_slug": "praveen-mech",
+            "is_public": False,
+        },
+    )
+    assert client.get("/api/v1/profiles/public/praveen-mech").status_code == 404
+
+    # Duplicate slug claimed by another user -> 409
+    dup = client.put(
+        "/api/v1/profiles/me",
+        headers=h2,
+        json={"public_slug": "praveen-mech", "is_public": True},
+    )
+    assert dup.status_code == 409
+
+    # Opt-in public -> accessible without auth, no email exposed
+    pub = client.put(
+        "/api/v1/profiles/me",
+        headers=h1,
+        json={
+            "headline": "Mechanical CAD Student",
+            "skills": ["SolidWorks"],
+            "public_slug": "praveen-mech",
+            "is_public": True,
+        },
+    )
+    assert pub.status_code == 200
+    res = client.get("/api/v1/profiles/public/praveen-mech")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["headline"] == "Mechanical CAD Student"
+    assert "email" not in body
