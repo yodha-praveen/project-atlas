@@ -6,6 +6,7 @@ import { ApiError } from "../api/client";
 import { useAuth } from "../auth/useAuth";
 import type {
   AnalysisResponse,
+  BackchannelResponse,
   InterviewAnswerGrade,
   InterviewPrepResponse,
   InterviewQuestion,
@@ -319,8 +320,11 @@ export function OpportunityDetailPage() {
   const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
   const [tailoring, setTailoring] = useState<TailorResponse | null>(null);
   const [interviewPrep, setInterviewPrep] = useState<InterviewPrepResponse | null>(null);
+  const [backchannel, setBackchannel] = useState<BackchannelResponse | null>(null);
   const [copiedNote, setCopiedNote] = useState(false);
   const [copiedBullet, setCopiedBullet] = useState(false);
+  const [copiedDm, setCopiedDm] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const [trackNotice, setTrackNotice] = useState<string | null>(null);
 
   const { data: opp, isLoading, error } = useQuery({
@@ -366,6 +370,15 @@ export function OpportunityDetailPage() {
   const prepMutation = useMutation({
     mutationFn: () => atlasApi.interviewPrepOpportunity(opportunityId),
     onSuccess: (result) => setInterviewPrep(result),
+  });
+
+  const backchannelMutation = useMutation({
+    mutationFn: () => atlasApi.getOpportunityBackchannel(opportunityId),
+    onSuccess: (result) => {
+      setCopiedDm(false);
+      setCopiedEmail(false);
+      setBackchannel(result);
+    },
   });
 
   const saveMutation = useMutation({
@@ -536,6 +549,14 @@ export function OpportunityDetailPage() {
             onClick={() => prepMutation.mutate()}
           >
             {prepMutation.isPending ? "Preparing..." : "Interview Prep"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={backchannelMutation.isPending}
+            onClick={() => backchannelMutation.mutate()}
+          >
+            {backchannelMutation.isPending ? "Loading..." : "Backchannel Playbook"}
           </button>
         </div>
 
@@ -822,6 +843,72 @@ export function OpportunityDetailPage() {
               </ul>
             </div>
           )}
+        </div>
+      )}
+
+      {backchannel && (
+        <div className="card stack">
+          <div className="item-header">
+            <h2>Bypass the Black Hole: {backchannel.company_name} Playbook</h2>
+            <span className="badge badge-success">Direct Outreach</span>
+          </div>
+          <div>
+            <h4>Who to Reach Out To</h4>
+            <div className="stack">
+              {backchannel.targets.map((t, idx) => (
+                <div key={idx} className="card item-header">
+                  <div>
+                    <strong>{t.role_title}</strong>
+                    <div className="muted" style={{ fontSize: "0.9rem" }}>
+                      {t.why_reach_out}
+                    </div>
+                  </div>
+                  <a
+                    href={t.linkedin_search_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn-secondary"
+                  >
+                    Find on LinkedIn
+                  </a>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="item-header">
+              <h4>Project-Backed LinkedIn DM (&lt;300 chars)</h4>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  navigator.clipboard?.writeText(backchannel.linkedin_dm);
+                  setCopiedDm(true);
+                }}
+              >
+                {copiedDm ? "Copied!" : "Copy DM"}
+              </button>
+            </div>
+            <p className="pre-wrap">{backchannel.linkedin_dm}</p>
+          </div>
+          <div>
+            <div className="item-header">
+              <h4>Cold Email ({backchannel.cold_email_subject})</h4>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  navigator.clipboard?.writeText(
+                    `Subject: ${backchannel.cold_email_subject}\n\n${backchannel.cold_email_body}`,
+                  );
+                  setCopiedEmail(true);
+                }}
+              >
+                {copiedEmail ? "Copied!" : "Copy Email"}
+              </button>
+            </div>
+            <p className="pre-wrap">{backchannel.cold_email_body}</p>
+          </div>
         </div>
       )}
     </div>

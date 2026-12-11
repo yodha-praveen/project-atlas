@@ -106,3 +106,56 @@ def test_sync_github_invalid_and_not_found(client):
         json={"github_username": "nobody-99999"},
     )
     assert missing.status_code == 404
+
+
+def test_backchannel_playbook_uses_github_proof_and_skills(client, db_session):
+    headers = register_and_login(client, "backchannel@example.com")
+    client.put(
+        "/api/v1/profiles/me",
+        headers=headers,
+        json={
+            "target_roles": ["Embedded Firmware Engineer"],
+            "skills": ["C", "RTOS"],
+            "education": "B.Tech ECE",
+            "graduation_year": 2027,
+        },
+    )
+    fake_repos = [
+        {
+            "name": "stm32-canbus",
+            "html_url": "https://github.com/tester/stm32-canbus",
+            "description": "CAN bus firmware on STM32",
+            "language": "C",
+            "topics": ["stm32", "rtos"],
+            "stargazers_count": 5,
+            "fork": False,
+            "pushed_at": "2026-12-01T10:00:00Z",
+        }
+    ]
+    app.dependency_overrides[get_github_fetcher] = lambda: (lambda url: fake_repos)
+    client.post(
+        "/api/v1/profiles/me/github",
+        headers=headers,
+        json={"github_username": "tester"},
+    )
+
+    opp = create_opportunity(
+        db_session,
+        OpportunityCreate(
+            title="Embedded Firmware Intern",
+            company_name="Ather Energy",
+            opportunity_type="internship",
+            location="Bengaluru, India",
+            work_mode="onsite",
+            application_url="https://example.com/jobs/ather-fw",
+        ),
+    )
+
+    res = client.get(f"/api/v1/opportunities/{opp.id}/backchannel", headers=headers)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["company_name"] == "Ather Energy"
+    assert len(body["targets"]) == 3
+    assert "linkedin.com/search/results/people/" in body["targets"][0]["linkedin_search_url"]
+    assert "stm32-canbus" in body["cold_email_body"]
+    assert len(body["linkedin_dm"]) <= 300

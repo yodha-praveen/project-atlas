@@ -5,6 +5,7 @@ from app.api.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models.user import User
 from app.repositories.profile_repository import get_profile_by_user_id
+from app.schemas.backchannel import BackchannelResponse
 from app.schemas.common import PaginatedResponse
 from app.schemas.eligibility import EligibilityResponse
 from app.schemas.hiring_pulse import PostingPulseResponse
@@ -14,6 +15,7 @@ from app.schemas.opportunity import (
     OpportunityType,
     WorkMode,
 )
+from app.services.backchannel_service import build_backchannel_playbook
 from app.services.eligibility_service import check_opportunity_eligibility
 from app.services.hiring_pulse_service import compute_posting_pulse
 from app.services.opportunity_service import (
@@ -105,3 +107,20 @@ def read_opportunity_pulse(
             detail="Opportunity not found",
         )
     return compute_posting_pulse(db, opportunity)
+
+
+@router.get("/{opportunity_id}/backchannel", response_model=BackchannelResponse)
+def read_opportunity_backchannel(
+    opportunity_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        opportunity = get_opportunity(db, opportunity_id)
+    except OpportunityNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Opportunity not found",
+        )
+    profile = get_profile_by_user_id(db, current_user.id)
+    return build_backchannel_playbook(opportunity, current_user, profile)

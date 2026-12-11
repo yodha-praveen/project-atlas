@@ -185,6 +185,21 @@ export interface MicroProjectBlueprint {
   resume_bullet_unlocked: string;
 }
 
+export interface BackchannelTarget {
+  role_title: string;
+  why_reach_out: string;
+  linkedin_search_url: string;
+}
+
+export interface BackchannelResponse {
+  opportunity_id: number;
+  company_name: string;
+  targets: BackchannelTarget[];
+  linkedin_dm: string;
+  cold_email_subject: string;
+  cold_email_body: string;
+}
+
 export type AnalysisResponse = Omit<Schemas["AnalysisResponse"], "analysis"> & {
   analysis: Schemas["AnalysisResponse"]["analysis"] & {
     micro_project?: MicroProjectBlueprint | null;

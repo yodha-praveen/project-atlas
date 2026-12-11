@@ -5,6 +5,7 @@ import type {
   ApplicationResponse,
   ApplicationStatus,
   ApplicationUpdate,
+  BackchannelResponse,
   EligibilityResponse,
   InterviewAnswerGrade,
   InterviewPrepResponse,
@@ -114,6 +115,9 @@ export const atlasApi = {
 
   getOpportunityPulse: (id: number) =>
     apiRequest<PostingPulseResponse>(`/api/v1/opportunities/${id}/pulse`),
+
+  getOpportunityBackchannel: (id: number) =>
+    apiRequest<BackchannelResponse>(`/api/v1/opportunities/${id}/backchannel`),
 
   analyzeOpportunity: (id: number) =>
     apiRequest<AnalysisResponse>(`/api/v1/opportunities/${id}/analysis`, {
