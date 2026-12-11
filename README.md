@@ -9,18 +9,18 @@ The full-stack platform (FastAPI backend, React + TypeScript frontend, PostgreSQ
 What is working today:
 
 - **Accounts & Security**: Argon2 password hashing, JWT access tokens, rotating refresh tokens (`/auth/refresh`, `/auth/logout`), forgot/reset password (`/auth/forgot-password`, `/auth/reset-password`), email verification (`/auth/verify-email`, `/auth/resend-verification`, optional `REQUIRE_EMAIL_VERIFICATION=true`), auth rate limiting, and `is_admin` role + `scripts/make_admin.py`
-- **Career Profile & PDF Resume Auto-Fill**: Upload a PDF resume (`pypdf`, up to 5 MB) to extract text and auto-fill headline, target roles, skills, location, education stream, and graduation year, plus searchable selectors (with custom-entry support) for India (all 28 states, 8 UTs, major cities) & international locations and 26+ engineering streams/degrees
-- **Opportunities, Startups & Freshness Signals**: Browse, search, and filter by `country`, `opportunity_type`, `work_mode`, and `posted_within_days` (`New (<48h)`, `Last 7d`, `Last 30d`), `Core Engineering` role badges, startup-to-role linking, `closed_at` soft-closing, server-side management CLI, and admin API endpoints
-- **"Am I Eligible?" Guardrails**: Instant rule-based eligibility checks (`GET /opportunities/{id}/eligibility`) flagging US citizenship/clearance/no-sponsorship restrictions, country/relocation mismatches, graduation-year mismatches, and seniority mismatches
+- **Career Profile, PDF Resume Auto-Fill & GitHub Proof-of-Work**: Upload a PDF resume (`pypdf`, up to 5 MB) to auto-fill profile fields, link your GitHub username (`POST /profiles/me/github`) to extract up to 30 verified skills & top public repos from languages/READMEs, add a portfolio/CAD showcase URL, or opt in to a shareable public Proof-of-Work card (`/u/<handle>`)
+- **Opportunities, Startups, Freshness & Ghost-Job Signals**: Browse, search, and filter by `country`, `opportunity_type`, `work_mode`, `experience_level` (`fresher` / `experienced`), `posted_within_days` (`New (<48h)`, `Last 7d`, `Last 30d`), and `hide_stale` (45d+), plus `Core Engineering` badges, **Hiring Pulse & Ghost-Job Check** (`GET /opportunities/{id}/pulse`), startup-to-role linking, `closed_at` soft-closing, and admin API endpoints
+- **"Am I Eligible?" & Backchannel Playbook**: Instant rule-based eligibility checks (`GET /opportunities/{id}/eligibility`) and a **Bypass the Black Hole** referral playbook (`GET /opportunities/{id}/backchannel`) with LinkedIn People search links and project-backed DM/cold-email templates
 - **Visual Kanban Pipeline & Outreach Tracker**: Drag-and-drop Kanban board (`Planned → Applied → Interviewing → Offer → Rejected / Withdrawn`) plus List View, deadline countdown badges (`Overdue`, `Due today`, `Closes in Xd`), `referral_contact`, `next_step`, `applied_date`, and `notes`
-- **Recommendations (Matching v2)**: Explainable 0–100 scoring with engineering-stream synonyms (`ml`/`machine learning`, `swe`/`software engineer`, `cad`, `vlsi`, `pcb`, etc.), `hybrid` partial credit, location bonus, seniority mismatch handling, `country`, `opportunity_type`, and `posted_within_days` filtering
-- **Data Ingestion & Curated Presets**: CSV import (`scripts/import_data.py`) and public feed sync (`scripts/fetch_feeds.py`) supporting **Greenhouse**, **Lever**, **Ashby**, **Remotive**, **Arbeitnow**, and **Adzuna**, with `--preset india-core` (25 verified India & core-engineering boards), `--preset adzuna-india`, automatic `Startup` creation & linking, and auto-closing for disappeared postings
+- **Recommendations (Matching v2)**: Explainable 0–100 scoring with engineering-stream synonyms (`ml`/`machine learning`, `swe`/`software engineer`, `cad`, `vlsi`, `pcb`, etc.), verified GitHub skill matching, pre-filtering before ranking (`country`, `opportunity_type`, `work_mode`, `experience_level`, `posted_within_days`), persistent filter state, and a 5-minute TTL cache
+- **Data Ingestion & ATS Discovery**: CSV import (`scripts/import_data.py`), ATS board auto-discovery (`scripts/discover_ats.py`), and public feed sync (`scripts/fetch_feeds.py`) supporting **Greenhouse**, **Lever**, **Ashby**, **SmartRecruiters**, **Workable**, **Remotive**, **Arbeitnow**, and **Adzuna**, with `--preset india-core` (28 verified India & core-engineering boards), `--preset adzuna-india`, automatic `Startup` creation & linking, and auto-closing for disappeared postings
 - **AI Career Copilot**: `GeminiAIClient` with prompt-fingerprint DB caching, per-user (20/24h) and global daily quota guards, and transient 5xx retry:
-  - **Explain My Fit** (`/opportunities/{id}/analysis`)
-  - **Tailor My Resume** (`/opportunities/{id}/tailor` — tailored resume bullets grounded in your PDF + keywords + recruiter outreach note)
-  - **Stream-Specific Interview Prep** (`/opportunities/{id}/interview-prep` — focus areas, technical/domain/STAR questions with rubrics, and a gap-closing prep plan)
+  - **Explain My Fit + Weekend Micro-Project** (`/opportunities/{id}/analysis` — fit summary, strengths, gaps, tailoring tips, and a 48-hour micro-project blueprint with an unlockable resume bullet)
+  - **Tailor My Resume & 1-Page ATS PDF Export** (`/opportunities/{id}/tailor` — full structured resume draft, Print-to-PDF export, keyword fact-check guardrail, and recruiter outreach note)
+  - **Interactive Interview Prep & Live Rubric Grading** (`/opportunities/{id}/interview-prep` and `/interview-prep/grade` — branch-specific questions, 1–10 answer grading with optional browser voice input, and an upgraded sample answer)
 - **Notifications**: Opt-in email (SMTP) and Discord webhook digests for upcoming deadlines, follow-up reminders, and top matches (`scripts/send_notifications.py`), plus one-click unsubscribe
-- **Frontend & HTTPS Deployment**: Vite + React + TypeScript app with Caddy 2 automatic Let's Encrypt HTTPS reverse proxy (`docker/Caddyfile`) and pages for Login, Register, Forgot/Reset Password, Verify Email, Recommendations, Opportunities, Opportunity Detail, Startups, Saved, Applications (Kanban + List), Notifications, and Profile
+- **Frontend & HTTPS Deployment**: Vite + React + TypeScript app with Caddy 2 automatic Let's Encrypt HTTPS reverse proxy (`docker/Caddyfile`) and pages for Login, Register, Forgot/Reset Password, Verify Email, Public Proof-of-Work (`/u/:slug`), Recommendations, Opportunities, Opportunity Detail, Startups, Saved, Applications (Kanban + List), Notifications, and Profile
 
 ## Tech Stack
 
@@ -142,14 +142,19 @@ All list endpoints return a paginated envelope: `{"items": [...], "total": N, "l
 | `GET /api/v1/users/me` | Current logged-in user (`is_verified`, `is_admin`) |
 | `GET`, `PUT /api/v1/profiles/me` | Read or replace your career profile |
 | `POST`, `DELETE /api/v1/profiles/me/resume` | Upload PDF resume (`pypdf` + AI auto-fill) or remove saved resume |
-| `GET /api/v1/opportunities` | List open postings (`opportunity_type`, `work_mode`, `country`, `posted_within_days`, `search`, `startup_id`, `include_closed`, `limit`, `offset`) |
+| `POST /api/v1/profiles/me/github` | Sync GitHub public repos & extract verified skills |
+| `GET /api/v1/profiles/public/{slug}` | Opt-in public Proof-of-Work engineering card (no auth required) |
+| `GET /api/v1/opportunities` | List open postings (`opportunity_type`, `work_mode`, `experience_level`, `country`, `posted_within_days`, `hide_stale`, `search`, `startup_id`, `include_closed`, `limit`, `offset`) |
 | `GET /api/v1/opportunities/{id}` | One opportunity |
 | `GET /api/v1/opportunities/{id}/eligibility` | Rule-based "Am I Eligible?" breakdown |
-| `POST /api/v1/opportunities/{id}/analysis` | AI fit analysis |
-| `POST /api/v1/opportunities/{id}/tailor` | AI tailored resume bullets, keywords & outreach note |
+| `GET /api/v1/opportunities/{id}/pulse` | Hiring Pulse & Ghost-Job risk breakdown |
+| `GET /api/v1/opportunities/{id}/backchannel` | Target contacts, LinkedIn search links & outreach templates |
+| `POST /api/v1/opportunities/{id}/analysis` | AI fit analysis + Weekend Micro-Project blueprint |
+| `POST /api/v1/opportunities/{id}/tailor` | Full 1-page tailored ATS resume draft, verified keywords & outreach note |
 | `POST /api/v1/opportunities/{id}/interview-prep` | Stream-specific mock interview questions, rubrics & gap-closing plan |
-| `GET /api/v1/recommendations` | Opportunities ranked 0–100 with match reasons (`country`, `opportunity_type`, `posted_within_days`, `limit`, `offset`) |
-| `GET /api/v1/startups`, `GET /api/v1/startups/{id}` | Startup directory (`funding_stage`, `is_hiring`, `country`, `search`) |
+| `POST /api/v1/opportunities/{id}/interview-prep/grade` | Live 1–10 rubric grading & upgraded sample answer |
+| `GET /api/v1/recommendations` | Opportunities ranked 0–100 with match reasons (`country`, `opportunity_type`, `work_mode`, `experience_level`, `posted_within_days`, `limit`, `offset`) |
+| `GET /api/v1/startups`, `GET /api/v1/startups/{id}` | Startup directory (`funding_stage`, `is_hiring`, `country`, `experience_level`, `search`) |
 | `GET /api/v1/saved-opportunities`, `PUT`/`DELETE .../saved-opportunities/{id}` | Manage saved postings |
 | `POST`, `GET /api/v1/applications`, `GET`/`PATCH`/`DELETE .../applications/{id}` | Track applications (`planned`, `applied`, `interviewing`, `offer`, `rejected`, `withdrawn`) + `deadline`, `referral_contact`, `next_step` |
 | `GET`, `PUT /api/v1/notifications/preferences` | Manage email/Discord digest preferences |
@@ -169,11 +174,12 @@ uv run python -m scripts.import_data startups data/my-startups.csv
 uv run python -m scripts.import_data opportunities data/my-opportunities.csv
 ```
 
-### Public Job-Board Feed Sync (Greenhouse, Lever, Ashby, Remotive, Arbeitnow, Adzuna)
+### Public Job-Board Feed Sync (Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Remotive, Arbeitnow, Adzuna)
 
-Sync open postings from public ATS boards and multi-company job feeds (automatically deduplicates, links startups, detects internships/trainee/co-op roles, and closes postings that disappear from ATS feeds):
+Sync open postings from public ATS boards and multi-company job feeds (automatically deduplicates, creates/links startups, detects internships/trainee/co-op roles, and closes postings that disappear from ATS feeds):
 
 ```powershell
+uv run python -m scripts.discover_ats "Swiggy" "Freshworks" "InMobi"
 uv run python -m scripts.fetch_feeds --provider greenhouse --board <board-slug> --company "<Company>" --dry-run
 uv run python -m scripts.fetch_feeds --preset india-core
 uv run python -m scripts.fetch_feeds --config data/feeds.json
