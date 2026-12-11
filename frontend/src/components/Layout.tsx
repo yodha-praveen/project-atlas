@@ -39,8 +39,19 @@ export function Layout() {
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar-inner">
-          <NavLink to="/recommendations" className="brand">
-            KinetRole
+          <NavLink
+            to="/recommendations"
+            className="brand"
+            style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}
+          >
+            <img
+              src="/favicon.svg"
+              alt=""
+              width={26}
+              height={26}
+              style={{ borderRadius: "6px", display: "block" }}
+            />
+            <span>KinetRole</span>
           </NavLink>
           <nav className="nav-links">
             {navItems.map((item) => (
