@@ -265,7 +265,7 @@ function PracticeQuestionCard({
         </div>
       )}
       {grade && (
-        <div className="card stack" style={{ background: "#f8fafc" }}>
+        <div className="card stack sub-card">
           <div className="item-header">
             <strong>Live Rubric Feedback</strong>
             <span
@@ -448,7 +448,7 @@ export function OpportunityDetailPage() {
         </div>
 
         {eligibility && (
-          <div className="card" style={{ background: "#f8fafc" }}>
+          <div className="card sub-card">
             <div className="item-header" style={{ marginBottom: "0.5rem" }}>
               <strong>Am I Eligible?</strong>
               <span
@@ -478,7 +478,7 @@ export function OpportunityDetailPage() {
         )}
 
         {pulse && (
-          <div className="card" style={{ background: "#f8fafc" }}>
+          <div className="card sub-card">
             <div className="item-header" style={{ marginBottom: "0.35rem" }}>
               <strong>Hiring Pulse &amp; Ghost-Job Check</strong>
               <span
@@ -629,7 +629,7 @@ export function OpportunityDetailPage() {
             </div>
           </div>
           {analysis.analysis.micro_project && analysis.analysis.micro_project.title && (
-            <div className="card stack" style={{ background: "#f8fafc" }}>
+            <div className="card stack sub-card">
               <div className="item-header">
                 <h3>Weekend Micro-Project Blueprint: {analysis.analysis.micro_project.title}</h3>
                 {analysis.analysis.micro_project.estimated_hours && (

@@ -17,6 +17,7 @@ export function Layout() {
   const { user, logout } = useAuth();
   const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
   const [sendingVerify, setSendingVerify] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   async function handleResendVerification() {
     setSendingVerify(true);
@@ -53,24 +54,36 @@ export function Layout() {
             />
             <span>KinetRole</span>
           </NavLink>
-          <nav className="nav-links">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  isActive ? "nav-link active" : "nav-link"
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="topbar-user">
-            <span className="user-name">{user?.full_name}</span>
-            <button type="button" className="btn btn-secondary" onClick={logout}>
-              Logout
-            </button>
+          <button
+            type="button"
+            className="nav-toggle"
+            aria-expanded={mobileMenuOpen}
+            aria-label="Toggle navigation menu"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+          >
+            {mobileMenuOpen ? "✕ Close" : "☰ Menu"}
+          </button>
+          <div className={mobileMenuOpen ? "nav-drawer open" : "nav-drawer"}>
+            <nav className="nav-links">
+              {navItems.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) =>
+                    isActive ? "nav-link active" : "nav-link"
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+            </nav>
+            <div className="topbar-user">
+              <span className="user-name">{user?.full_name}</span>
+              <button type="button" className="btn btn-secondary" onClick={logout}>
+                Logout
+              </button>
+            </div>
           </div>
         </div>
       </header>

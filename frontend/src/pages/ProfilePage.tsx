@@ -366,7 +366,7 @@ function ProfileForm({
           />
         </label>
 
-        <div className="card stack" style={{ background: "#f8fafc" }}>
+        <div className="card stack sub-card">
           <label className="checkbox-inline">
             <input
               type="checkbox"
