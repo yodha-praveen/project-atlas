@@ -4,6 +4,7 @@ type Schemas = components["schemas"];
 
 export type TokenResponse = Schemas["TokenResponse"];
 export type UserResponse = Schemas["UserResponse"] & {
+  is_admin?: boolean;
   is_verified?: boolean;
 };
 
@@ -234,4 +235,43 @@ export interface Paginated<T> {
   total: number;
   limit: number;
   offset: number;
+}
+
+export interface FailedSourceItem {
+  company_name: string;
+  provider: string;
+  board: string;
+  error: string;
+}
+
+export interface FeedSyncRunResponse {
+  id: number;
+  trigger: string;
+  preset: string;
+  status: string;
+  sources_total: number;
+  sources_succeeded: number;
+  sources_failed: number;
+  fetched: number;
+  created: number;
+  duplicates: number;
+  closed: number;
+  failed_sources: FailedSourceItem[];
+  started_at: string;
+  finished_at: string | null;
+}
+
+export interface AdminOverviewResponse {
+  total_users: number;
+  verified_users: number;
+  total_opportunities: number;
+  active_opportunities: number;
+  closed_opportunities: number;
+  stale_opportunities: number;
+  total_startups: number;
+  hiring_startups: number;
+  total_applications: number;
+  auto_sync_enabled: boolean;
+  auto_sync_interval_hours: number;
+  recent_sync_runs: FeedSyncRunResponse[];
 }

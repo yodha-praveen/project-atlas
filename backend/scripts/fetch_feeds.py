@@ -4,9 +4,6 @@ import sys
 import time
 
 from app.database.connection import SessionLocal
-from app.models.opportunity import Opportunity
-from app.models.startup import Startup
-from app.repositories.startup_repository import list_startups_by_name
 from app.services.feed_service import (
     FeedFetchError,
     FeedSource,
@@ -15,7 +12,7 @@ from app.services.feed_service import (
     sync_feed_source,
 )
 from app.services.linking_service import link_opportunities_to_startups
-from sqlalchemy import select
+from app.services.sync_runner_service import ensure_startup_for_source
 
 
 def report(result, dry_run: bool) -> None:
@@ -79,46 +76,6 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _careers_url(source: FeedSource) -> str:
-    if source.provider == "greenhouse":
-        return f"https://boards.greenhouse.io/{source.board}"
-    if source.provider == "lever":
-        return f"https://jobs.lever.co/{source.board}"
-    if source.provider == "smartrecruiters":
-        return f"https://jobs.smartrecruiters.com/{source.board}"
-    if source.provider == "workable":
-        return f"https://apply.workable.com/{source.board}"
-    return f"https://jobs.ashbyhq.com/{source.board}"
-
-
-def _ensure_startup_for_source(db, source: FeedSource) -> None:
-    if source.provider not in ("greenhouse", "lever", "ashby", "smartrecruiters", "workable"):
-        return
-    if list_startups_by_name(db, source.company_name):
-        return
-    careers_url = _careers_url(source)
-    existing_url = db.scalar(select(Startup).where(Startup.website == careers_url))
-    if existing_url is not None:
-        return
-    sample_loc = db.scalar(
-        select(Opportunity.location)
-        .where(
-            Opportunity.company_name == source.company_name,
-            Opportunity.location.is_not(None),
-        )
-        .limit(1)
-    )
-    startup = Startup(
-        name=source.company_name,
-        website=careers_url,
-        careers_url=careers_url,
-        location=sample_loc,
-        is_hiring=True,
-    )
-    db.add(startup)
-    db.commit()
-
-
 def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -162,7 +119,7 @@ def main(argv=None) -> int:
                     close_missing=not args.no_close_missing,
                 )
                 if not args.dry_run and result.fetched > 0:
-                    _ensure_startup_for_source(db, source)
+                    ensure_startup_for_source(db, source)
                 report(result, args.dry_run)
             except FeedFetchError as error:
                 had_error = True

@@ -22,6 +22,7 @@ services:
         required: false
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-atlas}:${POSTGRES_PASSWORD:-atlas}@db:5432/${POSTGRES_DB:-atlas}
+      AUTO_SYNC_ENABLED: ${AUTO_SYNC_ENABLED:-true}
     ports:
       - "8000:8000"
     volumes:

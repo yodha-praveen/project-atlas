@@ -1,3 +1,6 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -16,11 +19,32 @@ from app.api.recommendations import router as recommendations_router
 from app.api.analysis import router as analysis_router
 from app.api.notifications import router as notifications_router
 from app.api.admin import router as admin_router
+from app.services.scheduler_service import auto_sync_loop
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    sync_task: asyncio.Task[None] | None = None
+    if settings.auto_sync_enabled:
+        sync_task = asyncio.create_task(
+            auto_sync_loop(
+                interval_hours=settings.auto_sync_interval_hours,
+                preset=settings.auto_sync_preset,
+            )
+        )
+    try:
+        yield
+    finally:
+        if sync_task is not None:
+            sync_task.cancel()
+            await asyncio.gather(sync_task, return_exceptions=True)
+
 
 app = FastAPI(
     title = "KinetRole API",
     description = "AI-powered career intelligence platform",
     version = "0.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(

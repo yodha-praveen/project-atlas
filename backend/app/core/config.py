@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     adzuna_app_id: str = ""
     adzuna_app_key: str = ""
+    auto_sync_enabled: bool = False
+    auto_sync_interval_hours: float = 12.0
+    auto_sync_preset: str = "india-core"
 
     @property
     def cors_origins_list(self) -> list[str]:

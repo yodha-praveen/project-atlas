@@ -31,6 +31,10 @@ export function Layout() {
     }
   }
 
+  const navItems = user?.is_admin
+    ? [...NAV_ITEMS, { to: "/admin", label: "Admin" }]
+    : NAV_ITEMS;
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -39,7 +43,7 @@ export function Layout() {
             KinetRole
           </NavLink>
           <nav className="nav-links">
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}

@@ -1,5 +1,6 @@
 import { apiRequest } from "./client";
 import type {
+  AdminOverviewResponse,
   AnalysisResponse,
   ApplicationCreate,
   ApplicationResponse,
@@ -7,6 +8,7 @@ import type {
   ApplicationUpdate,
   BackchannelResponse,
   EligibilityResponse,
+  FeedSyncRunResponse,
   InterviewAnswerGrade,
   InterviewPrepResponse,
   MessageResponse,
@@ -230,5 +232,14 @@ export const atlasApi = {
     apiRequest<NotificationPreferenceResponse>("/api/v1/notifications/preferences", {
       method: "PUT",
       body: JSON.stringify(data),
+    }),
+
+  getAdminOverview: () =>
+    apiRequest<AdminOverviewResponse>("/api/v1/admin/overview"),
+
+  triggerAdminSync: (preset = "india-core") =>
+    apiRequest<FeedSyncRunResponse>("/api/v1/admin/sync-feeds", {
+      method: "POST",
+      body: JSON.stringify({ preset }),
     }),
 };

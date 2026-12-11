@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_admin
@@ -6,6 +6,11 @@ from app.database.connection import get_db
 from app.repositories.opportunity_repository import (
     create_opportunity,
     get_opportunity_by_application_url,
+)
+from app.schemas.admin import (
+    AdminOverviewResponse,
+    FeedSyncRunResponse,
+    TriggerSyncRequest,
 )
 from app.schemas.opportunity import (
     OpportunityCreate,
@@ -21,6 +26,13 @@ from app.services.opportunity_management_service import (
     update_opportunity,
 )
 from app.services.opportunity_service import OpportunityNotFoundError
+from app.services.sync_runner_service import (
+    create_sync_run,
+    get_admin_overview,
+    get_running_sync,
+    load_preset_sources,
+    run_preset_sync_background,
+)
 
 router = APIRouter(
     prefix="/admin",
@@ -101,6 +113,46 @@ def admin_reopen_opportunity(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Opportunity not found",
         )
+
+
+@router.get("/overview", response_model=AdminOverviewResponse)
+def admin_overview(db: Session = Depends(get_db)):
+    return get_admin_overview(db)
+
+
+@router.post(
+    "/sync-feeds",
+    response_model=FeedSyncRunResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def admin_trigger_sync_feeds(
+    background_tasks: BackgroundTasks,
+    body: TriggerSyncRequest | None = None,
+    db: Session = Depends(get_db),
+):
+    if get_running_sync(db) is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A feed sync is already in progress.",
+        )
+
+    preset = body.preset if body else "india-core"
+    try:
+        sources = load_preset_sources(preset)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(error),
+        )
+
+    run = create_sync_run(
+        db,
+        trigger="manual",
+        preset=preset,
+        sources_total=len(sources),
+    )
+    background_tasks.add_task(run_preset_sync_background, run.id, preset)
+    return run
 
 
 @router.delete(
