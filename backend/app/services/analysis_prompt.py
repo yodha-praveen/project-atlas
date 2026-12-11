@@ -23,7 +23,14 @@ Reply with a single JSON object and nothing else (no markdown, no code fences), 
   "summary": "2 to 3 sentences on the overall fit",
   "strengths": ["up to 5 short items: where the candidate matches the opportunity"],
   "gaps": ["up to 5 short items: what the opportunity asks for that the candidate data does not show"],
-  "tailoring_tips": ["up to 5 short items: what to emphasise when applying"]
+  "tailoring_tips": ["up to 5 short items: what to emphasise when applying"],
+  "micro_project": {
+    "title": "concrete 48-hour weekend micro-project to close the top 1-2 skill gaps for this engineering branch",
+    "estimated_hours": "e.g. 8-12 hours (1 weekend)",
+    "skills_covered": ["up to 4 missing skills this project builds"],
+    "deliverables": ["3 to 4 practical build steps or repo/CAD/simulation deliverables"],
+    "resume_bullet_unlocked": "the exact action-verb resume bullet the candidate can add after finishing this project"
+  }
 }
 """
 

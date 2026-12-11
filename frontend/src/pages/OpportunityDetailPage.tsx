@@ -320,6 +320,7 @@ export function OpportunityDetailPage() {
   const [tailoring, setTailoring] = useState<TailorResponse | null>(null);
   const [interviewPrep, setInterviewPrep] = useState<InterviewPrepResponse | null>(null);
   const [copiedNote, setCopiedNote] = useState(false);
+  const [copiedBullet, setCopiedBullet] = useState(false);
   const [trackNotice, setTrackNotice] = useState<string | null>(null);
 
   const { data: opp, isLoading, error } = useQuery({
@@ -348,7 +349,10 @@ export function OpportunityDetailPage() {
 
   const analyzeMutation = useMutation({
     mutationFn: () => atlasApi.analyzeOpportunity(opportunityId),
-    onSuccess: (result) => setAnalysis(result),
+    onSuccess: (result) => {
+      setCopiedBullet(false);
+      setAnalysis(result);
+    },
   });
 
   const tailorMutation = useMutation({
@@ -603,6 +607,59 @@ export function OpportunityDetailPage() {
               </ul>
             </div>
           </div>
+          {analysis.analysis.micro_project && analysis.analysis.micro_project.title && (
+            <div className="card stack" style={{ background: "#f8fafc" }}>
+              <div className="item-header">
+                <h3>Weekend Micro-Project Blueprint: {analysis.analysis.micro_project.title}</h3>
+                {analysis.analysis.micro_project.estimated_hours && (
+                  <span className="badge badge-warn">
+                    {analysis.analysis.micro_project.estimated_hours}
+                  </span>
+                )}
+              </div>
+              {analysis.analysis.micro_project.skills_covered.length > 0 && (
+                <div className="badges">
+                  {analysis.analysis.micro_project.skills_covered.map((sk, idx) => (
+                    <span key={idx} className="badge badge-success">
+                      Closes gap: {sk}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {analysis.analysis.micro_project.deliverables.length > 0 && (
+                <div>
+                  <strong>Build Deliverables:</strong>
+                  <ul>
+                    {analysis.analysis.micro_project.deliverables.map((d, idx) => (
+                      <li key={idx}>{d}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {analysis.analysis.micro_project.resume_bullet_unlocked && (
+                <div>
+                  <div className="item-header">
+                    <strong>Resume Bullet You&apos;ll Unlock:</strong>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(
+                          analysis.analysis.micro_project?.resume_bullet_unlocked ?? "",
+                        );
+                        setCopiedBullet(true);
+                      }}
+                    >
+                      {copiedBullet ? "Copied!" : "Copy Bullet"}
+                    </button>
+                  </div>
+                  <p style={{ marginTop: "0.25rem" }}>
+                    {analysis.analysis.micro_project.resume_bullet_unlocked}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
       {tailorMutation.error && (

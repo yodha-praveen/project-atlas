@@ -177,7 +177,19 @@ export type ApplicationUpdate = Schemas["ApplicationUpdate"] & {
 };
 export type ApplicationStatus = ApplicationResponse["status"];
 export type RecommendationResponse = Schemas["RecommendationResponse"];
-export type AnalysisResponse = Schemas["AnalysisResponse"];
+export interface MicroProjectBlueprint {
+  title: string;
+  estimated_hours: string;
+  skills_covered: string[];
+  deliverables: string[];
+  resume_bullet_unlocked: string;
+}
+
+export type AnalysisResponse = Omit<Schemas["AnalysisResponse"], "analysis"> & {
+  analysis: Schemas["AnalysisResponse"]["analysis"] & {
+    micro_project?: MicroProjectBlueprint | null;
+  };
+};
 export type NotificationPreferenceResponse =
   Schemas["NotificationPreferenceResponse"];
 export type NotificationPreferenceUpdate =

@@ -20,11 +20,32 @@ def clean_items(value):
     return cleaned[:MAX_ITEMS]
 
 
+class MicroProjectBlueprint(BaseModel):
+    title: str = ""
+    estimated_hours: str = ""
+    skills_covered: list[str] = []
+    deliverables: list[str] = []
+    resume_bullet_unlocked: str = ""
+
+    @field_validator("title", "estimated_hours", "resume_bullet_unlocked", mode="before")
+    @classmethod
+    def clean_str_fields(cls, value):
+        if value is None:
+            return ""
+        return str(value).strip()[:350]
+
+    @field_validator("skills_covered", "deliverables", mode="before")
+    @classmethod
+    def clean_list_fields(cls, value):
+        return clean_items(value) if isinstance(value, list) else []
+
+
 class AnalysisContent(BaseModel):
     summary: str
     strengths: list[str]
     gaps: list[str]
     tailoring_tips: list[str]
+    micro_project: MicroProjectBlueprint | None = None
 
     @field_validator("summary", mode="before")
     @classmethod

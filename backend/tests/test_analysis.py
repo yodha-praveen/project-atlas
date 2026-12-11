@@ -22,6 +22,7 @@ VALID_REPLY = {
     "strengths": ["Python experience", "PyTorch projects"],
     "gaps": ["No SQL mentioned"],
     "tailoring_tips": ["Lead with your ML projects"],
+    "micro_project": None,
 }
 
 
