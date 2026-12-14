@@ -307,3 +307,39 @@ export interface CoverLetterResponse {
   cover_letter: string;
   key_proof_points: string[];
 }
+
+export interface AIScoutRequest {
+  min_score?: number;
+  target_roles?: string[];
+  resume_text?: string;
+  country?: string;
+  opportunity_type?: OpportunityType;
+  work_mode?: WorkMode;
+  posted_within_days?: number;
+  experience_level?: string;
+}
+
+export interface AIScoutDimensionBreakdown {
+  role_alignment: number;
+  skill_overlap: number;
+  seniority_fit: number;
+  proof_of_work: number;
+  role_clarity: number;
+}
+
+export interface AIScoutItem {
+  opportunity: OpportunityResponse;
+  ai_score: number;
+  verdict: string;
+  breakdown: AIScoutDimensionBreakdown;
+  matched_highlights: string[];
+  missing_or_risks: string[];
+}
+
+export interface AIScoutResponse {
+  min_score: number;
+  evaluated_count: number;
+  qualified_count: number;
+  highest_score_found: number | null;
+  items: AIScoutItem[];
+}

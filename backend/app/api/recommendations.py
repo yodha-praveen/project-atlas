@@ -4,9 +4,18 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_current_user
 from app.database.connection import get_db
 from app.models.user import User
+from app.schemas.ai_scout import AIScoutRequest, AIScoutResponse
 from app.schemas.common import PaginatedResponse
 from app.schemas.opportunity import ExperienceLevel, OpportunityType, WorkMode
 from app.schemas.recommendation import RecommendationResponse
+from app.services.ai_client import (
+    AIClient,
+    AIProviderError,
+    AIUnavailableError,
+    get_ai_client,
+)
+from app.services.ai_scout_service import run_ai_scout
+from app.services.analysis_prompt import InvalidAnalysisError
 from app.services.matching_service import get_recommendations
 from app.services.profile_service import ProfileNotFoundError
 
@@ -45,4 +54,30 @@ def read_my_recommendations(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Profile not found",
+        )
+
+
+@router.post("/ai-scout", response_model=AIScoutResponse)
+def ai_scout_recommendations(
+    body: AIScoutRequest | None = None,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    client: AIClient = Depends(get_ai_client),
+):
+    try:
+        return run_ai_scout(db, current_user.id, body or AIScoutRequest(), client)
+    except ProfileNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profile not found",
+        )
+    except AIUnavailableError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI Scout is not configured.",
+        )
+    except (AIProviderError, InvalidAnalysisError):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The AI service could not score opportunities right now. Try again later.",
         )

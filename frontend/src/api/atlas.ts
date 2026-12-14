@@ -1,6 +1,8 @@
 import { apiRequest } from "./client";
 import type {
   AdminOverviewResponse,
+  AIScoutRequest,
+  AIScoutResponse,
   AnalysisResponse,
   ApplicationCreate,
   ApplicationResponse,
@@ -261,4 +263,10 @@ export const atlasApi = {
         body: JSON.stringify(payload),
       },
     ),
+
+  runAIScout: (payload: AIScoutRequest = {}) =>
+    apiRequest<AIScoutResponse>("/api/v1/recommendations/ai-scout", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };
