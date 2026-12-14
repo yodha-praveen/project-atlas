@@ -7,6 +7,8 @@ import type {
   ApplicationStatus,
   ApplicationUpdate,
   BackchannelResponse,
+  CoverLetterRequest,
+  CoverLetterResponse,
   EligibilityResponse,
   ExternalJobImportRequest,
   ExternalJobImportResponse,
@@ -250,4 +252,13 @@ export const atlasApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  generateCoverLetter: (opportunityId: number, payload: CoverLetterRequest = {}) =>
+    apiRequest<CoverLetterResponse>(
+      `/api/v1/opportunities/${opportunityId}/cover-letter`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    ),
 };

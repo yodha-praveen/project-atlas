@@ -293,3 +293,17 @@ export interface ExternalJobImportResponse {
   opportunity: OpportunityResponse;
   already_existed: boolean;
 }
+
+export type CoverLetterTone = "concise" | "storytelling" | "technical";
+
+export interface CoverLetterRequest {
+  tone?: CoverLetterTone;
+  custom_note?: string;
+}
+
+export interface CoverLetterResponse {
+  subject_line: string;
+  why_us_answer: string;
+  cover_letter: string;
+  key_proof_points: string[];
+}

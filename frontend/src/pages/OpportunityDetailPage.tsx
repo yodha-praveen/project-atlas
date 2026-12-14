@@ -7,6 +7,8 @@ import { useAuth } from "../auth/useAuth";
 import type {
   AnalysisResponse,
   BackchannelResponse,
+  CoverLetterResponse,
+  CoverLetterTone,
   InterviewAnswerGrade,
   InterviewPrepResponse,
   InterviewQuestion,
@@ -321,10 +323,14 @@ export function OpportunityDetailPage() {
   const [tailoring, setTailoring] = useState<TailorResponse | null>(null);
   const [interviewPrep, setInterviewPrep] = useState<InterviewPrepResponse | null>(null);
   const [backchannel, setBackchannel] = useState<BackchannelResponse | null>(null);
+  const [coverLetter, setCoverLetter] = useState<CoverLetterResponse | null>(null);
+  const [coverTone, setCoverTone] = useState<CoverLetterTone>("concise");
   const [copiedNote, setCopiedNote] = useState(false);
   const [copiedBullet, setCopiedBullet] = useState(false);
   const [copiedDm, setCopiedDm] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [copiedWhyUs, setCopiedWhyUs] = useState(false);
+  const [copiedCover, setCopiedCover] = useState(false);
   const [trackNotice, setTrackNotice] = useState<string | null>(null);
 
   const { data: opp, isLoading, error } = useQuery({
@@ -378,6 +384,18 @@ export function OpportunityDetailPage() {
       setCopiedDm(false);
       setCopiedEmail(false);
       setBackchannel(result);
+    },
+  });
+
+  const coverMutation = useMutation({
+    mutationFn: (toneOverride?: CoverLetterTone) =>
+      atlasApi.generateCoverLetter(opportunityId, {
+        tone: toneOverride ?? coverTone,
+      }),
+    onSuccess: (result) => {
+      setCopiedWhyUs(false);
+      setCopiedCover(false);
+      setCoverLetter(result);
     },
   });
 
@@ -541,6 +559,14 @@ export function OpportunityDetailPage() {
             onClick={() => tailorMutation.mutate()}
           >
             {tailorMutation.isPending ? "Tailoring..." : "Tailor My Resume"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={coverMutation.isPending}
+            onClick={() => coverMutation.mutate(undefined)}
+          >
+            {coverMutation.isPending ? "Writing..." : "Cover Letter & Why Us"}
           </button>
           <button
             type="button"
@@ -777,6 +803,85 @@ export function OpportunityDetailPage() {
               </button>
             </div>
             <p className="pre-wrap">{tailoring.tailoring.outreach_note}</p>
+          </div>
+        </div>
+      )}
+
+      {coverMutation.error && (
+        <div className="alert-error">
+          {coverMutation.error instanceof ApiError
+            ? coverMutation.error.detail
+            : "Cover letter generation failed"}
+        </div>
+      )}
+
+      {coverLetter && (
+        <div className="card stack">
+          <div className="item-header">
+            <div>
+              <h2>Tailored Cover Letter &amp; &ldquo;Why Us?&rdquo;</h2>
+              <div className="muted">Subject: {coverLetter.subject_line}</div>
+            </div>
+            <div className="filters-row">
+              <select
+                value={coverTone}
+                onChange={(e) => {
+                  const next = e.target.value as CoverLetterTone;
+                  setCoverTone(next);
+                  coverMutation.mutate(next);
+                }}
+              >
+                <option value="concise">Tone: Concise</option>
+                <option value="technical">Tone: Technical</option>
+                <option value="storytelling">Tone: Storytelling</option>
+              </select>
+            </div>
+          </div>
+
+          {coverLetter.key_proof_points.length > 0 && (
+            <div className="badges">
+              {coverLetter.key_proof_points.map((pt, idx) => (
+                <span key={idx} className="badge badge-success">
+                  {pt}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="card sub-card stack">
+            <div className="item-header">
+              <strong>
+                ATS Form Answer (&ldquo;Why do you want to work here?&rdquo;)
+              </strong>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  navigator.clipboard?.writeText(coverLetter.why_us_answer);
+                  setCopiedWhyUs(true);
+                }}
+              >
+                {copiedWhyUs ? "Copied!" : "Copy Answer"}
+              </button>
+            </div>
+            <p className="pre-wrap">{coverLetter.why_us_answer}</p>
+          </div>
+
+          <div className="card sub-card stack">
+            <div className="item-header">
+              <strong>Full Cover Letter</strong>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  navigator.clipboard?.writeText(coverLetter.cover_letter);
+                  setCopiedCover(true);
+                }}
+              >
+                {copiedCover ? "Copied!" : "Copy Cover Letter"}
+              </button>
+            </div>
+            <p className="pre-wrap">{coverLetter.cover_letter}</p>
           </div>
         </div>
       )}
