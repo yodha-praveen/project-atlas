@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KinetRole Copilot</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="header">
+        <div class="brand">
+          <svg viewBox="0 0 64 64" width="24" height="24" fill="none">
+            <rect width="64" height="64" rx="14" fill="#18181B" />
+            <rect x="15" y="14" width="9" height="36" rx="3" fill="#A78BFA" />
+            <path
+              d="M27 32L43 15.5C44.2 14.3 46.2 14.3 47.4 15.5L49.2 17.3C50.4 18.5 50.4 20.5 49.2 21.7L38.2 32L49.2 42.3C50.4 43.5 50.4 45.5 49.2 46.7L47.4 48.5C46.2 49.7 44.2 49.7 43 48.5L27 32Z"
+              fill="#FDE047"
+            />
+            <circle cx="49" cy="32" r="3.5" fill="#A78BFA" />
+          </svg>
+          <span>KinetRole Copilot</span>
+        </div>
+        <button id="logoutBtn" class="btn-link hidden" type="button">Logout</button>
+      </header>
+
+      <section id="loginView" class="card hidden">
+        <form id="loginForm" class="stack">
+          <label class="field">
+            <span>Server URL</span>
+            <input
+              id="apiBaseInput"
+              type="url"
+              required
+              value="https://kinetrole.duckdns.org"
+            />
+          </label>
+          <label class="field">
+            <span>Email</span>
+            <input id="emailInput" type="email" required placeholder="you@example.com" />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input id="passwordInput" type="password" required placeholder="••••••••" />
+          </label>
+          <button type="submit" class="btn btn-primary" id="loginSubmitBtn">
+            Sign in to KinetRole
+          </button>
+        </form>
+      </section>
+
+      <section id="appView" class="stack hidden">
+        <div class="card">
+          <div class="muted" id="userLabel">Signed in</div>
+          <div class="tab-title" id="tabTitle">Current page</div>
+          <div class="muted tab-url" id="tabUrl"></div>
+        </div>
+
+        <div class="stack">
+          <button id="importBtn" class="btn btn-primary" type="button">
+            Import &amp; Evaluate in KinetRole
+          </button>
+          <button id="autofillBtn" class="btn btn-secondary" type="button">
+            Auto-Fill ATS Form (Stops Before Submit)
+          </button>
+          <button id="whyUsBtn" class="btn btn-secondary" type="button">
+            Generate &amp; Fill &ldquo;Why Us?&rdquo; Answer
+          </button>
+        </div>
+      </section>
+
+      <div id="statusBox" class="status hidden"></div>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>

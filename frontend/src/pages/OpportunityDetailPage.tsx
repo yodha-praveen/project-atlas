@@ -331,6 +331,8 @@ export function OpportunityDetailPage() {
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [copiedWhyUs, setCopiedWhyUs] = useState(false);
   const [copiedCover, setCopiedCover] = useState(false);
+  const [showCopyKit, setShowCopyKit] = useState(false);
+  const [copiedKitField, setCopiedKitField] = useState<string | null>(null);
   const [trackNotice, setTrackNotice] = useState<string | null>(null);
 
   const { data: opp, isLoading, error } = useQuery({
@@ -584,7 +586,67 @@ export function OpportunityDetailPage() {
           >
             {backchannelMutation.isPending ? "Loading..." : "Backchannel Playbook"}
           </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setShowCopyKit((prev) => !prev)}
+          >
+            {showCopyKit ? "Hide Quick-Apply Kit" : "Quick-Apply Copy Kit"}
+          </button>
         </div>
+
+        {showCopyKit && (
+          <div className="card sub-card stack">
+            <div className="item-header">
+              <div>
+                <strong>Quick-Apply Form Copy Kit</strong>
+                <div className="muted">
+                  1-click copy your profile fields into any external ATS form.
+                </div>
+              </div>
+            </div>
+            <div className="badges">
+              {[
+                { label: "Name", value: user?.full_name || "" },
+                { label: "Email", value: user?.email || "" },
+                {
+                  label: "GitHub URL",
+                  value: profile?.github_username
+                    ? `https://github.com/${profile.github_username}`
+                    : "",
+                },
+                { label: "Portfolio URL", value: profile?.portfolio_url || "" },
+                {
+                  label: "Public Card",
+                  value:
+                    profile?.is_public && profile?.public_slug
+                      ? `${window.location.origin}/u/${profile.public_slug}`
+                      : "",
+                },
+                {
+                  label: "Top Skills",
+                  value: (profile?.skills ?? []).slice(0, 12).join(", "),
+                },
+              ]
+                .filter((item) => item.value)
+                .map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(item.value);
+                      setCopiedKitField(item.label);
+                    }}
+                  >
+                    {copiedKitField === item.label
+                      ? `Copied ${item.label}!`
+                      : `Copy ${item.label}`}
+                  </button>
+                ))}
+            </div>
+          </div>
+        )}
 
         {trackNotice && <div className="alert-success">{trackNotice}</div>}
         {trackMutation.error && (

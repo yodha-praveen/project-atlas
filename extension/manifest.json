@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "KinetRole Copilot",
+  "version": "1.0.0",
+  "description": "1-click import external job postings to KinetRole and auto-fill Greenhouse, Lever, Ashby, and startup ATS forms before submit.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "https://kinetrole.duckdns.org/*",
+    "http://localhost:8000/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "KinetRole Copilot"
+  }
+}
