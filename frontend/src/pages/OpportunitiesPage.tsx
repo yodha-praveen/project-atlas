@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
+import type { OpportunityType, WorkMode } from "../api/types";
 import { COUNTRY_FILTER_OPTIONS } from "../data/profileOptions";
 import {
   getFreshnessBadge,
@@ -12,6 +13,7 @@ import {
 const PAGE_SIZE = 20;
 
 export function OpportunitiesPage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const startupIdParam = searchParams.get("startup_id");
@@ -25,6 +27,16 @@ export function OpportunitiesPage() {
   const [hideStale, setHideStale] = useState(false);
   const [includeClosed, setIncludeClosed] = useState(false);
   const [offset, setOffset] = useState(0);
+  const [showImport, setShowImport] = useState(false);
+  const [showManualJd, setShowManualJd] = useState(false);
+  const [importUrl, setImportUrl] = useState("");
+  const [importTitle, setImportTitle] = useState("");
+  const [importCompany, setImportCompany] = useState("");
+  const [importLocation, setImportLocation] = useState("");
+  const [importType, setImportType] = useState<OpportunityType | "">("");
+  const [importWorkMode, setImportWorkMode] = useState<WorkMode | "">("");
+  const [importDescription, setImportDescription] = useState("");
+  const [importError, setImportError] = useState<string | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: [
@@ -69,10 +81,163 @@ export function OpportunitiesPage() {
     },
   });
 
+  const importMutation = useMutation({
+    mutationFn: () =>
+      atlasApi.importExternalJob({
+        url: importUrl.trim(),
+        title: importTitle.trim() || undefined,
+        company_name: importCompany.trim() || undefined,
+        location: importLocation.trim() || undefined,
+        opportunity_type: importType || undefined,
+        work_mode: importWorkMode || undefined,
+        description: importDescription.trim() || undefined,
+      }),
+    onSuccess: (res) => {
+      setImportError(null);
+      queryClient.invalidateQueries({ queryKey: ["opportunities"] });
+      navigate(`/opportunities/${res.opportunity.id}`);
+    },
+    onError: (err) => {
+      setImportError(
+        err instanceof ApiError
+          ? err.detail
+          : "Could not import job from that URL.",
+      );
+      setShowManualJd(true);
+    },
+  });
+
+  function handleImportSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!importUrl.trim()) return;
+    setImportError(null);
+    importMutation.mutate();
+  }
+
   return (
     <div className="stack">
-      <div className="card">
-        <h1>Opportunities</h1>
+      <div className="card stack">
+        <div className="item-header">
+          <h1 style={{ margin: 0 }}>Opportunities</h1>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setShowImport((prev) => !prev)}
+          >
+            {showImport ? "Close Import" : "+ Import External Job"}
+          </button>
+        </div>
+
+        {showImport && (
+          <form onSubmit={handleImportSubmit} className="card sub-card stack">
+            <div>
+              <strong>Import &amp; Evaluate Any External Job URL</strong>
+              <p className="muted" style={{ margin: "0.25rem 0 0" }}>
+                Paste any LinkedIn, Wellfound, Internshala, Greenhouse, Lever, or
+                company career link to run AI Fit, Resume Tailor, Mock Interview,
+                and Backchannel on it.
+              </p>
+            </div>
+            {importError && <div className="alert-error">{importError}</div>}
+            <label className="field">
+              <span>Job URL *</span>
+              <input
+                type="url"
+                required
+                placeholder="https://boards.greenhouse.io/company/jobs/12345"
+                value={importUrl}
+                onChange={(e) => setImportUrl(e.target.value)}
+              />
+            </label>
+            <div className="item-actions">
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={importMutation.isPending}
+              >
+                {importMutation.isPending ? "Importing..." : "Import & Evaluate"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setShowManualJd((prev) => !prev)}
+              >
+                {showManualJd ? "Hide Manual JD Fields" : "Paste JD Text / Details"}
+              </button>
+            </div>
+            {showManualJd && (
+              <div className="stack">
+                <div className="row-2">
+                  <label className="field">
+                    <span>Job Title</span>
+                    <input
+                      type="text"
+                      placeholder="e.g. Embedded Systems Intern"
+                      value={importTitle}
+                      onChange={(e) => setImportTitle(e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Company Name</span>
+                    <input
+                      type="text"
+                      placeholder="e.g. Ather Energy"
+                      value={importCompany}
+                      onChange={(e) => setImportCompany(e.target.value)}
+                    />
+                  </label>
+                </div>
+                <div className="row-3">
+                  <label className="field">
+                    <span>Location</span>
+                    <input
+                      type="text"
+                      placeholder="e.g. Bengaluru, India"
+                      value={importLocation}
+                      onChange={(e) => setImportLocation(e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>Type</span>
+                    <select
+                      value={importType}
+                      onChange={(e) =>
+                        setImportType(e.target.value as OpportunityType | "")
+                      }
+                    >
+                      <option value="">Auto-detect</option>
+                      <option value="internship">Internship</option>
+                      <option value="job">Job</option>
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>Work Mode</span>
+                    <select
+                      value={importWorkMode}
+                      onChange={(e) =>
+                        setImportWorkMode(e.target.value as WorkMode | "")
+                      }
+                    >
+                      <option value="">Auto-detect</option>
+                      <option value="remote">Remote</option>
+                      <option value="hybrid">Hybrid</option>
+                      <option value="onsite">Onsite</option>
+                    </select>
+                  </label>
+                </div>
+                <label className="field">
+                  <span>Job Description (paste if site blocks auto-fetch)</span>
+                  <textarea
+                    rows={4}
+                    placeholder="Paste full job description here..."
+                    value={importDescription}
+                    onChange={(e) => setImportDescription(e.target.value)}
+                  />
+                </label>
+              </div>
+            )}
+          </form>
+        )}
         <div className="filters-row">
           <input
             type="search"

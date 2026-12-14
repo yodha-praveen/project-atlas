@@ -11,12 +11,18 @@ from app.schemas.eligibility import EligibilityResponse
 from app.schemas.hiring_pulse import PostingPulseResponse
 from app.schemas.opportunity import (
     ExperienceLevel,
+    ExternalJobImportRequest,
+    ExternalJobImportResponse,
     OpportunityResponse,
     OpportunityType,
     WorkMode,
 )
 from app.services.backchannel_service import build_backchannel_playbook
 from app.services.eligibility_service import check_opportunity_eligibility
+from app.services.external_job_service import (
+    ExternalJobImportError,
+    import_external_job,
+)
 from app.services.hiring_pulse_service import compute_posting_pulse
 from app.services.opportunity_service import (
     OpportunityNotFoundError,
@@ -61,6 +67,20 @@ def read_opportunities(
         hide_stale=hide_stale,
         experience_level=experience_level,
     )
+
+
+@router.post("/import-url", response_model=ExternalJobImportResponse)
+def import_opportunity_from_url(
+    payload: ExternalJobImportRequest,
+    db: Session = Depends(get_db),
+):
+    try:
+        return import_external_job(db, payload)
+    except ExternalJobImportError as error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(error),
+        )
 
 
 @router.get("/{opportunity_id}", response_model=OpportunityResponse)

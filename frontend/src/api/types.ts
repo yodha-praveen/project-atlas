@@ -275,3 +275,21 @@ export interface AdminOverviewResponse {
   auto_sync_interval_hours: number;
   recent_sync_runs: FeedSyncRunResponse[];
 }
+
+export type OpportunityType = "internship" | "job";
+export type WorkMode = "remote" | "hybrid" | "onsite";
+
+export interface ExternalJobImportRequest {
+  url: string;
+  title?: string;
+  company_name?: string;
+  opportunity_type?: OpportunityType;
+  location?: string;
+  work_mode?: WorkMode;
+  description?: string;
+}
+
+export interface ExternalJobImportResponse {
+  opportunity: OpportunityResponse;
+  already_existed: boolean;
+}

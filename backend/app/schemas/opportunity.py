@@ -60,3 +60,18 @@ class OpportunityResponse(BaseModel):
     posted_date: date | None
     startup_id: int | None
     closed_at: UTCDatetime | None
+
+
+class ExternalJobImportRequest(BaseModel):
+    url: str = Field(min_length=1, max_length=2048)
+    title: str | None = Field(default=None, max_length=255)
+    company_name: str | None = Field(default=None, max_length=255)
+    opportunity_type: OpportunityType | None = None
+    location: str | None = Field(default=None, max_length=255)
+    work_mode: WorkMode | None = None
+    description: str | None = None
+
+
+class ExternalJobImportResponse(BaseModel):
+    opportunity: OpportunityResponse
+    already_existed: bool = False

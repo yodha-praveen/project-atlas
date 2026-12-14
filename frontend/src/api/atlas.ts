@@ -8,6 +8,8 @@ import type {
   ApplicationUpdate,
   BackchannelResponse,
   EligibilityResponse,
+  ExternalJobImportRequest,
+  ExternalJobImportResponse,
   FeedSyncRunResponse,
   InterviewAnswerGrade,
   InterviewPrepResponse,
@@ -241,5 +243,11 @@ export const atlasApi = {
     apiRequest<FeedSyncRunResponse>("/api/v1/admin/sync-feeds", {
       method: "POST",
       body: JSON.stringify({ preset }),
+    }),
+
+  importExternalJob: (payload: ExternalJobImportRequest) =>
+    apiRequest<ExternalJobImportResponse>("/api/v1/opportunities/import-url", {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
 };
