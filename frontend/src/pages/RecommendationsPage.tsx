@@ -363,7 +363,7 @@ export function RecommendationsPage() {
                 AI Scout Shortlist ({scoutResult.min_score}+ / 100)
               </h2>
               <div className="muted">
-                Evaluated top {scoutResult.evaluated_count} matching jobs ·{" "}
+                Analyzed {scoutResult.evaluated_count} role-matching jobs ·{" "}
                 <strong>{scoutResult.qualified_count}</strong> scored{" "}
                 {scoutResult.min_score}+ / 100
                 {scoutResult.highest_score_found !== null

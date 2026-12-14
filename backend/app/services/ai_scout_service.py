@@ -1,23 +1,27 @@
 import json
 import logging
+from types import SimpleNamespace
 
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from app.repositories.opportunity_repository import list_all_opportunities
 from app.schemas.ai_scout import (
     AIScoutDimensionBreakdown,
     AIScoutItem,
     AIScoutRequest,
     AIScoutResponse,
 )
-from app.services.ai_client import AIClient
+from app.schemas.opportunity import OpportunityResponse
+from app.services.ai_client import AIClient, AIProviderError
 from app.services.analysis_prompt import InvalidAnalysisError
-from app.services.matching_service import get_recommendations
+from app.services.matching_service import score_opportunity
 from app.services.profile_service import get_user_profile
 
-SHORTLIST_LIMIT = 20
-MAX_RESUME_CHARS = 5000
-MAX_JOB_DESC_CHARS = 900
+BATCH_SIZE = 20
+MAX_SCOUT_JOBS = 120
+MAX_RESUME_CHARS = 4500
+MAX_JOB_DESC_CHARS = 550
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +53,7 @@ Return ONLY a single valid JSON object with this exact shape:
 }"""
 
 
-def _build_scout_payload(profile, shortlist_items, request: AIScoutRequest) -> str:
+def _build_scout_payload(profile, batch_pairs, request: AIScoutRequest) -> str:
     effective_roles = (
         [r.strip() for r in request.target_roles if r.strip()]
         if request.target_roles
@@ -72,16 +76,16 @@ def _build_scout_payload(profile, shortlist_items, request: AIScoutRequest) -> s
     }
     jobs = [
         {
-            "opportunity_id": item.opportunity.id,
-            "title": item.opportunity.title,
-            "company_name": item.opportunity.company_name,
-            "opportunity_type": item.opportunity.opportunity_type,
-            "location": item.opportunity.location,
-            "work_mode": item.opportunity.work_mode,
-            "heuristic_score": item.score,
-            "description": (item.opportunity.description or "")[:MAX_JOB_DESC_CHARS],
+            "opportunity_id": opp.id,
+            "title": opp.title,
+            "company_name": opp.company_name,
+            "opportunity_type": opp.opportunity_type,
+            "location": opp.location,
+            "work_mode": opp.work_mode,
+            "heuristic_score": match.score,
+            "description": (opp.description or "")[:MAX_JOB_DESC_CHARS],
         }
-        for item in shortlist_items
+        for match, opp in batch_pairs
     ]
     return (
         f"<candidate>\n{json.dumps(candidate, ensure_ascii=True, indent=2)}\n</candidate>\n\n"
@@ -106,6 +110,49 @@ def _parse_scout_evaluations(raw: str) -> list[dict]:
     return evals
 
 
+def _select_role_matching_candidates(
+    db: Session,
+    profile,
+    request: AIScoutRequest,
+):
+    custom_roles = (
+        [r.strip() for r in request.target_roles if r.strip()]
+        if request.target_roles
+        else None
+    )
+    effective_profile = (
+        SimpleNamespace(
+            target_roles=custom_roles,
+            skills=profile.skills or [],
+            verified_skills=getattr(profile, "verified_skills", None) or [],
+            remote_preference=profile.remote_preference,
+            location=profile.location,
+        )
+        if custom_roles
+        else profile
+    )
+
+    role_matched = []
+    fallback_relevant = []
+    for opp in list_all_opportunities(
+        db,
+        opportunity_type=request.opportunity_type,
+        work_mode=request.work_mode,
+        country=request.country,
+        posted_within_days=request.posted_within_days,
+        experience_level=request.experience_level,
+    ):
+        match = score_opportunity(effective_profile, opp)
+        if match.matched_roles:
+            role_matched.append((match, opp))
+        elif match.is_relevant:
+            fallback_relevant.append((match, opp))
+
+    candidates = role_matched if role_matched else fallback_relevant[:40]
+    candidates.sort(key=lambda pair: (-pair[0].score, -pair[1].id))
+    return candidates[:MAX_SCOUT_JOBS]
+
+
 def run_ai_scout(
     db: Session,
     user_id: int,
@@ -113,20 +160,9 @@ def run_ai_scout(
     client: AIClient,
 ) -> AIScoutResponse:
     profile = get_user_profile(db, user_id)
+    candidates = _select_role_matching_candidates(db, profile, request)
 
-    shortlist = get_recommendations(
-        db,
-        user_id,
-        limit=SHORTLIST_LIMIT,
-        offset=0,
-        country=request.country,
-        opportunity_type=request.opportunity_type,
-        work_mode=request.work_mode,
-        posted_within_days=request.posted_within_days,
-        experience_level=request.experience_level,
-    )
-    shortlist_items = shortlist["items"]
-    if not shortlist_items:
+    if not candidates:
         return AIScoutResponse(
             min_score=request.min_score,
             evaluated_count=0,
@@ -135,19 +171,35 @@ def run_ai_scout(
             items=[],
         )
 
-    opp_by_id = {item.opportunity.id: item.opportunity for item in shortlist_items}
-    payload = _build_scout_payload(profile, shortlist_items, request)
-    raw = client.generate(AI_SCOUT_INSTRUCTIONS, payload)
-    evaluations = _parse_scout_evaluations(raw)
+    opp_by_id = {opp.id: opp for _, opp in candidates}
+    all_evaluations: list[dict] = []
+    evaluated_count = 0
+
+    for offset in range(0, len(candidates), BATCH_SIZE):
+        batch = candidates[offset : offset + BATCH_SIZE]
+        payload = _build_scout_payload(profile, batch, request)
+        try:
+            raw = client.generate(AI_SCOUT_INSTRUCTIONS, payload)
+            all_evaluations.extend(_parse_scout_evaluations(raw))
+            evaluated_count += len(batch)
+        except (AIProviderError, InvalidAnalysisError):
+            if evaluated_count == 0:
+                raise
+            logger.warning(
+                "AI Scout batch at offset %s failed; returning partial results.",
+                offset,
+            )
+            break
 
     scored_items: list[AIScoutItem] = []
     highest_score: int | None = None
+    seen_ids: set[int] = set()
 
-    for entry in evaluations:
+    for entry in all_evaluations:
         if not isinstance(entry, dict):
             continue
         opp_id = entry.get("opportunity_id")
-        if opp_id not in opp_by_id:
+        if opp_id not in opp_by_id or opp_id in seen_ids:
             continue
         try:
             breakdown = AIScoutDimensionBreakdown.model_validate(
@@ -156,6 +208,7 @@ def run_ai_scout(
         except ValidationError:
             continue
 
+        seen_ids.add(opp_id)
         total_score = (
             breakdown.role_alignment
             + breakdown.skill_overlap
@@ -183,7 +236,7 @@ def run_ai_scout(
 
         scored_items.append(
             AIScoutItem(
-                opportunity=opp_by_id[opp_id],
+                opportunity=OpportunityResponse.model_validate(opp_by_id[opp_id]),
                 ai_score=total_score,
                 verdict=verdict,
                 breakdown=breakdown,
@@ -195,7 +248,7 @@ def run_ai_scout(
     scored_items.sort(key=lambda item: item.ai_score, reverse=True)
     return AIScoutResponse(
         min_score=request.min_score,
-        evaluated_count=len(shortlist_items),
+        evaluated_count=evaluated_count,
         qualified_count=len(scored_items),
         highest_score_found=highest_score,
         items=scored_items,

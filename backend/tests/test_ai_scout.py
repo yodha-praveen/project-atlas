@@ -100,7 +100,7 @@ def test_ai_scout_ranks_out_of_100_and_filters_above_80(client, db_session):
     try:
         res = client.post(
             "/api/v1/recommendations/ai-scout",
-            json={"min_score": 80, "target_roles": ["Python Backend Engineer"]},
+            json={"min_score": 80, "target_roles": ["Backend Engineer"]},
             headers=headers,
         )
     finally:
@@ -116,3 +116,68 @@ def test_ai_scout_ranks_out_of_100_and_filters_above_80(client, db_session):
     assert body["items"][0]["opportunity"]["id"] == opp_high.id
     assert body["items"][0]["ai_score"] == 90
     assert body["items"][0]["breakdown"]["role_alignment"] == 19
+
+
+def test_ai_scout_batches_beyond_20_matching_jobs(client, db_session):
+    headers = _auth_and_profile(client, "scout-batch@example.com")
+    opps = []
+    for idx in range(25):
+        opp = Opportunity(
+            title=f"Backend Engineer #{idx}",
+            company_name=f"Startup {idx}",
+            opportunity_type="job",
+            work_mode="remote",
+            location="Bengaluru, India",
+            description="Python and FastAPI",
+            application_url=f"https://example.com/scout-batch-{idx}",
+        )
+        opps.append(opp)
+    db_session.add_all(opps)
+    db_session.commit()
+    for opp in opps:
+        db_session.refresh(opp)
+
+    batch_sizes: list[int] = []
+
+    class _BatchScoutAI:
+        def generate(self, instructions: str, data: str) -> str:
+            marker = "<shortlisted_opportunities>\n"
+            raw_list = data.split(marker, 1)[1].rsplit("\n</shortlisted_opportunities>", 1)[0]
+            batch = json.loads(raw_list)
+            batch_sizes.append(len(batch))
+            return json.dumps(
+                {
+                    "evaluations": [
+                        {
+                            "opportunity_id": item["opportunity_id"],
+                            "breakdown": {
+                                "role_alignment": 18 if idx == 0 else 12,
+                                "skill_overlap": 18 if idx == 0 else 12,
+                                "seniority_fit": 16,
+                                "proof_of_work": 16,
+                                "role_clarity": 16,
+                            },
+                            "verdict": "Evaluated in batch.",
+                            "matched_highlights": ["Python"],
+                            "missing_or_risks": [],
+                        }
+                        for idx, item in enumerate(batch)
+                    ]
+                }
+            )
+
+    app.dependency_overrides[get_ai_client] = lambda: _BatchScoutAI()
+    try:
+        res = client.post(
+            "/api/v1/recommendations/ai-scout",
+            json={"min_score": 80},
+            headers=headers,
+        )
+    finally:
+        app.dependency_overrides.pop(get_ai_client, None)
+
+    assert res.status_code == 200
+    body = res.json()
+    assert batch_sizes == [20, 5]
+    assert body["evaluated_count"] == 25
+    assert body["qualified_count"] == 2
