@@ -10,17 +10,19 @@ What is working today:
 
 - **Accounts & Security**: Argon2 password hashing, JWT access tokens, rotating refresh tokens (`/auth/refresh`, `/auth/logout`), forgot/reset password (`/auth/forgot-password`, `/auth/reset-password`), email verification (`/auth/verify-email`, `/auth/resend-verification`, optional `REQUIRE_EMAIL_VERIFICATION=true`), auth rate limiting, and `is_admin` role + `scripts/make_admin.py`
 - **Career Profile, PDF Resume Auto-Fill & GitHub Proof-of-Work**: Upload a PDF resume (`pypdf`, up to 5 MB) to auto-fill profile fields, link your GitHub username (`POST /profiles/me/github`) to extract up to 30 verified skills & top public repos from languages/READMEs, add a portfolio/CAD showcase URL, or opt in to a shareable public Proof-of-Work card (`/u/<handle>`)
-- **Opportunities, Startups, Freshness & Ghost-Job Signals**: Browse, search, and filter by `country`, `opportunity_type`, `work_mode`, `experience_level` (`fresher` / `experienced`), `posted_within_days` (`New (<48h)`, `Last 7d`, `Last 30d`), and `hide_stale` (45d+), plus `Core Engineering` badges, **Hiring Pulse & Ghost-Job Check** (`GET /opportunities/{id}/pulse`), startup-to-role linking, `closed_at` soft-closing, and admin API endpoints
+- **Opportunities, External URL Import, Freshness & Ghost-Job Signals**: Browse, search, and filter by `country`, `opportunity_type`, `work_mode`, `experience_level` (`fresher` / `experienced`), `posted_within_days` (`New (<48h)`, `Last 7d`, `Last 30d`), and `hide_stale` (45d+); **+ Import External Job** (`POST /opportunities/import-url`) to parse any Greenhouse, Lever, JSON-LD, or pasted JD URL; `Core Engineering` badges; **Hiring Pulse & Ghost-Job Check** (`GET /opportunities/{id}/pulse`); startup-to-role linking; and `closed_at` soft-closing
 - **"Am I Eligible?" & Backchannel Playbook**: Instant rule-based eligibility checks (`GET /opportunities/{id}/eligibility`) and a **Bypass the Black Hole** referral playbook (`GET /opportunities/{id}/backchannel`) with LinkedIn People search links and project-backed DM/cold-email templates
 - **Visual Kanban Pipeline & Outreach Tracker**: Drag-and-drop Kanban board (`Planned → Applied → Interviewing → Offer → Rejected / Withdrawn`) plus List View, deadline countdown badges (`Overdue`, `Due today`, `Closes in Xd`), `referral_contact`, `next_step`, `applied_date`, and `notes`
 - **Recommendations (Matching v2)**: Explainable 0–100 scoring with engineering-stream synonyms (`ml`/`machine learning`, `swe`/`software engineer`, `cad`, `vlsi`, `pcb`, etc.), verified GitHub skill matching, pre-filtering before ranking (`country`, `opportunity_type`, `work_mode`, `experience_level`, `posted_within_days`), persistent filter state, and a 5-minute TTL cache
-- **Data Ingestion & ATS Discovery**: CSV import (`scripts/import_data.py`), ATS board auto-discovery (`scripts/discover_ats.py`), and public feed sync (`scripts/fetch_feeds.py`) supporting **Greenhouse**, **Lever**, **Ashby**, **SmartRecruiters**, **Workable**, **Remotive**, **Arbeitnow**, and **Adzuna**, with `--preset india-core` (28 verified India & core-engineering boards), `--preset adzuna-india`, automatic `Startup` creation & linking, and auto-closing for disappeared postings
+- **Data Ingestion, Auto-Sync & Admin Health Dashboard**: CSV import (`scripts/import_data.py`), ATS board auto-discovery (`scripts/discover_ats.py`), and public feed sync (`scripts/fetch_feeds.py`) supporting **Greenhouse**, **Lever**, **Ashby**, **SmartRecruiters**, **Workable**, **Remotive**, **Arbeitnow**, and **Adzuna** (`--preset india-core`, `--preset adzuna-india`), plus an automated 12-hour background scheduler (`AUTO_SYNC_ENABLED`) and an admin-only `/admin` dashboard (`GET /admin/overview`, `POST /admin/sync-feeds`) with live sync history & failed-board diagnostics
 - **AI Career Copilot**: `GeminiAIClient` with prompt-fingerprint DB caching, per-user (20/24h) and global daily quota guards, and transient 5xx retry:
   - **Explain My Fit + Weekend Micro-Project** (`/opportunities/{id}/analysis` — fit summary, strengths, gaps, tailoring tips, and a 48-hour micro-project blueprint with an unlockable resume bullet)
   - **Tailor My Resume & 1-Page ATS PDF Export** (`/opportunities/{id}/tailor` — full structured resume draft, Print-to-PDF export, keyword fact-check guardrail, and recruiter outreach note)
+  - **Tailored Cover Letter & "Why Us?" Generator** (`/opportunities/{id}/cover-letter` — `concise`, `technical`, and `storytelling` tones with copy-ready ATS form answers grounded in your profile & GitHub repos)
   - **Interactive Interview Prep & Live Rubric Grading** (`/opportunities/{id}/interview-prep` and `/interview-prep/grade` — branch-specific questions, 1–10 answer grading with optional browser voice input, and an upgraded sample answer)
+- **Chrome Extension & Quick-Apply Copy Kit**: Manifest V3 **KinetRole Copilot** (`extension/`) for 1-click job import, ATS form auto-fill (stopping before Submit), and "Why Us?" filling, plus an in-app **Quick-Apply Copy Kit** on every opportunity page
 - **Notifications**: Opt-in email (SMTP) and Discord webhook digests for upcoming deadlines, follow-up reminders, and top matches (`scripts/send_notifications.py`), plus one-click unsubscribe
-- **Frontend & HTTPS Deployment**: Vite + React + TypeScript app with Caddy 2 automatic Let's Encrypt HTTPS reverse proxy (`docker/Caddyfile`) and pages for Login, Register, Forgot/Reset Password, Verify Email, Public Proof-of-Work (`/u/:slug`), Recommendations, Opportunities, Opportunity Detail, Startups, Saved, Applications (Kanban + List), Notifications, and Profile
+- **Frontend & HTTPS Deployment**: Vite + React + TypeScript app styled in **Midnight Aurora Glass** with the **Kinetic K-Arrow** logo, responsive mobile navbar, Caddy 2 automatic Let's Encrypt HTTPS reverse proxy (`docker/Caddyfile`), and pages for Login, Register, Forgot/Reset Password, Verify Email, Public Proof-of-Work (`/u/:slug`), Recommendations, Opportunities, Opportunity Detail, Startups, Saved, Applications (Kanban + List), Notifications, Profile, and Admin (`/admin`)
 
 ## Tech Stack
 
@@ -145,12 +147,14 @@ All list endpoints return a paginated envelope: `{"items": [...], "total": N, "l
 | `POST /api/v1/profiles/me/github` | Sync GitHub public repos & extract verified skills |
 | `GET /api/v1/profiles/public/{slug}` | Opt-in public Proof-of-Work engineering card (no auth required) |
 | `GET /api/v1/opportunities` | List open postings (`opportunity_type`, `work_mode`, `experience_level`, `country`, `posted_within_days`, `hide_stale`, `search`, `startup_id`, `include_closed`, `limit`, `offset`) |
+| `POST /api/v1/opportunities/import-url` | Import & deduplicate an external job URL (Greenhouse, Lever, JSON-LD, or manual JD text) |
 | `GET /api/v1/opportunities/{id}` | One opportunity |
 | `GET /api/v1/opportunities/{id}/eligibility` | Rule-based "Am I Eligible?" breakdown |
 | `GET /api/v1/opportunities/{id}/pulse` | Hiring Pulse & Ghost-Job risk breakdown |
 | `GET /api/v1/opportunities/{id}/backchannel` | Target contacts, LinkedIn search links & outreach templates |
 | `POST /api/v1/opportunities/{id}/analysis` | AI fit analysis + Weekend Micro-Project blueprint |
 | `POST /api/v1/opportunities/{id}/tailor` | Full 1-page tailored ATS resume draft, verified keywords & outreach note |
+| `POST /api/v1/opportunities/{id}/cover-letter` | Tailored cover letter & "Why Us?" ATS form answer (`concise`, `technical`, `storytelling`) |
 | `POST /api/v1/opportunities/{id}/interview-prep` | Stream-specific mock interview questions, rubrics & gap-closing plan |
 | `POST /api/v1/opportunities/{id}/interview-prep/grade` | Live 1–10 rubric grading & upgraded sample answer |
 | `GET /api/v1/recommendations` | Opportunities ranked 0–100 with match reasons (`country`, `opportunity_type`, `work_mode`, `experience_level`, `posted_within_days`, `limit`, `offset`) |
@@ -159,8 +163,17 @@ All list endpoints return a paginated envelope: `{"items": [...], "total": N, "l
 | `POST`, `GET /api/v1/applications`, `GET`/`PATCH`/`DELETE .../applications/{id}` | Track applications (`planned`, `applied`, `interviewing`, `offer`, `rejected`, `withdrawn`) + `deadline`, `referral_contact`, `next_step` |
 | `GET`, `PUT /api/v1/notifications/preferences` | Manage email/Discord digest preferences |
 | `GET /api/v1/notifications/unsubscribe?token=...` | One-click digest opt-out |
+| `GET /api/v1/admin/overview`, `POST /api/v1/admin/sync-feeds` | Admin-only health metrics, sync history & manual preset sync (`403` for non-admins) |
 | `POST`/`PATCH`/`DELETE /api/v1/admin/opportunities*` | Admin-only opportunity management (`403` for non-admins) |
 | `GET /health` | Health check |
+
+### Chrome Extension (`extension/`)
+
+Load the Manifest V3 **KinetRole Copilot** extension in Chrome/Edge/Brave:
+
+1. Open `chrome://extensions` and enable **Developer mode**.
+2. Click **Load unpacked** and select `extension/`.
+3. Sign in with your `https://kinetrole.duckdns.org` account to import external jobs, auto-fill ATS forms (stopping before Submit), or generate & fill *"Why Us?"* answers.
 
 ## Data Ingestion & Management
 
