@@ -385,3 +385,16 @@ def test_startups_target_roles_only_filter(client, db_session):
     filtered = client.get(URL, params={"target_roles_only": True}, headers=headers)
     assert filtered.status_code == 200
     assert [item["name"] for item in filtered.json()["items"]] == ["Ather Energy"]
+
+
+def test_seed_curated_startups_populates_over_100_and_is_idempotent(db_session):
+    from app.services.startup_seed_service import count_startups, seed_curated_startups
+
+    first = seed_curated_startups(db_session)
+    assert first >= 100
+    total = count_startups(db_session)
+    assert total >= 100
+
+    second = seed_curated_startups(db_session)
+    assert second == 0
+    assert count_startups(db_session) == total

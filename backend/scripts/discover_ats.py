@@ -25,6 +25,23 @@ def slugify_company(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", name.strip().lower())
 
 
+def slug_candidates(name: str) -> list[str]:
+    words = [w for w in re.split(r"[^a-z0-9]+", name.strip().lower()) if w]
+    if not words:
+        return []
+    joined = "".join(words)
+    hyphenated = "-".join(words)
+    candidates = [joined]
+    if hyphenated != joined:
+        candidates.append(hyphenated)
+    if len(words) > 1 and len(words[0]) >= 4:
+        candidates.append(words[0])
+    for suffix in ("hq", "ai", "labs", "tech", "india", "inc", "software"):
+        if not joined.endswith(suffix):
+            candidates.append(f"{joined}{suffix}")
+    return list(dict.fromkeys(candidates))
+
+
 def _count_jobs(provider: str, payload: object) -> int:
     if provider in ("greenhouse", "ashby", "workable") and isinstance(payload, dict):
         jobs = payload.get("jobs")
@@ -47,18 +64,19 @@ def discover_company_ats(
     *,
     fetch_json=fetch_json_url,
 ) -> tuple[FeedSource, int] | None:
-    slug = slugify_company(company_name)
-    if not slug:
+    slugs = slug_candidates(company_name)
+    if not slugs:
         return None
-    for provider in ATS_PROVIDERS:
-        source = FeedSource(provider=provider, board=slug, company_name=company_name.strip())
-        try:
-            payload = fetch_json(feed_url(source))
-        except FeedFetchError:
-            continue
-        count = _count_jobs(provider, payload)
-        if count > 0:
-            return source, count
+    for slug in slugs:
+        for provider in ATS_PROVIDERS:
+            source = FeedSource(provider=provider, board=slug, company_name=company_name.strip())
+            try:
+                payload = fetch_json(feed_url(source))
+            except FeedFetchError:
+                continue
+            count = _count_jobs(provider, payload)
+            if count > 0:
+                return source, count
     return None
 
 

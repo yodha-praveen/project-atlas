@@ -24,6 +24,7 @@ from app.services.feed_service import (
     sync_feed_source,
 )
 from app.services.linking_service import link_opportunities_to_startups
+from app.services.startup_seed_service import seed_curated_startups
 
 PRESET_FILES = {
     "india-core": "feeds_india_core.json",
@@ -173,6 +174,8 @@ def execute_sync_run(
                         "error": str(error),
                     }
                 )
+        if run.preset == "india-core":
+            seed_curated_startups(db)
         link_opportunities_to_startups(db)
     except Exception as exc:
         db.rollback()

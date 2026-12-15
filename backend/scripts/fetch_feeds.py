@@ -12,6 +12,7 @@ from app.services.feed_service import (
     sync_feed_source,
 )
 from app.services.linking_service import link_opportunities_to_startups
+from app.services.startup_seed_service import seed_curated_startups
 from app.services.sync_runner_service import ensure_startup_for_source
 
 
@@ -130,6 +131,8 @@ def main(argv=None) -> int:
                     f"({source.provider}/{source.board}): {error}"
                 )
         if not args.dry_run:
+            if args.preset == "india-core":
+                seed_curated_startups(db)
             link_opportunities_to_startups(db)
 
     return 1 if had_error else 0
