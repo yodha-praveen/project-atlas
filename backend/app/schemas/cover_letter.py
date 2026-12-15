@@ -28,7 +28,7 @@ class CoverLetterResponse(BaseModel):
         if not isinstance(value, list):
             return []
         return [
-            str(item).strip()[:200]
+            str(item).strip()[:240]
             for item in value
             if item is not None and str(item).strip()
-        ][:4]
+        ][:6]

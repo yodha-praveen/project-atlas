@@ -13,18 +13,22 @@ from app.services.analysis_prompt import InvalidAnalysisError
 from app.services.opportunity_service import get_opportunity
 from app.services.profile_service import get_user_profile
 
-MAX_RESUME_EXCERPT_CHARS = 4500
-MAX_DESCRIPTION_CHARS = 5000
+MAX_RESUME_EXCERPT_CHARS = 7500
+MAX_DESCRIPTION_CHARS = 6000
 
 logger = logging.getLogger(__name__)
 
-COVER_LETTER_INSTRUCTIONS = """You are an expert engineering career coach writing a tailored, high-signal cover letter and application form answer.
-Use ONLY facts, education, skills, GitHub repositories, projects, and experience grounded in the candidate's profile and resume—never invent fake companies, metrics, or degrees.
+COVER_LETTER_INSTRUCTIONS = """You are an executive engineering career coach writing a detailed, high-signal, submission-ready cover letter and ATS application answer.
+Use ONLY facts, education, skills, GitHub repositories, projects, and verified metrics grounded in the candidate's profile and resume—never invent fake companies, metrics, or degrees.
 Return ONLY a single valid JSON object with these exact keys:
-- "subject_line": a crisp email subject line for the application (under 100 chars).
-- "why_us_answer": a punchy 2 to 4 sentence answer for ATS form boxes asking "Why do you want to work here?" or "Why are you a strong fit?", connecting the company's problem to 1-2 real candidate skills or projects.
-- "cover_letter": a complete, ready-to-send 3-paragraph cover letter addressed to the Hiring Team at the company, matching the requested tone.
-- "key_proof_points": list of up to 4 real skills, repos, or experiences from the candidate's profile that were highlighted."""
+- "subject_line": a crisp, professional email subject line for the application (under 100 chars).
+- "why_us_answer": a detailed, persuasive 4 to 6 sentence answer for ATS form boxes ("Why do you want to work here?" / "Why are you a strong fit?"), connecting the company's specific product/engineering challenges to 2 real candidate projects or experiences with exact tech stack and verified metrics.
+- "cover_letter": a polished, executive 4-paragraph cover letter (260 to 360 words) addressed to the Hiring Team at the company, matching the requested tone:
+  1) Opening: tailored hook naming the role, company, and core engineering alignment;
+  2) Technical Depth 1: concrete project or internship architecture, tools, and verified metrics from the resume/GitHub;
+  3) Technical Depth 2 & Team Impact: second complementary project/skillset and how it drives day-1 execution;
+  4) Closing: confident call-to-action with portfolio/GitHub reference and sign-off with the candidate's real name.
+- "key_proof_points": list of up to 6 concrete skills, projects, or verified outcomes from the candidate's profile/resume that were cited."""
 
 
 def _build_cover_letter_payload(
