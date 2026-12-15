@@ -26,6 +26,8 @@ FeedProvider = Literal[
     "ashby",
     "smartrecruiters",
     "workable",
+    "recruitee",
+    "breezy",
     "adzuna",
     "remotive",
     "arbeitnow",
@@ -136,6 +138,10 @@ def board_source_prefix(source: FeedSource) -> str:
         return f"https://api.smartrecruiters.com/v1/companies/{source.board}/postings"
     if source.provider == "workable":
         return f"https://apply.workable.com/api/v1/widget/accounts/{source.board}"
+    if source.provider == "recruitee":
+        return f"https://{source.board}.recruitee.com/api/offers"
+    if source.provider == "breezy":
+        return f"https://{source.board}.breezy.hr/json"
     if source.provider == "adzuna":
         country = source.company_name.strip().lower() or "in"
         return f"https://api.adzuna.com/v1/api/jobs/{country}/search"
@@ -157,6 +163,10 @@ def feed_url(source: FeedSource) -> str:
     if source.provider == "smartrecruiters":
         return f"{prefix}?limit=100"
     if source.provider == "workable":
+        return prefix
+    if source.provider == "recruitee":
+        return prefix
+    if source.provider == "breezy":
         return prefix
     if source.provider == "adzuna":
         if not settings.adzuna_app_id.strip() or not settings.adzuna_app_key.strip():
@@ -503,6 +513,99 @@ def parse_workable_jobs(
     return rows
 
 
+def parse_recruitee_jobs(
+    source: FeedSource, payload: object
+) -> list[tuple[int, dict, None]]:
+    offers = payload.get("offers", []) if isinstance(payload, dict) else []
+    prefix = board_source_prefix(source)
+    rows: list[tuple[int, dict, None]] = []
+
+    for index, job in enumerate(offers, start=1):
+        title = (job.get("title") or "").strip()
+        app_url = (job.get("careers_url") or "").strip()
+        location = _clean_location(job.get("location"))
+        remote_flag = "remote" if job.get("remote") else None
+        description = strip_html(job.get("description") or job.get("requirements"))
+        posted_date = None
+        published_at = job.get("published_at") or job.get("created_at")
+        if isinstance(published_at, str) and len(published_at) >= 10:
+            try:
+                posted_date = datetime.fromisoformat(published_at[:10]).date()
+            except ValueError:
+                posted_date = None
+        rows.append(
+            (
+                index,
+                {
+                    "title": title,
+                    "company_name": source.company_name,
+                    "opportunity_type": infer_opportunity_type(
+                        title, job.get("employment_type_code")
+                    ),
+                    "location": location,
+                    "work_mode": infer_work_mode(remote_flag, location, description),
+                    "description": description,
+                    "source_url": f"{prefix}?job={job.get('id', index)}",
+                    "application_url": app_url,
+                    "posted_date": posted_date,
+                },
+                None,
+            )
+        )
+    return rows
+
+
+def parse_breezy_jobs(
+    source: FeedSource, payload: object
+) -> list[tuple[int, dict, None]]:
+    jobs = payload if isinstance(payload, list) else []
+    prefix = board_source_prefix(source)
+    rows: list[tuple[int, dict, None]] = []
+
+    for index, job in enumerate(jobs, start=1):
+        title = (job.get("name") or "").strip()
+        app_url = (job.get("url") or "").strip()
+        loc_obj = job.get("location") or {}
+        location = (
+            _clean_location(loc_obj.get("name"))
+            if isinstance(loc_obj, dict)
+            else None
+        )
+        remote_flag = (
+            "remote"
+            if isinstance(loc_obj, dict) and loc_obj.get("is_remote")
+            else None
+        )
+        comp = job.get("type") or {}
+        commitment = comp.get("name") if isinstance(comp, dict) else None
+        description = strip_html(job.get("description"))
+        posted_date = None
+        published = job.get("published_date")
+        if isinstance(published, str) and len(published) >= 10:
+            try:
+                posted_date = datetime.fromisoformat(published[:10]).date()
+            except ValueError:
+                posted_date = None
+        rows.append(
+            (
+                index,
+                {
+                    "title": title,
+                    "company_name": source.company_name,
+                    "opportunity_type": infer_opportunity_type(title, commitment),
+                    "location": location,
+                    "work_mode": infer_work_mode(remote_flag, location, description),
+                    "description": description,
+                    "source_url": f"{prefix}?job={job.get('id', index)}",
+                    "application_url": app_url,
+                    "posted_date": posted_date,
+                },
+                None,
+            )
+        )
+    return rows
+
+
 def sync_feed_source(
     db: Session,
     source: FeedSource,
@@ -522,6 +625,10 @@ def sync_feed_source(
         rows = parse_smartrecruiters_jobs(source, payload)
     elif source.provider == "workable":
         rows = parse_workable_jobs(source, payload)
+    elif source.provider == "recruitee":
+        rows = parse_recruitee_jobs(source, payload)
+    elif source.provider == "breezy":
+        rows = parse_breezy_jobs(source, payload)
     elif source.provider == "adzuna":
         rows = parse_adzuna_jobs(source, payload)
         close_missing = False

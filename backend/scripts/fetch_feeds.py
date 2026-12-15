@@ -49,6 +49,8 @@ def build_parser() -> argparse.ArgumentParser:
             "ashby",
             "smartrecruiters",
             "workable",
+            "recruitee",
+            "breezy",
             "adzuna",
             "remotive",
             "arbeitnow",

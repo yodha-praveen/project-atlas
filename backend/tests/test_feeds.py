@@ -345,3 +345,40 @@ def test_discover_company_ats():
     assert source.board == "acmeindia"
     assert count == 2
 
+
+
+def test_sync_recruitee_board(db_session):
+    source = FeedSource(provider="recruitee", board="acmecorp", company_name="Acme India")
+    payload = {
+        "offers": [
+            {
+                "id": 501,
+                "title": "Backend Engineer Intern",
+                "careers_url": "https://acmecorp.recruitee.com/o/backend-intern",
+                "location": "Bengaluru, India",
+                "remote": False,
+                "employment_type_code": "internship",
+                "description": "<p>Python and FastAPI</p>",
+                "published_at": "2026-12-10T10:00:00Z",
+            }
+        ]
+    }
+    res = sync_feed_source(db_session, source, fetch_json=lambda _u: payload)
+    assert res.created == 1
+
+
+def test_sync_breezy_board(db_session):
+    source = FeedSource(provider="breezy", board="betacorp", company_name="Beta Robotics")
+    payload = [
+        {
+            "id": "b1",
+            "name": "Robotics Software Engineer",
+            "url": "https://betacorp.breezy.hr/p/b1-robotics",
+            "location": {"name": "Pune, India", "is_remote": True},
+            "type": {"name": "Full-Time"},
+            "description": "<p>ROS2 and C++</p>",
+            "published_date": "2026-12-12T00:00:00Z",
+        }
+    ]
+    res = sync_feed_source(db_session, source, fetch_json=lambda _u: payload)
+    assert res.created == 1

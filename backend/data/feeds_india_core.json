@@ -138,5 +138,50 @@
     "provider": "ashby",
     "board": "skydio",
     "company_name": "Skydio"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "porter",
+    "company_name": "Porter"
+  },
+  {
+    "provider": "smartrecruiters",
+    "board": "cars24",
+    "company_name": "Cars24"
+  },
+  {
+    "provider": "ashby",
+    "board": "navi",
+    "company_name": "Navi"
+  },
+  {
+    "provider": "lever",
+    "board": "pocketfm",
+    "company_name": "Pocket FM"
+  },
+  {
+    "provider": "smartrecruiters",
+    "board": "whatfix",
+    "company_name": "Whatfix"
+  },
+  {
+    "provider": "greenhouse",
+    "board": "slice",
+    "company_name": "Slice"
+  },
+  {
+    "provider": "smartrecruiters",
+    "board": "upstox",
+    "company_name": "Upstox"
+  },
+  {
+    "provider": "lever",
+    "board": "mindtickle",
+    "company_name": "Mindtickle"
+  },
+  {
+    "provider": "ashby",
+    "board": "scaler",
+    "company_name": "Scaler"
   }
 ]

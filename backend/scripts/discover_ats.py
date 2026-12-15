@@ -10,7 +10,15 @@ from app.services.feed_service import (
     fetch_json_url,
 )
 
-ATS_PROVIDERS = ("greenhouse", "lever", "ashby", "smartrecruiters", "workable")
+ATS_PROVIDERS = (
+    "greenhouse",
+    "lever",
+    "ashby",
+    "smartrecruiters",
+    "workable",
+    "recruitee",
+    "breezy",
+)
 
 
 def slugify_company(name: str) -> str:
@@ -26,6 +34,11 @@ def _count_jobs(provider: str, payload: object) -> int:
     if provider == "smartrecruiters" and isinstance(payload, dict):
         content = payload.get("content")
         return len(content) if isinstance(content, list) else 0
+    if provider == "recruitee" and isinstance(payload, dict):
+        offers = payload.get("offers")
+        return len(offers) if isinstance(offers, list) else 0
+    if provider == "breezy" and isinstance(payload, list):
+        return len(payload)
     return 0
 
 

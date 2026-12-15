@@ -53,6 +53,10 @@ def careers_url_for_source(source: FeedSource) -> str:
         return f"https://jobs.smartrecruiters.com/{source.board}"
     if source.provider == "workable":
         return f"https://apply.workable.com/{source.board}"
+    if source.provider == "recruitee":
+        return f"https://{source.board}.recruitee.com"
+    if source.provider == "breezy":
+        return f"https://{source.board}.breezy.hr"
     return f"https://jobs.ashbyhq.com/{source.board}"
 
 
@@ -63,6 +67,8 @@ def ensure_startup_for_source(db: Session, source: FeedSource) -> None:
         "ashby",
         "smartrecruiters",
         "workable",
+        "recruitee",
+        "breezy",
     ):
         return
     if list_startups_by_name(db, source.company_name):
