@@ -618,58 +618,154 @@ export function OpportunityDetailPage() {
           </button>
         </div>
 
-        {showCopyKit && (
-          <div className="card sub-card stack">
-            <div className="item-header">
-              <div>
-                <strong>Quick-Apply Form Copy Kit</strong>
-                <div className="muted">
-                  1-click copy your profile fields into any external ATS form.
+        {showCopyKit && (() => {
+          const allSkills = Array.from(
+            new Set([
+              ...(profile?.skills ?? []),
+              ...(profile?.verified_skills ?? []),
+            ]),
+          );
+          const eduSummary = [
+            profile?.education ?? "",
+            profile?.graduation_year ? `Class of ${profile.graduation_year}` : "",
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          const topRepos = profile?.proof_of_work_summary?.top_repos ?? [];
+          const projectsSummary = topRepos
+            .slice(0, 4)
+            .map(
+              (r) =>
+                `${r.name}${r.language ? ` (${r.language})` : ""} — ${r.url}${r.description ? `: ${r.description}` : ""}`,
+            )
+            .join("\n");
+          const githubUrl = profile?.github_username
+            ? `https://github.com/${profile.github_username}`
+            : "";
+          const publicCardUrl =
+            profile?.is_public && profile?.public_slug
+              ? `${window.location.origin}/u/${profile.public_slug}`
+              : "";
+          const shortBio = [
+            user?.full_name ? `${user.full_name}` : "",
+            profile?.headline ? `— ${profile.headline}` : "",
+            eduSummary ? `(${eduSummary})` : "",
+            allSkills.length > 0
+              ? `Core skills: ${allSkills.slice(0, 8).join(", ")}.`
+              : "",
+            topRepos[0]
+              ? `Featured project: ${topRepos[0].name} (${topRepos[0].url}).`
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" ");
+
+          const kitItems = [
+            { label: "Full Name", value: user?.full_name || "" },
+            { label: "Email", value: user?.email || "" },
+            { label: "Location", value: profile?.location || "" },
+            { label: "Headline", value: profile?.headline || "" },
+            { label: "Education", value: eduSummary },
+            {
+              label: "Graduation Year",
+              value: profile?.graduation_year ? String(profile.graduation_year) : "",
+            },
+            {
+              label: "Target Roles",
+              value: (profile?.target_roles ?? []).join(", "),
+            },
+            { label: "Work Preference", value: profile?.remote_preference || "" },
+            { label: "GitHub URL", value: githubUrl },
+            { label: "Portfolio / URL", value: profile?.portfolio_url || "" },
+            { label: "Public Card URL", value: publicCardUrl },
+            { label: "All Skills", value: allSkills.join(", ") },
+            { label: "Top GitHub Projects", value: projectsSummary },
+            { label: "Short Intro / Bio", value: shortBio },
+          ].filter((item) => item.value);
+
+          const fullBundle = kitItems
+            .map((item) => `${item.label}:\n${item.value}`)
+            .join("\n\n");
+
+          return (
+            <div className="card sub-card stack">
+              <div className="item-header">
+                <div>
+                  <strong>Quick-Apply Form Copy Kit</strong>
+                  <div className="muted">
+                    1-click copy your full profile, education, skills, and GitHub
+                    projects into any external ATS form.
+                  </div>
                 </div>
-              </div>
-            </div>
-            <div className="badges">
-              {[
-                { label: "Name", value: user?.full_name || "" },
-                { label: "Email", value: user?.email || "" },
-                {
-                  label: "GitHub URL",
-                  value: profile?.github_username
-                    ? `https://github.com/${profile.github_username}`
-                    : "",
-                },
-                { label: "Portfolio URL", value: profile?.portfolio_url || "" },
-                {
-                  label: "Public Card",
-                  value:
-                    profile?.is_public && profile?.public_slug
-                      ? `${window.location.origin}/u/${profile.public_slug}`
-                      : "",
-                },
-                {
-                  label: "Top Skills",
-                  value: (profile?.skills ?? []).slice(0, 12).join(", "),
-                },
-              ]
-                .filter((item) => item.value)
-                .map((item) => (
+                {kitItems.length > 0 && (
                   <button
-                    key={item.label}
                     type="button"
-                    className="btn btn-secondary"
+                    className="btn btn-primary"
                     onClick={() => {
-                      navigator.clipboard?.writeText(item.value);
-                      setCopiedKitField(item.label);
+                      navigator.clipboard?.writeText(fullBundle);
+                      setCopiedKitField("__ALL__");
                     }}
                   >
-                    {copiedKitField === item.label
-                      ? `Copied ${item.label}!`
-                      : `Copy ${item.label}`}
+                    {copiedKitField === "__ALL__"
+                      ? "Copied Full Kit!"
+                      : "Copy All Details"}
                   </button>
-                ))}
+                )}
+              </div>
+              {kitItems.length === 0 ? (
+                <div className="muted">
+                  Complete your <Link to="/profile">Profile</Link> to populate
+                  Quick-Apply fields.
+                </div>
+              ) : (
+                <div className="row-2">
+                  {kitItems.map((item) => (
+                    <div
+                      key={item.label}
+                      className="card"
+                      style={{
+                        padding: "0.75rem 0.9rem",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "0.75rem",
+                      }}
+                    >
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: "0.82rem", fontWeight: 600 }}>
+                          {item.label}
+                        </div>
+                        <div
+                          className="muted"
+                          style={{
+                            fontSize: "0.82rem",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                          title={item.value}
+                        >
+                          {item.value}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ padding: "0.35rem 0.75rem", fontSize: "0.82rem" }}
+                        onClick={() => {
+                          navigator.clipboard?.writeText(item.value);
+                          setCopiedKitField(item.label);
+                        }}
+                      >
+                        {copiedKitField === item.label ? "Copied!" : "Copy"}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {trackNotice && <div className="alert-success">{trackNotice}</div>}
         {trackMutation.error && (
