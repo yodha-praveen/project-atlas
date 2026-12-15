@@ -1,9 +1,28 @@
-from pydantic import BaseModel,ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
 
 class UserCreate(BaseModel):
     email: EmailStr
     full_name: str
     password: str = Field(min_length=8, max_length=128)
+
+
+class UserUpdate(BaseModel):
+    full_name: str = Field(min_length=1, max_length=255)
+
+    @field_validator("full_name", mode="before")
+    @classmethod
+    def clean_full_name(cls, value):
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+    @field_validator("full_name")
+    @classmethod
+    def full_name_not_blank(cls, value: str) -> str:
+        if not value:
+            raise ValueError("full_name cannot be empty")
+        return value
 
 class UserLogin(BaseModel):
     email: EmailStr

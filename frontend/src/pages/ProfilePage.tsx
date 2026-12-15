@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useContext, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
 import type { ProfileResponse, ProfileUpdate } from "../api/types";
+import { AuthContext } from "../auth/useAuth";
 import {
   SearchableMultiSelect,
   SearchableSingleSelect,
@@ -22,6 +23,8 @@ function ProfileForm({
   isNew: boolean;
 }) {
   const queryClient = useQueryClient();
+  const auth = useContext(AuthContext);
+  const [fullName, setFullName] = useState(auth?.user?.full_name ?? "");
   const [headline, setHeadline] = useState(initial?.headline ?? "");
   const [targetRoles, setTargetRoles] = useState<string[]>(
     initial?.target_roles ?? [],
@@ -60,7 +63,14 @@ function ProfileForm({
   const [savedNotice, setSavedNotice] = useState(false);
 
   const mutation = useMutation({
-    mutationFn: (payload: ProfileUpdate) => atlasApi.updateProfile(payload),
+    mutationFn: async (payload: ProfileUpdate) => {
+      const trimmedName = fullName.trim();
+      if (auth?.user && trimmedName && trimmedName !== auth.user.full_name) {
+        await atlasApi.updateMe({ full_name: trimmedName });
+        await auth.refreshUser();
+      }
+      return atlasApi.updateProfile(payload);
+    },
     onSuccess: (updated) => {
       queryClient.setQueryData(["profile"], updated);
       queryClient.invalidateQueries({ queryKey: ["recommendations"] });
@@ -288,6 +298,25 @@ function ProfileForm({
       </div>
 
       <form onSubmit={handleSubmit} className="stack">
+        {auth?.user && (
+          <div className="row-2">
+            <label className="field">
+              <span>Full Name</span>
+              <input
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Your full name (shown on resumes & outreach)"
+              />
+            </label>
+            <label className="field">
+              <span>Account Email</span>
+              <input type="email" value={auth.user.email} disabled />
+            </label>
+          </div>
+        )}
+
         <label className="field">
           <span>Headline</span>
           <input

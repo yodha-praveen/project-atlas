@@ -31,6 +31,8 @@ import type {
   SavedOpportunityResponse,
   StartupResponse,
   TailorResponse,
+  UserResponse,
+  UserUpdate,
 } from "./types";
 
 function buildQuery(params: Record<string, string | number | boolean | undefined>) {
@@ -72,6 +74,12 @@ export const atlasApi = {
     }),
 
   getProfile: () => apiRequest<ProfileResponse>("/api/v1/profiles/me"),
+
+  updateMe: (data: UserUpdate) =>
+    apiRequest<UserResponse>("/api/v1/users/me", {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
 
   getPublicProfile: (slug: string) =>
     apiRequest<PublicProfileResponse>(`/api/v1/profiles/public/${encodeURIComponent(slug)}`, {

@@ -8,6 +8,10 @@ export type UserResponse = Schemas["UserResponse"] & {
   is_verified?: boolean;
 };
 
+export interface UserUpdate {
+  full_name: string;
+}
+
 export interface MessageResponse {
   detail: string;
 }

@@ -180,3 +180,31 @@ def test_users_me_with_invalid_token(client):
     )
 
     assert response.status_code == 401
+
+
+def test_patch_me_updates_full_name(client):
+    password = "TestPassword123"
+    client.post(
+        "/api/v1/users/",
+        json={"email": "rename-me@example.com", "full_name": "Praveen", "password": password},
+    )
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "rename-me@example.com", "password": password},
+    )
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    bad = client.patch("/api/v1/users/me", json={"full_name": "   "}, headers=headers)
+    assert bad.status_code == 422
+
+    res = client.patch(
+        "/api/v1/users/me",
+        json={"full_name": "Praveen Kumar"},
+        headers=headers,
+    )
+    assert res.status_code == 200
+    assert res.json()["full_name"] == "Praveen Kumar"
+
+    me = client.get("/api/v1/users/me", headers=headers)
+    assert me.status_code == 200
+    assert me.json()["full_name"] == "Praveen Kumar"

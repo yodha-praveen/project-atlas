@@ -5,7 +5,7 @@ from app.api.dependencies import get_current_user
 from app.core.rate_limit import rate_limit_auth
 from app.database.connection import get_db
 from app.models.user import User
-from app.schemas.user import UserCreate, UserResponse
+from app.schemas.user import UserCreate, UserResponse, UserUpdate
 from app.services.account_token_service import (
     get_notification_sender,
     send_verification_email,
@@ -47,4 +47,17 @@ def create_user(
 def get_my_profile(
     current_user: User = Depends(get_current_user),
     ):
+    return current_user
+
+
+@router.patch("/me", response_model=UserResponse)
+def update_my_user(
+    user_data: UserUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    current_user.full_name = user_data.full_name
+    db.add(current_user)
+    db.commit()
+    db.refresh(current_user)
     return current_user
