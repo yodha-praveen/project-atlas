@@ -98,3 +98,40 @@ def test_gemini_client_rejects_malformed_or_empty_responses(raw_response):
 
     with pytest.raises(AIProviderError):
         client.generate("inst", "data")
+
+
+def test_gemini_client_sets_specific_user_messages(monkeypatch):
+    from io import BytesIO
+    from urllib.error import HTTPError
+    from app.services.ai_client import (
+        AI_BUSY_MSG,
+        AI_INCOMPLETE_MSG,
+        AI_RATE_LIMIT_MSG,
+        AI_TIMEOUT_MSG,
+        format_ai_error_detail,
+    )
+    from app.services.analysis_prompt import InvalidAnalysisError
+
+    monkeypatch.setattr("app.services.ai_client.time.sleep", lambda _s: None)
+
+    for code, expected in [
+        (503, AI_BUSY_MSG),
+        (429, AI_RATE_LIMIT_MSG),
+    ]:
+        def http_fail(_req, _timeout, err_code=code):
+            raise HTTPError("https://example.com", err_code, "err", {}, BytesIO())
+
+        client = GeminiAIClient(api_key="secret-key", transport=http_fail)
+        with pytest.raises(AIProviderError) as exc_info:
+            client.generate("inst", "data")
+        assert format_ai_error_detail(exc_info.value) == expected
+
+    timeout_client = GeminiAIClient(
+        api_key="secret-key",
+        transport=lambda _r, _t: (_ for _ in ()).throw(TimeoutError()),
+    )
+    with pytest.raises(AIProviderError) as exc_info:
+        timeout_client.generate("inst", "data")
+    assert format_ai_error_detail(exc_info.value) == AI_TIMEOUT_MSG
+
+    assert format_ai_error_detail(InvalidAnalysisError("bad json")) == AI_INCOMPLETE_MSG

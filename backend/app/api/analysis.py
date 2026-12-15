@@ -16,6 +16,7 @@ from app.services.ai_client import (
     AIClient,
     AIProviderError,
     AIUnavailableError,
+    format_ai_error_detail,
     get_ai_client,
 )
 from app.services.analysis_prompt import InvalidAnalysisError
@@ -71,10 +72,10 @@ def analyze_my_fit(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="AI analysis is not configured.",
         )
-    except (AIProviderError, InvalidAnalysisError):
+    except (AIProviderError, InvalidAnalysisError) as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="The AI service could not produce an analysis. Try again later.",
+            detail=format_ai_error_detail(exc),
         )
 
 
@@ -112,10 +113,10 @@ def tailor_my_resume(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="AI tailoring is not configured.",
         )
-    except (AIProviderError, InvalidAnalysisError):
+    except (AIProviderError, InvalidAnalysisError) as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="The AI service could not tailor your resume. Try again later.",
+            detail=format_ai_error_detail(exc),
         )
 
 
@@ -148,10 +149,10 @@ def prepare_for_interview(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="AI interview prep is not configured.",
         )
-    except (AIProviderError, InvalidAnalysisError):
+    except (AIProviderError, InvalidAnalysisError) as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="The AI service could not generate interview prep. Try again later.",
+            detail=format_ai_error_detail(exc),
         )
 
 
@@ -180,10 +181,10 @@ def grade_my_interview_answer(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="AI grading is not configured.",
         )
-    except (AIProviderError, InvalidAnalysisError):
+    except (AIProviderError, InvalidAnalysisError) as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="The AI service could not grade your answer. Try again later.",
+            detail=format_ai_error_detail(exc),
         )
 
 
@@ -218,8 +219,8 @@ def create_cover_letter(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="AI cover letter generator is not configured.",
         )
-    except (AIProviderError, InvalidAnalysisError):
+    except (AIProviderError, InvalidAnalysisError) as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="The AI service could not generate a cover letter. Try again later.",
+            detail=format_ai_error_detail(exc),
         )

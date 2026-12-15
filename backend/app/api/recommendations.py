@@ -12,6 +12,7 @@ from app.services.ai_client import (
     AIClient,
     AIProviderError,
     AIUnavailableError,
+    format_ai_error_detail,
     get_ai_client,
 )
 from app.services.ai_scout_service import run_ai_scout
@@ -76,8 +77,8 @@ def ai_scout_recommendations(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="AI Scout is not configured.",
         )
-    except (AIProviderError, InvalidAnalysisError):
+    except (AIProviderError, InvalidAnalysisError) as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="The AI service could not score opportunities right now. Try again later.",
+            detail=format_ai_error_detail(exc),
         )
