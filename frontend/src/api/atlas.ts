@@ -182,6 +182,7 @@ export const atlasApi = {
     search?: string;
     country?: string;
     experience_level?: string;
+    target_roles_only?: boolean;
   }) =>
     apiRequest<Paginated<StartupResponse>>(
       `/api/v1/startups${buildQuery(params)}`,

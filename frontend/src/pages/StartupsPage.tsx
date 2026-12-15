@@ -13,10 +13,11 @@ export function StartupsPage() {
   const [isHiring, setIsHiring] = useState("");
   const [country, setCountry] = useState("");
   const [experienceLevel, setExperienceLevel] = useState("");
+  const [targetRolesOnly, setTargetRolesOnly] = useState(false);
   const [offset, setOffset] = useState(0);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["startups", { search, fundingStage, isHiring, country, experienceLevel, offset }],
+    queryKey: ["startups", { search, fundingStage, isHiring, country, experienceLevel, targetRolesOnly, offset }],
     queryFn: () =>
       atlasApi.listStartups({
         limit: PAGE_SIZE,
@@ -26,6 +27,7 @@ export function StartupsPage() {
         is_hiring: isHiring || undefined,
         country: country || undefined,
         experience_level: experienceLevel || undefined,
+        target_roles_only: targetRolesOnly,
       }),
   });
 
@@ -93,6 +95,17 @@ export function StartupsPage() {
             <option value="fresher">Fresher / Entry-level</option>
             <option value="experienced">Experienced / Senior</option>
           </select>
+          <label className="checkbox-inline">
+            <input
+              type="checkbox"
+              checked={targetRolesOnly}
+              onChange={(e) => {
+                setTargetRolesOnly(e.target.checked);
+                setOffset(0);
+              }}
+            />
+            Hiring for My Target Roles
+          </label>
         </div>
       </div>
 

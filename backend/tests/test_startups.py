@@ -338,3 +338,50 @@ def test_get_startup_by_website(db_session):
     )
 
     assert missing is None
+
+
+def test_startups_target_roles_only_filter(client, db_session):
+    from app.models.opportunity import Opportunity
+
+    headers = register_and_login(client, "startup-roles@example.com")
+    client.put(
+        "/api/v1/profiles/me",
+        json={"target_roles": ["Embedded Engineer"], "skills": ["C"]},
+        headers=headers,
+    )
+
+    s_match = create_startup(
+        db_session,
+        StartupCreate(name="Ather Energy", website="https://ather.example.com", is_hiring=True),
+    )
+    s_other = create_startup(
+        db_session,
+        StartupCreate(name="Other Startup", website="https://other.example.com", is_hiring=True),
+    )
+    db_session.add_all(
+        [
+            Opportunity(
+                title="Embedded Engineer Intern",
+                company_name="Ather Energy",
+                opportunity_type="internship",
+                application_url="https://ather.example.com/jobs/1",
+                startup_id=s_match.id,
+            ),
+            Opportunity(
+                title="Sales Executive",
+                company_name="Other Startup",
+                opportunity_type="job",
+                application_url="https://other.example.com/jobs/1",
+                startup_id=s_other.id,
+            ),
+        ]
+    )
+    db_session.commit()
+
+    all_res = client.get(URL, headers=headers)
+    assert all_res.status_code == 200
+    assert all_res.json()["total"] == 2
+
+    filtered = client.get(URL, params={"target_roles_only": True}, headers=headers)
+    assert filtered.status_code == 200
+    assert [item["name"] for item in filtered.json()["items"]] == ["Ather Energy"]
