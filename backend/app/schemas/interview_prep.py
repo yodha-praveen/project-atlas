@@ -1,23 +1,40 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.common import UTCDatetime
 
-MAX_FOCUS_AREAS = 6
-MAX_QUESTIONS = 6
-MAX_ROADMAP_STEPS = 4
+MAX_FOCUS_AREAS = 8
+MAX_QUESTIONS = 9
+MAX_ROADMAP_STEPS = 6
+
+QuestionDifficulty = Literal["easy", "medium", "advanced"]
 
 
 class InterviewQuestion(BaseModel):
     question: str
     category: str
+    difficulty: QuestionDifficulty = "medium"
     what_interviewer_looks_for: str
 
     @field_validator("question", "category", "what_interviewer_looks_for", mode="before")
     @classmethod
     def clean_text(cls, value):
         if isinstance(value, str):
-            return value.strip()[:500]
+            return value.strip()[:800]
         return value
+
+    @field_validator("difficulty", mode="before")
+    @classmethod
+    def normalize_difficulty(cls, value):
+        if not isinstance(value, str):
+            return "medium"
+        norm = value.strip().lower()
+        if norm in ("easy", "beginner", "basic"):
+            return "easy"
+        if norm in ("advanced", "hard", "senior", "expert"):
+            return "advanced"
+        return "medium"
 
     @field_validator("question", "what_interviewer_looks_for")
     @classmethod
@@ -29,14 +46,23 @@ class InterviewQuestion(BaseModel):
 
 class PrepRoadmapStep(BaseModel):
     topic: str
+    timeframe: str = ""
     action: str
+    deliverable: str = ""
 
-    @field_validator("topic", "action", mode="before")
+    @field_validator("topic", "timeframe", mode="before")
     @classmethod
-    def clean_text(cls, value):
+    def clean_short(cls, value):
         if isinstance(value, str):
-            return value.strip()[:400]
-        return value
+            return value.strip()[:160]
+        return "" if value is None else str(value).strip()[:160]
+
+    @field_validator("action", "deliverable", mode="before")
+    @classmethod
+    def clean_long(cls, value):
+        if isinstance(value, str):
+            return value.strip()[:900]
+        return "" if value is None else str(value).strip()[:900]
 
     @field_validator("topic", "action")
     @classmethod

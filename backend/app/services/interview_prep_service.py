@@ -31,29 +31,36 @@ from app.services.profile_service import get_user_profile
 DAILY_PREP_LIMIT = 20
 LIMIT_WINDOW = timedelta(hours=24)
 MAX_DESCRIPTION_CHARS = 6000
-MAX_RESUME_SNIPPET_CHARS = 3000
+MAX_RESUME_SNIPPET_CHARS = 4500
 
-INTERVIEW_PREP_INSTRUCTIONS = """You are an engineering interview coach preparing a candidate for a specific role.
-Tailor the technical depth and terminology to the candidate's engineering stream/education (e.g., CS/IT DSA & system design, ECE/VLSI RTL/STA/embedded, Mechanical CAD/FEA/GD&T/thermo, Civil structural/codes, etc.) and the job description.
+INTERVIEW_PREP_INSTRUCTIONS = """You are a senior engineering hiring manager and interview coach preparing a candidate for a specific role.
+Tailor the technical depth and terminology to the candidate's engineering stream/education (e.g., CS/IT DSA & system design, ECE/VLSI RTL/STA/embedded, Mechanical CAD/FEA/GD&T/thermo, Civil structural/codes, etc.), their real projects/GitHub repos, and the job description.
 Return ONLY a single valid JSON object with these exact keys:
-- "focus_areas": list of 3 to 6 core topics the candidate should review for this role.
-- "questions": list of 4 to 6 realistic interview questions, each an object with:
-  - "question": the interview question
+- "focus_areas": list of 4 to 8 core technical and domain topics the candidate should review for this role.
+- "questions": list of 9 realistic, high-signal interview questions (3 "easy", 3 "medium", and 3 "advanced"), ordered from easy to advanced, each an object with:
+  - "question": crisp, specific interview question (referencing real tools, architecture, or candidate projects where helpful)
+  - "difficulty": exactly one of "easy", "medium", or "advanced" (3 easy foundational questions, 3 medium applied/debugging/project-deep-dive questions, 3 advanced system-design/scaling/optimization questions)
   - "category": one of "technical", "system_or_domain", or "behavioral"
-  - "what_interviewer_looks_for": concise rubric of key points a strong answer covers
-- "gap_closing_plan": list of 2 to 4 concrete 1-2 week study or micro-project steps to close any skill gaps before the interview, each an object with:
-  - "topic": short topic name
-  - "action": specific, practical action the candidate can take."""
+  - "what_interviewer_looks_for": detailed rubric listing the exact concepts, trade-offs, and metrics a top candidate covers
+- "gap_closing_plan": list of 4 to 6 detailed, practical study and hands-on prep steps to close skill gaps before the interview, each an object with:
+  - "topic": specific skill or gap topic
+  - "timeframe": concrete schedule window (e.g., "Days 1-2", "Days 3-4", "Weekend Sprint")
+  - "action": detailed step-by-step study/implementation instructions referencing exact concepts, patterns, or tools from the job description
+  - "deliverable": concrete proof or mini-artifact the candidate should produce to verify readiness."""
 
 
 def _build_prep_data(profile: Profile, opportunity: Opportunity) -> str:
     match = score_opportunity(profile, opportunity)
+    pow_summary = getattr(profile, "proof_of_work_summary", None) or {}
+    top_repos = pow_summary.get("top_repos") if isinstance(pow_summary, dict) else []
     candidate = {
         "headline": profile.headline,
         "education_stream": profile.education,
         "graduation_year": profile.graduation_year,
         "target_roles": profile.target_roles,
         "skills": profile.skills,
+        "verified_github_skills": getattr(profile, "verified_skills", None) or [],
+        "top_github_repos": (top_repos or [])[:4],
         "matched_skills": match.matched_skills,
         "resume_excerpt": (profile.resume_text or "")[:MAX_RESUME_SNIPPET_CHARS] or None,
     }

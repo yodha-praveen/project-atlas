@@ -12,6 +12,7 @@ import type {
   InterviewAnswerGrade,
   InterviewPrepResponse,
   InterviewQuestion,
+  QuestionDifficulty,
   TailoredResumeDraft,
   TailorResponse,
 } from "../api/types";
@@ -231,10 +232,25 @@ function PracticeQuestionCard({
     ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
 
   return (
-    <div className="card stack">
+    <div className="card sub-card stack">
       <div className="item-header">
         <strong>{q.question}</strong>
-        <span className="badge">{q.category}</span>
+        <div className="badges">
+          {q.difficulty && (
+            <span
+              className={`badge ${
+                q.difficulty === "easy"
+                  ? "badge-success"
+                  : q.difficulty === "advanced"
+                    ? "badge-danger"
+                    : "badge-warn"
+              }`}
+            >
+              {q.difficulty}
+            </span>
+          )}
+          <span className="badge">{q.category}</span>
+        </div>
       </div>
       <p className="muted" style={{ margin: 0 }}>
         <strong>What interviewers look for:</strong> {q.what_interviewer_looks_for}
@@ -331,6 +347,7 @@ export function OpportunityDetailPage() {
   const [backchannel, setBackchannel] = useState<BackchannelResponse | null>(null);
   const [coverLetter, setCoverLetter] = useState<CoverLetterResponse | null>(null);
   const [coverTone, setCoverTone] = useState<CoverLetterTone>("concise");
+  const [prepDifficulty, setPrepDifficulty] = useState<"all" | QuestionDifficulty>("all");
   const [copiedNote, setCopiedNote] = useState(false);
   const [copiedBullet, setCopiedBullet] = useState(false);
   const [copiedDm, setCopiedDm] = useState(false);
@@ -993,27 +1010,65 @@ export function OpportunityDetailPage() {
             </div>
           )}
           <div>
-            <h4>Practice Questions</h4>
+            <div className="item-header" style={{ marginBottom: "0.75rem" }}>
+              <h4 style={{ margin: 0 }}>Practice Questions</h4>
+              <div className="badges">
+                {(["all", "easy", "medium", "advanced"] as const).map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    className={`btn ${prepDifficulty === lvl ? "btn-primary" : "btn-secondary"}`}
+                    style={{ padding: "0.3rem 0.75rem", fontSize: "0.82rem" }}
+                    onClick={() => setPrepDifficulty(lvl)}
+                  >
+                    {lvl === "all"
+                      ? `All (${interviewPrep.prep.questions.length})`
+                      : `${lvl[0].toUpperCase()}${lvl.slice(1)} (${
+                          interviewPrep.prep.questions.filter(
+                            (q) => (q.difficulty ?? "medium") === lvl,
+                          ).length
+                        })`}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="stack">
-              {interviewPrep.prep.questions.map((q, idx) => (
-                <PracticeQuestionCard
-                  key={idx}
-                  opportunityId={opportunityId}
-                  q={q}
-                />
-              ))}
+              {interviewPrep.prep.questions
+                .filter(
+                  (q) =>
+                    prepDifficulty === "all" ||
+                    (q.difficulty ?? "medium") === prepDifficulty,
+                )
+                .map((q, idx) => (
+                  <PracticeQuestionCard
+                    key={`${q.question.slice(0, 24)}-${idx}`}
+                    opportunityId={opportunityId}
+                    q={q}
+                  />
+                ))}
             </div>
           </div>
           {interviewPrep.prep.gap_closing_plan.length > 0 && (
-            <div>
-              <h4>Gap-Closing Prep Plan</h4>
-              <ul>
+            <div className="stack">
+              <h4 style={{ margin: 0 }}>Detailed Gap-Closing Prep Plan</h4>
+              <div className="stack">
                 {interviewPrep.prep.gap_closing_plan.map((step, idx) => (
-                  <li key={idx}>
-                    <strong>{step.topic}:</strong> {step.action}
-                  </li>
+                  <div key={idx} className="card sub-card stack">
+                    <div className="item-header">
+                      <strong>{step.topic}</strong>
+                      {step.timeframe && (
+                        <span className="badge badge-warn">{step.timeframe}</span>
+                      )}
+                    </div>
+                    <p style={{ margin: 0 }}>{step.action}</p>
+                    {step.deliverable && (
+                      <div className="muted" style={{ fontSize: "0.9rem" }}>
+                        <strong>Deliverable:</strong> {step.deliverable}
+                      </div>
+                    )}
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
           )}
         </div>

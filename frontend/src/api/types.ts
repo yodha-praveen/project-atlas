@@ -126,15 +126,20 @@ export interface TailorResponse {
   tailoring: TailorContent;
 }
 
+export type QuestionDifficulty = "easy" | "medium" | "advanced";
+
 export interface InterviewQuestion {
   question: string;
   category: string;
+  difficulty?: QuestionDifficulty;
   what_interviewer_looks_for: string;
 }
 
 export interface PrepRoadmapStep {
   topic: string;
+  timeframe?: string;
   action: string;
+  deliverable?: string;
 }
 
 export interface InterviewPrepContent {

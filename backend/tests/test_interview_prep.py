@@ -83,20 +83,30 @@ def test_interview_prep_generates_stream_specific_plan_and_caches(client, db_ses
             "focus_areas": ["SolidWorks Assemblies", "ANSYS FEA", "GD&T"],
             "questions": [
                 {
+                    "question": "What is the difference between unilateral and bilateral GD&T tolerances?",
+                    "category": "technical",
+                    "difficulty": "easy",
+                    "what_interviewer_looks_for": "Clear definition and drawing callout example.",
+                },
+                {
                     "question": "How do you validate boundary conditions in an FEA simulation of a battery bracket?",
                     "category": "technical",
+                    "difficulty": "medium",
                     "what_interviewer_looks_for": "Constraints, load paths, mesh convergence, and factor of safety checks.",
                 },
                 {
-                    "question": "Tell me about a design trade-off you made between weight and manufacturability.",
-                    "category": "behavioral",
-                    "what_interviewer_looks_for": "Clear STAR structure with measurable impact.",
+                    "question": "How would you redesign an EV battery enclosure to pass vibration & thermal shock while cutting 15% mass?",
+                    "category": "system_or_domain",
+                    "difficulty": "advanced",
+                    "what_interviewer_looks_for": "Modal analysis, rib stiffeners, material trade-offs, and DFM.",
                 },
             ],
             "gap_closing_plan": [
                 {
-                    "topic": "ANSYS FEA",
-                    "action": "Run a static structural modal analysis on a SolidWorks bracket assembly and document stress hotspots.",
+                    "topic": "ANSYS Structural FEA",
+                    "timeframe": "Days 1-3",
+                    "action": "Run static & modal FEA on a bracket assembly with mesh convergence study.",
+                    "deliverable": "2-page PDF simulation report with safety factor plots.",
                 }
             ],
         }
@@ -109,7 +119,14 @@ def test_interview_prep_generates_stream_specific_plan_and_caches(client, db_ses
     body = first.json()
     assert body["cached"] is False
     assert "ANSYS FEA" in body["prep"]["focus_areas"]
-    assert len(body["prep"]["questions"]) == 2
+    assert [q["difficulty"] for q in body["prep"]["questions"]] == [
+        "easy",
+        "medium",
+        "advanced",
+    ]
+    assert body["prep"]["gap_closing_plan"][0]["timeframe"] == "Days 1-3"
+    assert body["prep"]["gap_closing_plan"][0]["deliverable"]
+    assert len(body["prep"]["questions"]) == 3
     assert "B.Tech in Mechanical Engineering" in fake_ai.calls[0][1]
 
     calls_after_first = len(fake_ai.calls)
