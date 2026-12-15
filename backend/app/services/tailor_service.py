@@ -30,21 +30,27 @@ MAX_DESCRIPTION_CHARS = 6000
 
 logger = logging.getLogger(__name__)
 
-TAILOR_INSTRUCTIONS = """You are an expert engineering career coach tailoring a candidate's real resume for a specific job posting.
-Use ONLY facts, companies, projects, education, links, and skills grounded in the candidate's resume—never invent fake experience, companies, or metrics.
+TAILOR_INSTRUCTIONS = """You are an executive engineering career coach and ATS resume specialist tailoring a candidate's real resume for a specific job posting.
+Use ONLY facts, companies, projects, education, links, metrics, and skills grounded in the candidate's resume or verified GitHub profile—never invent fake experience, companies, or numbers.
 Return ONLY a single valid JSON object with these exact keys:
-- "tailored_bullets": list of 3 to 5 strong, action-verb resume bullet points rewritten to highlight the candidate's relevant experience using the job's terminology.
-- "keywords_to_highlight": list of up to 8 relevant technical keywords or tools from the job description that match or belong on their resume.
-- "outreach_note": a concise 2 to 4 sentence cold-email or LinkedIn referral note to a recruiter or hiring manager for this specific role.
-- "resume_draft": a complete, submission-ready 1-page ATS resume built from the candidate's real resume and tailored to this job, with keys:
+- "tailored_bullets": list of 4 to 6 detailed, high-impact resume bullet points following the formula:
+  [Strong Action Verb] + [Specific Technical Work / Architecture / Tools from Candidate's Projects or Experience] + [Exact Verified Metrics, Scale, or Concrete Engineering Outcome from Resume].
+  Every bullet must highlight real project depth (APIs, protocols, algorithms, hardware, latency, accuracy, throughput, test coverage, or user/data scale actually present in the resume) and mirror the target job's terminology.
+- "keywords_to_highlight": list of up to 10 relevant technical keywords or tools from the job description that match or belong on their resume.
+- "outreach_note": a detailed, ready-to-send Recruiter / Hiring-Manager / Referral outreach message (130 to 220 words) formatted cleanly with:
+  1) A crisp Subject line ("Subject: ..."),
+  2) A personalized opening referencing the exact role & company,
+  3) Two concrete project/experience proof points with real metrics and tech stack from the candidate's resume/GitHub, and
+  4) A polite closing asking for a brief chat or referral.
+- "resume_draft": a complete, executive-grade, submission-ready 1-page ATS resume built from the candidate's real resume and tailored to this job, with keys:
   - "phone": string or null (from resume, or null)
-  - "links": list of up to 4 profile/portfolio URLs from resume (e.g. GitHub, LinkedIn)
-  - "professional_summary": 2 to 3 sentence summary tailored to this role
+  - "links": list of up to 4 profile/portfolio URLs from resume or GitHub/portfolio (e.g. GitHub, LinkedIn, Portfolio)
+  - "professional_summary": crisp 3 to 4 sentence executive summary highlighting engineering domain, core stack, and flagship project/internship impact tailored to this role
   - "education_entries": list of {"degree": str, "institution": str, "year": str, "details": str}
-  - "experience": list of {"role": str, "company": str, "duration": str, "bullets": list[str]} (empty list if none in resume)
-  - "projects": list of {"name": str, "tech_stack": str, "bullets": list[str]}
-  - "skills_grouped": list of {"category": str, "items": list[str]}
-  - "achievements": list of up to 5 certifications or achievements from resume (empty list if none)."""
+  - "experience": list of {"role": str, "company": str, "duration": str, "bullets": list[str]} with 2 to 4 detailed, metric-backed bullets per role (empty list if none in resume)
+  - "projects": list of {"name": str, "tech_stack": str, "bullets": list[str]} with 2 to 4 detailed, metric-backed bullets per project explaining what was built, how it works, and measurable results
+  - "skills_grouped": list of {"category": str, "items": list[str]} (cleanly grouped e.g. Languages, Frameworks & Tools, Core/Hardware, Databases & Cloud)
+  - "achievements": list of up to 5 certifications, hackathon wins, or achievements from resume (empty list if none)."""
 
 
 class ResumeRequiredError(Exception):
@@ -54,6 +60,18 @@ class ResumeRequiredError(Exception):
 def _build_tailor_data(profile: Profile, opportunity: Opportunity) -> str:
     resume_snippet = (profile.resume_text or "")[:MAX_RESUME_TAILOR_CHARS]
     description = (opportunity.description or "")[:MAX_DESCRIPTION_CHARS]
+    pow_summary = getattr(profile, "proof_of_work_summary", None) or {}
+    top_repos = pow_summary.get("top_repos") if isinstance(pow_summary, dict) else []
+    candidate_context = {
+        "headline": profile.headline,
+        "education": profile.education,
+        "graduation_year": profile.graduation_year,
+        "skills": profile.skills or [],
+        "verified_github_skills": getattr(profile, "verified_skills", None) or [],
+        "github_username": getattr(profile, "github_username", None),
+        "portfolio_url": getattr(profile, "portfolio_url", None),
+        "top_github_repos": (top_repos or [])[:4],
+    }
     posting = {
         "title": opportunity.title,
         "company": opportunity.company_name,
@@ -64,6 +82,7 @@ def _build_tailor_data(profile: Profile, opportunity: Opportunity) -> str:
     }
     return (
         f"<resume>\n{resume_snippet}\n</resume>\n\n"
+        f"<candidate_context>\n{json.dumps(candidate_context, ensure_ascii=True, indent=2)}\n</candidate_context>\n\n"
         f"<opportunity>\n{json.dumps(posting, ensure_ascii=True, indent=2)}\n</opportunity>"
     )
 
@@ -91,6 +110,7 @@ def _verify_keywords_against_resume(
             profile.headline or "",
             profile.education or "",
             *(profile.skills or []),
+            *(getattr(profile, "verified_skills", None) or []),
         ]
     ).lower()
 

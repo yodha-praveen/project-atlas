@@ -2,11 +2,11 @@ from pydantic import BaseModel, field_validator
 
 from app.schemas.common import UTCDatetime
 
-MAX_BULLETS = 5
-MAX_BULLET_LENGTH = 350
-MAX_KEYWORDS = 8
+MAX_BULLETS = 6
+MAX_BULLET_LENGTH = 500
+MAX_KEYWORDS = 10
 MAX_KEYWORD_LENGTH = 80
-MAX_OUTREACH_LENGTH = 1000
+MAX_OUTREACH_LENGTH = 2200
 
 
 def _clean_list(value, max_items: int, max_len: int):

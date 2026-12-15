@@ -46,9 +46,14 @@ function openTailoredPrintSheet(params: {
   const d = params.draft;
   const contactParts = [
     d?.phone ? escapeHtml(d.phone) : "",
-    params.email ? escapeHtml(params.email) : "",
+    params.email ? `<a href="mailto:${escapeHtml(params.email)}">${escapeHtml(params.email)}</a>` : "",
     params.location ? escapeHtml(params.location) : "",
-    ...(d?.links ?? []).map((link) => escapeHtml(link)),
+    ...(d?.links ?? []).map((link) => {
+      const safe = escapeHtml(link);
+      return /^https?:\/\//i.test(link)
+        ? `<a href="${safe}" target="_blank" rel="noreferrer">${safe.replace(/^https?:\/\/(www\.)?/i, "")}</a>`
+        : safe;
+    }),
   ].filter(Boolean);
 
   const summaryHtml = d?.professional_summary
@@ -129,21 +134,22 @@ function openTailoredPrintSheet(params: {
   <style>
     @page { size: letter; margin: 0; }
     * { box-sizing: border-box; }
-    body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: #111827; max-width: 780px; margin: 24px auto; padding: 0 20px; line-height: 1.38; font-size: 10.5pt; }
-    header { text-align: center; margin-bottom: 10px; }
-    h1 { font-size: 20pt; margin: 0 0 4px; letter-spacing: 0.02em; }
-    .contact { font-size: 9.5pt; color: #374151; }
-    section { margin-top: 10px; }
-    h2 { font-size: 10.5pt; text-transform: uppercase; letter-spacing: 0.07em; border-bottom: 1.5px solid #111827; padding-bottom: 2px; margin: 0 0 6px; }
-    .entry { margin-bottom: 7px; }
+    body { font-family: "Inter", "Segoe UI", Arial, Helvetica, sans-serif; color: #111827; max-width: 790px; margin: 22px auto; padding: 0 20px; line-height: 1.36; font-size: 10pt; }
+    header { text-align: center; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid #111827; }
+    h1 { font-size: 19pt; font-weight: 700; margin: 0 0 4px; letter-spacing: 0.03em; text-transform: uppercase; }
+    .contact { font-size: 9.2pt; color: #374151; }
+    .contact a { color: #1d4ed8; text-decoration: none; }
+    section { margin-top: 9px; }
+    h2 { font-size: 10pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid #374151; padding-bottom: 2px; margin: 0 0 5px; color: #111827; }
+    .entry { margin-bottom: 7px; page-break-inside: avoid; }
     .entry-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-    .entry-sub { font-size: 9.5pt; color: #374151; font-style: italic; margin-bottom: 2px; }
-    .tech { font-size: 9.5pt; color: #374151; font-style: italic; }
-    ul { margin: 3px 0 0; padding-left: 16px; }
-    li { margin-bottom: 2.5px; }
+    .entry-sub { font-size: 9.3pt; color: #374151; font-style: italic; margin-bottom: 2px; }
+    .tech { font-size: 9.2pt; color: #374151; font-style: italic; }
+    ul { margin: 2.5px 0 0; padding-left: 16px; }
+    li { margin-bottom: 2.5px; text-align: left; }
     p { margin: 2px 0; }
-    .skill-line { margin: 2px 0; }
-    @media print { body { max-width: none; margin: 0; padding: 0.45in 0.55in; } }
+    .skill-line { margin: 2.5px 0; }
+    @media print { body { max-width: none; margin: 0; padding: 0.42in 0.5in; } }
   </style>
 </head>
 <body>
