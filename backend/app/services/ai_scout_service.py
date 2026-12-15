@@ -133,7 +133,6 @@ def _select_role_matching_candidates(
     )
 
     role_matched = []
-    fallback_relevant = []
     for opp in list_all_opportunities(
         db,
         opportunity_type=request.opportunity_type,
@@ -145,10 +144,8 @@ def _select_role_matching_candidates(
         match = score_opportunity(effective_profile, opp)
         if match.matched_roles:
             role_matched.append((match, opp))
-        elif match.is_relevant:
-            fallback_relevant.append((match, opp))
 
-    candidates = role_matched if role_matched else fallback_relevant[:40]
+    candidates = role_matched
     candidates.sort(key=lambda pair: (-pair[0].score, -pair[1].id))
     return candidates[:MAX_SCOUT_JOBS]
 

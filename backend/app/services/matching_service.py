@@ -75,7 +75,7 @@ class MatchResult:
 
     @property
     def is_relevant(self) -> bool:
-        return bool(self.matched_roles or self.matched_skills)
+        return bool(self.matched_roles)
 
 
 def _unique(items: list[str]) -> list[str]:
@@ -138,6 +138,14 @@ def _role_units(role: str) -> list[str]:
 def _role_matches(title_lower: str, role: str) -> bool:
     units = _role_units(role)
     return bool(units) and all(_term_or_synonym_in_text(title_lower, unit) for unit in units)
+
+
+def opportunity_matches_target_roles(target_roles: list[str] | None, title: str) -> bool:
+    roles = _unique(target_roles or [])
+    if not roles:
+        return False
+    title_lower = title.lower()
+    return any(_role_matches(title_lower, role) for role in roles)
 
 
 def _location_matches(profile_location: str | None, opp_location: str | None) -> bool:
@@ -237,11 +245,7 @@ def get_recommendations(
 ) -> dict:
     profile = get_user_profile(db, user_id)
     verified_skills = getattr(profile, "verified_skills", None) or []
-    if (
-        not profile.target_roles
-        and not profile.skills
-        and not verified_skills
-    ):
+    if not profile.target_roles:
         return {
             "items": [],
             "total": 0,

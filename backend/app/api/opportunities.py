@@ -51,6 +51,8 @@ def read_opportunities(
     posted_within_days: int | None = Query(default=None, ge=1, le=90),
     hide_stale: bool = False,
     experience_level: ExperienceLevel | None = None,
+    target_roles_only: bool = False,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     return get_opportunity_list(
@@ -66,6 +68,8 @@ def read_opportunities(
         posted_within_days=posted_within_days,
         hide_stale=hide_stale,
         experience_level=experience_level,
+        target_roles_only=target_roles_only,
+        user_id=current_user.id,
     )
 
 

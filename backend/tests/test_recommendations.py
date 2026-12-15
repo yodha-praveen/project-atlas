@@ -105,10 +105,8 @@ def test_recommendations_are_ranked_by_score(client, db_session):
     assert titles(response) == [
         "ML Engineer",
         "Junior ML Engineer",
-        "Data Analyst",
-        "Backend Developer",
     ]
-    assert [item["score"] for item in response.json()["items"]] == [84, 48, 36, 18]
+    assert [item["score"] for item in response.json()["items"]] == [84, 48]
 
 
 def test_recommendation_reasons(client, db_session):
@@ -133,8 +131,8 @@ def test_recommendation_reasons(client, db_session):
     )
 
     assert by_title["Junior ML Engineer"]["reasons"]["work_mode"] == "mismatch"
-    assert by_title["Backend Developer"]["reasons"]["work_mode"] == "unknown"
-    assert by_title["Data Analyst"]["reasons"]["matched_roles"] == []
+    assert "Backend Developer" not in by_title
+    assert "Data Analyst" not in by_title
 
 
 def test_irrelevant_opportunities_are_excluded(client, db_session):
@@ -145,17 +143,19 @@ def test_irrelevant_opportunities_are_excluded(client, db_session):
     response = client.get(URL, headers=headers)
 
     assert "Chef" not in titles(response)
+    assert "Data Analyst" not in titles(response)
+    assert "Backend Developer" not in titles(response)
 
 
 def test_ties_are_broken_by_newest_first(client, db_session):
     headers = register_and_login(client, "rec-ties@example.com")
-    save_profile(client, headers, skills=["Python"], remote_preference="any")
+    save_profile(client, headers, target_roles=["Role"], remote_preference="any")
     add_opportunity(db_session, 1, "Alpha Role", "Python")
     add_opportunity(db_session, 2, "Beta Role", "Python")
 
     response = client.get(URL, headers=headers)
 
-    assert [item["score"] for item in response.json()["items"]] == [28, 28]
+    assert [item["score"] for item in response.json()["items"]] == [60, 60]
     assert titles(response) == ["Beta Role", "Alpha Role"]
 
 
@@ -176,20 +176,20 @@ def test_recommendations_paging(client, db_session):
     save_ranking_profile(client, headers)
     seed_ranking_data(db_session)
 
-    first_page = client.get(URL, params={"limit": 2}, headers=headers)
+    first_page = client.get(URL, params={"limit": 1}, headers=headers)
     second_page = client.get(
         URL,
-        params={"limit": 2, "offset": 2},
+        params={"limit": 1, "offset": 1},
         headers=headers,
     )
     past_the_end = client.get(URL, params={"offset": 10}, headers=headers)
 
-    assert titles(first_page) == ["ML Engineer", "Junior ML Engineer"]
-    assert first_page.json()["total"] == 4
-    assert titles(second_page) == ["Data Analyst", "Backend Developer"]
+    assert titles(first_page) == ["ML Engineer"]
+    assert first_page.json()["total"] == 2
+    assert titles(second_page) == ["Junior ML Engineer"]
     assert past_the_end.status_code == 200
     assert past_the_end.json()["items"] == []
-    assert past_the_end.json()["total"] == 4
+    assert past_the_end.json()["total"] == 2
 
 
 def test_invalid_paging(client):
@@ -212,15 +212,15 @@ def test_recommendations_follow_profile_changes(client, db_session):
     save_profile(
         client,
         headers,
-        skills=["Cooking"],
+        target_roles=["Chef"],
         remote_preference="remote",
     )
 
     after = client.get(URL, headers=headers)
 
-    assert len(titles(before)) == 4
+    assert len(titles(before)) == 2
     assert titles(after) == ["Chef"]
-    assert after.json()["items"][0]["score"] == 28
+    assert after.json()["items"][0]["score"] == 60
 
 
 def test_recommendations_are_private_to_each_user(client, db_session):
@@ -233,7 +233,7 @@ def test_recommendations_are_private_to_each_user(client, db_session):
     save_profile(
         client,
         second_headers,
-        skills=["Cooking"],
+        target_roles=["Chef"],
         remote_preference="remote",
     )
 
@@ -244,3 +244,22 @@ def test_recommendations_are_private_to_each_user(client, db_session):
     assert "Chef" not in titles(first)
     assert titles(second) == ["Chef"]
     assert third.status_code == 404
+
+
+def test_opportunities_target_roles_only_filter(client, db_session):
+    headers = register_and_login(client, "opp-roles-only@example.com")
+    save_ranking_profile(client, headers)
+    seed_ranking_data(db_session)
+
+    all_res = client.get("/api/v1/opportunities", headers=headers)
+    filtered_res = client.get(
+        "/api/v1/opportunities",
+        params={"target_roles_only": True},
+        headers=headers,
+    )
+
+    assert all_res.status_code == 200
+    assert all_res.json()["total"] == 5
+    assert filtered_res.status_code == 200
+    filtered_titles = [item["title"] for item in filtered_res.json()["items"]]
+    assert set(filtered_titles) == {"ML Engineer", "Junior ML Engineer"}

@@ -116,6 +116,7 @@ export const atlasApi = {
     posted_within_days?: number;
     hide_stale?: boolean;
     experience_level?: string;
+    target_roles_only?: boolean;
   }) =>
     apiRequest<Paginated<OpportunityResponse>>(
       `/api/v1/opportunities${buildQuery(params)}`,

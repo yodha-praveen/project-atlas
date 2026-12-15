@@ -26,6 +26,7 @@ export function OpportunitiesPage() {
   const [experienceLevel, setExperienceLevel] = useState("");
   const [hideStale, setHideStale] = useState(false);
   const [includeClosed, setIncludeClosed] = useState(false);
+  const [targetRolesOnly, setTargetRolesOnly] = useState(!Number.isFinite(startupId));
   const [offset, setOffset] = useState(0);
   const [showImport, setShowImport] = useState(false);
   const [showManualJd, setShowManualJd] = useState(false);
@@ -41,7 +42,7 @@ export function OpportunitiesPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: [
       "opportunities",
-      { search, opportunityType, workMode, country, postedWithinDays, experienceLevel, hideStale, includeClosed, startupId, offset },
+      { search, opportunityType, workMode, country, postedWithinDays, experienceLevel, hideStale, includeClosed, targetRolesOnly, startupId, offset },
     ],
     queryFn: () =>
       atlasApi.listOpportunities({
@@ -54,6 +55,7 @@ export function OpportunitiesPage() {
         posted_within_days: postedWithinDays ? Number(postedWithinDays) : undefined,
         experience_level: experienceLevel || undefined,
         hide_stale: hideStale,
+        target_roles_only: targetRolesOnly,
         startup_id: Number.isFinite(startupId) ? startupId : undefined,
         include_closed: includeClosed,
       }),
@@ -308,6 +310,17 @@ export function OpportunitiesPage() {
             <option value="fresher">Fresher / Entry-level</option>
             <option value="experienced">Experienced / Senior</option>
           </select>
+          <label className="checkbox-inline">
+            <input
+              type="checkbox"
+              checked={targetRolesOnly}
+              onChange={(e) => {
+                setTargetRolesOnly(e.target.checked);
+                setOffset(0);
+              }}
+            />
+            My Target Roles Only
+          </label>
           <label className="checkbox-inline">
             <input
               type="checkbox"
