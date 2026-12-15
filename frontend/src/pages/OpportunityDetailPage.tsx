@@ -1084,21 +1084,33 @@ export function OpportunityDetailPage() {
             <h4>Who to Reach Out To</h4>
             <div className="stack">
               {backchannel.targets.map((t, idx) => (
-                <div key={idx} className="card item-header">
+                <div key={idx} className="card sub-card item-header">
                   <div>
                     <strong>{t.role_title}</strong>
                     <div className="muted" style={{ fontSize: "0.9rem" }}>
                       {t.why_reach_out}
                     </div>
                   </div>
-                  <a
-                    href={t.linkedin_search_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn btn-secondary"
-                  >
-                    Find on LinkedIn
-                  </a>
+                  <div className="item-actions">
+                    <a
+                      href={t.linkedin_search_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn btn-primary"
+                    >
+                      Find on LinkedIn
+                    </a>
+                    {t.xray_search_url && (
+                      <a
+                        href={t.xray_search_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn-secondary"
+                      >
+                        Google X-Ray
+                      </a>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

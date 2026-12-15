@@ -214,6 +214,7 @@ export interface BackchannelTarget {
   role_title: string;
   why_reach_out: string;
   linkedin_search_url: string;
+  xray_search_url?: string;
 }
 
 export interface BackchannelResponse {

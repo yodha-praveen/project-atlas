@@ -7,9 +7,28 @@ from app.models.user import User
 from app.schemas.backchannel import BackchannelResponse, BackchannelTarget
 
 
-def _linkedin_search(company: str, role_keywords: str) -> str:
-    query = quote_plus(f"{role_keywords} {company}")
-    return f"https://www.linkedin.com/search/results/people/?keywords={query}"
+def _extract_city(location: str | None) -> str:
+    if not location:
+        return ""
+    first = location.split(",")[0].split(";")[0].strip()
+    if not first or first.lower() in ("remote", "india", "united states", "hybrid"):
+        return ""
+    return first
+
+
+def _linkedin_search(company: str, boolean_roles: str, city: str = "") -> str:
+    city_clause = f' AND "{city}"' if city else ""
+    query = f'"{company}" AND ({boolean_roles}){city_clause}'
+    return (
+        "https://www.linkedin.com/search/results/people/"
+        f"?keywords={quote_plus(query)}&origin=FACETED_SEARCH"
+    )
+
+
+def _xray_search(company: str, boolean_roles: str, city: str = "") -> str:
+    city_clause = f' "{city}"' if city else ""
+    query = f'site:linkedin.com/in "{company}" ({boolean_roles}){city_clause}'
+    return f"https://www.google.com/search?q={quote_plus(query)}"
 
 
 def _pick_domain_keyword(title: str) -> str:
@@ -18,6 +37,7 @@ def _pick_domain_keyword(title: str) -> str:
         ("mechanical", "Mechanical Engineering"),
         ("vlsi", "VLSI"),
         ("embedded", "Embedded Firmware"),
+        ("firmware", "Firmware Engineering"),
         ("robotics", "Robotics"),
         ("aerospace", "Aerospace"),
         ("civil", "Civil Engineering"),
@@ -27,10 +47,37 @@ def _pick_domain_keyword(title: str) -> str:
         ("ai", "AI Engineering"),
         ("frontend", "Frontend Engineering"),
         ("backend", "Backend Engineering"),
+        ("full stack", "Full Stack Engineering"),
     ):
         if kw in lowered:
             return label
-    return "Engineering"
+    return "Software Engineering"
+
+
+def _fit_linkedin_dm(
+    full_name: str,
+    role_title: str,
+    company: str,
+    repo_name: str | None,
+    skills_str: str,
+) -> str:
+    candidates = []
+    if repo_name:
+        candidates.append(
+            f"Hi [Name], I'm {full_name}. I applied for {role_title} at {company} "
+            f"and built {repo_name} ({skills_str}). Would love to connect and share my work!"
+        )
+    candidates.append(
+        f"Hi [Name], I'm {full_name}. Applied for {role_title} at {company} "
+        f"with hands-on work in {skills_str}. Would value connecting!"
+    )
+    candidates.append(
+        f"Hi [Name], I'm {full_name}—applied for {role_title} at {company} ({skills_str}). Would love to connect!"
+    )
+    for msg in candidates:
+        if len(msg) <= 300:
+            return msg
+    return candidates[-1][:297].rstrip() + "..."
 
 
 def build_backchannel_playbook(
@@ -40,22 +87,39 @@ def build_backchannel_playbook(
 ) -> BackchannelResponse:
     company = opportunity.company_name
     domain = _pick_domain_keyword(opportunity.title)
+    city = _extract_city(opportunity.location)
+
+    manager_terms = f'"Engineering Manager" OR "Tech Lead" OR "Head of Engineering" OR "{domain} Lead"'
+    recruiter_terms = '"Technical Recruiter" OR "Talent Acquisition" OR "Campus Recruiter" OR "University Recruiting"'
+    peer_terms = f'"{domain}" AND ("Engineer" OR "Developer" OR "Senior")'
 
     targets = [
         BackchannelTarget(
-            role_title=f"{domain} Manager / Lead",
-            why_reach_out="Direct hiring decision-maker who cares about real projects and problem-solving.",
-            linkedin_search_url=_linkedin_search(company, f"Engineering Manager {domain}"),
+            role_title=f"{domain} Hiring Manager / Lead",
+            why_reach_out=(
+                "Direct technical decision-maker who evaluates GitHub projects, "
+                "domain depth, and engineering problem-solving."
+            ),
+            linkedin_search_url=_linkedin_search(company, manager_terms, city),
+            xray_search_url=_xray_search(company, manager_terms, city),
         ),
         BackchannelTarget(
-            role_title="University / Technical Recruiter",
-            why_reach_out="Screens early-career & internship pipelines and can fast-track strong profiles.",
-            linkedin_search_url=_linkedin_search(company, "Technical Recruiter University"),
+            role_title="Technical / University Recruiter",
+            why_reach_out=(
+                "Owns early-career, internship, and engineering pipelines and can "
+                "fast-track strong applications for review."
+            ),
+            linkedin_search_url=_linkedin_search(company, recruiter_terms),
+            xray_search_url=_xray_search(company, recruiter_terms),
         ),
         BackchannelTarget(
-            role_title=f"{domain} Engineer (Referral)",
-            why_reach_out="Engineers on the team can submit an internal referral with your project link.",
-            linkedin_search_url=_linkedin_search(company, domain),
+            role_title=f"{domain} Engineer (Team Referral)",
+            why_reach_out=(
+                "Current team engineers can submit an internal referral link with "
+                "your Proof-of-Work card attached."
+            ),
+            linkedin_search_url=_linkedin_search(company, peer_terms, city),
+            xray_search_url=_xray_search(company, peer_terms, city),
         ),
     ]
 
@@ -69,14 +133,27 @@ def build_backchannel_playbook(
         *(profile.skills if profile and profile.skills else []),
         *(profile.verified_skills if profile and profile.verified_skills else []),
     ]
-    top_skills_str = ", ".join(skills[:3]) if skills else domain
+    deduped_skills = list(dict.fromkeys(s.strip() for s in skills if s and s.strip()))
+    top_skills_str = ", ".join(deduped_skills[:4]) if deduped_skills else domain
 
-    if top_repo and top_repo.get("name") and top_repo.get("url"):
-        proof_line = f"I built {top_repo['name']} ({top_repo['url']}) using {top_skills_str}."
+    repo_name = top_repo.get("name") if top_repo else None
+    repo_url = top_repo.get("url") if top_repo else None
+    repo_desc = (top_repo.get("description") or "").strip() if top_repo else ""
+
+    if repo_name and repo_url:
+        desc_clause = f" ({repo_desc})" if repo_desc else ""
+        proof_line = (
+            f"Specifically, I built {repo_name}{desc_clause} using {top_skills_str}: {repo_url}"
+        )
     elif profile and profile.portfolio_url:
-        proof_line = f"My engineering portfolio ({profile.portfolio_url}) showcases my work with {top_skills_str}."
+        proof_line = (
+            f"My engineering portfolio highlights my hands-on work in {top_skills_str}: "
+            f"{profile.portfolio_url}"
+        )
     else:
-        proof_line = f"I have hands-on project experience in {top_skills_str}."
+        proof_line = (
+            f"I have built hands-on engineering projects using {top_skills_str}."
+        )
 
     grad_note = (
         f" ({profile.education}, Class of {profile.graduation_year})"
@@ -86,23 +163,37 @@ def build_backchannel_playbook(
         else ""
     )
 
-    linkedin_dm = (
-        f"Hi! I'm {user.full_name}{grad_note} and just applied for {opportunity.title} at {company}. "
-        f"{proof_line} Would love to connect and share my work if your team is open to referrals."
-    )[:300]
-
-    cold_email_subject = f"{opportunity.title} at {company} — {user.full_name}"
-    public_card_line = (
-        f"\nProof-of-Work Card: {settings.app_base_url.rstrip('/')}/u/{profile.public_slug}"
-        if profile and profile.is_public and profile.public_slug
-        else ""
+    linkedin_dm = _fit_linkedin_dm(
+        user.full_name,
+        opportunity.title,
+        company,
+        repo_name,
+        ", ".join(deduped_skills[:3]) if deduped_skills else domain,
     )
+
+    cold_email_subject = f"Application & Referral Inquiry: {opportunity.title} at {company} — {user.full_name}"
+    links_lines = []
+    if profile and profile.is_public and profile.public_slug:
+        links_lines.append(
+            f"- Verified Proof-of-Work Card: {settings.app_base_url.rstrip('/')}/u/{profile.public_slug}"
+        )
+    if profile and profile.github_username:
+        links_lines.append(f"- GitHub: https://github.com/{profile.github_username}")
+    if profile and profile.portfolio_url:
+        links_lines.append(f"- Portfolio: {profile.portfolio_url}")
+    links_block = ("\n" + "\n".join(links_lines)) if links_lines else ""
+
     cold_email_body = (
-        f"Hi,\n\n"
-        f"I recently applied for the {opportunity.title} role at {company} and wanted to reach out directly. "
-        f"I'm {user.full_name}{grad_note}. {proof_line}{public_card_line}\n\n"
-        f"I'd be grateful for 5 minutes of your time or a referral if my background looks relevant.\n\n"
-        f"Best,\n{user.full_name}"
+        f"Hi [Hiring Manager / Recruiter Name],\n\n"
+        f"I recently applied for the {opportunity.title} position at {company} and wanted to "
+        f"reach out directly because {company}'s work in {domain} aligns closely with my background.\n\n"
+        f"I am {user.full_name}{grad_note}, focused on {top_skills_str}. "
+        f"{proof_line}{links_block}\n\n"
+        f"If my background aligns with what your team is looking for, I would be grateful for a brief "
+        f"10-minute conversation or consideration for an internal referral. Thank you for your time!\n\n"
+        f"Best regards,\n"
+        f"{user.full_name}\n"
+        f"{user.email}"
     )
 
     return BackchannelResponse(

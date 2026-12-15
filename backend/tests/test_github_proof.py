@@ -157,7 +157,10 @@ def test_backchannel_playbook_uses_github_proof_and_skills(client, db_session):
     assert body["company_name"] == "Ather Energy"
     assert len(body["targets"]) == 3
     assert "linkedin.com/search/results/people/" in body["targets"][0]["linkedin_search_url"]
+    assert "FACETED_SEARCH" in body["targets"][0]["linkedin_search_url"]
+    assert "google.com/search" in body["targets"][0]["xray_search_url"]
     assert "stm32-canbus" in body["cold_email_body"]
+    assert "Best regards," in body["cold_email_body"]
     assert len(body["linkedin_dm"]) <= 300
 
 

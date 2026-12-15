@@ -5,6 +5,7 @@ class BackchannelTarget(BaseModel):
     role_title: str
     why_reach_out: str
     linkedin_search_url: str
+    xray_search_url: str = ""
 
 
 class BackchannelResponse(BaseModel):
