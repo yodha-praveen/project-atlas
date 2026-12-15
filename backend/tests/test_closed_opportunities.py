@@ -139,7 +139,7 @@ def test_closed_opportunities_are_not_recommended(client, db_session):
     profile = client.put(
         "/api/v1/profiles/me",
         json={
-            "target_roles": [],
+            "target_roles": ["role"],
             "skills": ["Python"],
             "remote_preference": "any",
         },

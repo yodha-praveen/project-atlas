@@ -196,13 +196,13 @@ def test_work_mode_alone_is_not_relevant():
     assert result.is_relevant is False
 
 
-def test_a_single_skill_match_is_relevant():
+def test_skill_only_match_without_role_is_not_relevant():
     result = score_opportunity(
         make_profile(skills=["Python"]),
         make_opportunity(description="Python"),
     )
 
-    assert result.is_relevant is True
+    assert result.is_relevant is False
 
 
 def test_perfect_score_is_100():
