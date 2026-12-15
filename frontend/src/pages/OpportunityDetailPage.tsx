@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
@@ -359,6 +359,17 @@ export function OpportunityDetailPage() {
   const [copiedKitField, setCopiedKitField] = useState<string | null>(null);
   const [showRawDescription, setShowRawDescription] = useState(false);
   const [trackNotice, setTrackNotice] = useState<string | null>(null);
+  const analysisRef = useRef<HTMLDivElement | null>(null);
+  const tailorRef = useRef<HTMLDivElement | null>(null);
+  const coverRef = useRef<HTMLDivElement | null>(null);
+  const prepRef = useRef<HTMLDivElement | null>(null);
+  const backchannelRef = useRef<HTMLDivElement | null>(null);
+
+  function scrollToSection(ref: RefObject<HTMLDivElement | null>) {
+    requestAnimationFrame(() => {
+      ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
 
   const { data: opp, isLoading, error } = useQuery({
     queryKey: ["opportunity", opportunityId],
@@ -389,7 +400,9 @@ export function OpportunityDetailPage() {
     onSuccess: (result) => {
       setCopiedBullet(false);
       setAnalysis(result);
+      scrollToSection(analysisRef);
     },
+    onError: () => scrollToSection(analysisRef),
   });
 
   const tailorMutation = useMutation({
@@ -397,12 +410,18 @@ export function OpportunityDetailPage() {
     onSuccess: (result) => {
       setCopiedNote(false);
       setTailoring(result);
+      scrollToSection(tailorRef);
     },
+    onError: () => scrollToSection(tailorRef),
   });
 
   const prepMutation = useMutation({
     mutationFn: () => atlasApi.interviewPrepOpportunity(opportunityId),
-    onSuccess: (result) => setInterviewPrep(result),
+    onSuccess: (result) => {
+      setInterviewPrep(result);
+      scrollToSection(prepRef);
+    },
+    onError: () => scrollToSection(prepRef),
   });
 
   const backchannelMutation = useMutation({
@@ -411,7 +430,9 @@ export function OpportunityDetailPage() {
       setCopiedDm(false);
       setCopiedEmail(false);
       setBackchannel(result);
+      scrollToSection(backchannelRef);
     },
+    onError: () => scrollToSection(backchannelRef),
   });
 
   const coverMutation = useMutation({
@@ -423,7 +444,9 @@ export function OpportunityDetailPage() {
       setCopiedWhyUs(false);
       setCopiedCover(false);
       setCoverLetter(result);
+      scrollToSection(coverRef);
     },
+    onError: () => scrollToSection(coverRef),
   });
 
   const saveMutation = useMutation({
@@ -824,6 +847,7 @@ export function OpportunityDetailPage() {
         </div>
       </div>
 
+      <div ref={analysisRef} style={{ scrollMarginTop: "80px" }} />
       {analyzeMutation.error && (
         <div className="alert-error">
           {analyzeMutation.error instanceof ApiError ? (
@@ -932,6 +956,7 @@ export function OpportunityDetailPage() {
           )}
         </div>
       )}
+      <div ref={tailorRef} style={{ scrollMarginTop: "80px" }} />
       {tailorMutation.error && (
         <div className="alert-error">
           {tailorMutation.error instanceof ApiError ? (
@@ -1030,6 +1055,7 @@ export function OpportunityDetailPage() {
         </div>
       )}
 
+      <div ref={coverRef} style={{ scrollMarginTop: "80px" }} />
       {coverMutation.error && (
         <div className="alert-error">
           {coverMutation.error instanceof ApiError
@@ -1109,6 +1135,7 @@ export function OpportunityDetailPage() {
         </div>
       )}
 
+      <div ref={prepRef} style={{ scrollMarginTop: "80px" }} />
       {prepMutation.error && (
         <div className="alert-error">
           {prepMutation.error instanceof ApiError ? (
@@ -1212,6 +1239,7 @@ export function OpportunityDetailPage() {
         </div>
       )}
 
+      <div ref={backchannelRef} style={{ scrollMarginTop: "80px" }} />
       {backchannel && (
         <div className="card stack">
           <div className="item-header">
