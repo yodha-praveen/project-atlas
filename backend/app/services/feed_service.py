@@ -56,9 +56,25 @@ class FeedSyncResult:
 
 
 class _TextExtractor(HTMLParser):
+    _BLOCK_TAGS = frozenset(
+        {"p", "div", "section", "article", "br", "tr", "h1", "h2", "h3", "h4", "h5", "h6"}
+    )
+
     def __init__(self):
         super().__init__()
         self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        t = tag.lower()
+        if t == "li":
+            self.parts.append("\n• ")
+        elif t in self._BLOCK_TAGS:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t in self._BLOCK_TAGS or t in ("ul", "ol", "li"):
+            self.parts.append("\n")
 
     def handle_data(self, data: str) -> None:
         self.parts.append(data)
@@ -70,7 +86,10 @@ def strip_html(raw: str | None) -> str | None:
     parser = _TextExtractor()
     parser.feed(unescape(raw))
     parser.close()
-    cleaned = re.sub(r"\s+", " ", " ".join(parser.parts)).strip()
+    joined = "".join(parser.parts)
+    lines = [re.sub(r"[ \t]+", " ", line).strip() for line in joined.splitlines()]
+    cleaned = "\n".join(line for line in lines if line)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
     return cleaned or None
 
 

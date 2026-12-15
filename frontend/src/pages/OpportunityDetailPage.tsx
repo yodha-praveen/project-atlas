@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/useAuth";
+import { formatJobDescription } from "../utils/formatDescription";
 import type {
   AnalysisResponse,
   BackchannelResponse,
@@ -356,6 +357,7 @@ export function OpportunityDetailPage() {
   const [copiedCover, setCopiedCover] = useState(false);
   const [showCopyKit, setShowCopyKit] = useState(false);
   const [copiedKitField, setCopiedKitField] = useState<string | null>(null);
+  const [showRawDescription, setShowRawDescription] = useState(false);
   const [trackNotice, setTrackNotice] = useState<string | null>(null);
 
   const { data: opp, isLoading, error } = useQuery({
@@ -776,9 +778,49 @@ export function OpportunityDetailPage() {
           </div>
         )}
 
-        <div>
-          <h3>Description</h3>
-          <p className="pre-wrap">{opp.description || "No description provided."}</p>
+        <div className="stack">
+          <div className="item-header">
+            <h3 style={{ margin: 0 }}>Role &amp; Company Overview</h3>
+            {opp.description && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ padding: "0.3rem 0.75rem", fontSize: "0.82rem" }}
+                onClick={() => setShowRawDescription((prev) => !prev)}
+              >
+                {showRawDescription ? "Formatted View" : "Raw Text"}
+              </button>
+            )}
+          </div>
+          {!opp.description ? (
+            <p className="muted">No description provided.</p>
+          ) : showRawDescription ? (
+            <p className="pre-wrap">{opp.description}</p>
+          ) : (
+            <div className="stack">
+              {formatJobDescription(opp.description).map((sec, idx) => (
+                <div key={idx} className="card sub-card stack" style={{ gap: "0.5rem" }}>
+                  <h4 style={{ margin: 0, color: "var(--primary)" }}>
+                    {sec.heading}
+                  </h4>
+                  {sec.paragraphs.map((p, pIdx) => (
+                    <p key={pIdx} style={{ margin: 0, lineHeight: 1.6 }}>
+                      {p}
+                    </p>
+                  ))}
+                  {sec.bullets.length > 0 && (
+                    <ul style={{ margin: "0.25rem 0 0", paddingLeft: "1.25rem", lineHeight: 1.6 }}>
+                      {sec.bullets.map((b, bIdx) => (
+                        <li key={bIdx} style={{ marginBottom: "0.3rem" }}>
+                          {b}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
