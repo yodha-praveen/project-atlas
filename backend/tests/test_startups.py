@@ -577,3 +577,43 @@ def test_engineering_frontiers_groups_sectors_and_roles(client, db_session):
     assert "Python" in tracks["AI & LLMs"]["top_skills"]
     assert tracks["AI & LLMs"]["your_fit_percent"] > 0
     assert tracks["EV & Robotics"]["sample_roles"][0]["startup_name"] == "Ather Energy"
+
+
+def test_engineering_frontiers_includes_sde_and_software_track(client, db_session):
+    from app.models.opportunity import Opportunity
+
+    headers = register_and_login(client, "frontier-sde@example.com")
+    client.put(
+        "/api/v1/profiles/me",
+        json={"target_roles": ["SDE"], "skills": ["TypeScript", "Node.js", "PostgreSQL"]},
+        headers=headers,
+    )
+
+    s_fintech = create_startup(
+        db_session,
+        StartupCreate(
+            name="Razorpay",
+            website="https://razorpay.example.com",
+            focus_area="Fintech Payments",
+            is_hiring=True,
+        ),
+    )
+    db_session.add(
+        Opportunity(
+            title="Software Engineer - Backend",
+            company_name="Razorpay",
+            opportunity_type="job",
+            description="Build distributed APIs with Go, Node.js, and PostgreSQL",
+            application_url="https://razorpay.example.com/jobs/1",
+            startup_id=s_fintech.id,
+        )
+    )
+    db_session.commit()
+
+    res = client.get(f"{URL}/frontier", headers=headers)
+    assert res.status_code == 200
+    tracks = {track["sector"]: track for track in res.json()["tracks"]}
+    assert "SDE & Software" in tracks
+    assert "Fintech" in tracks
+    assert tracks["SDE & Software"]["open_roles_count"] == 1
+    assert tracks["SDE & Software"]["your_fit_percent"] > 0

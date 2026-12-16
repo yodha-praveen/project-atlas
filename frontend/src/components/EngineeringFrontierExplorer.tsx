@@ -5,9 +5,11 @@ import { atlasApi } from "../api/atlas";
 import type { EngineeringFrontierTrack } from "../api/types";
 
 const SECTOR_ACCENTS: Record<string, string> = {
+  "SDE & Software": "#60a5fa",
   "AI & LLMs": "#a855f7",
   "EV & Robotics": "#10b981",
-  Fintech: "#38bdf8",
+  "Space & DeepTech": "#38bdf8",
+  Fintech: "#fb7185",
   "SaaS & DevTools": "#f59e0b",
   "Consumer & Logistics": "#f472b6",
 };

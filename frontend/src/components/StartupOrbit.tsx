@@ -5,6 +5,7 @@ import { atlasApi } from "../api/atlas";
 import type { OrbitRing, OrbitStartupNode } from "../api/types";
 
 const SECTOR_COLORS: Record<string, string> = {
+  "SDE & Software": "#60A5FA",
   "AI & LLMs": "#FDE047",
   "EV & Robotics": "#34D399",
   "Space & DeepTech": "#38BDF8",
@@ -45,6 +46,28 @@ export function StartupOrbit() {
   const filteredNodes = useMemo(() => {
     const nodes = data?.nodes ?? [];
     if (sectorFilter === "All") return nodes;
+    if (sectorFilter === "SDE & Software") {
+      const sdeTerms = [
+        "sde",
+        "swe",
+        "software",
+        "backend",
+        "full stack",
+        "fullstack",
+        "frontend",
+        "developer",
+        "platform",
+        "api",
+        "cloud",
+      ];
+      return nodes.filter((n) => {
+        if (n.sector === "SDE & Software" || n.sector === "SaaS & DevTools") {
+          return true;
+        }
+        const text = `${n.focus_area ?? ""} ${n.matched_role_title ?? ""}`.toLowerCase();
+        return sdeTerms.some((term) => text.includes(term));
+      });
+    }
     return nodes.filter((n) => n.sector === sectorFilter);
   }, [data, sectorFilter]);
 

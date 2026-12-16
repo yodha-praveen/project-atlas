@@ -273,6 +273,10 @@ HIGH_ROI_SKILLS = (
     "Python",
     "TypeScript",
     "React",
+    "Node.js",
+    "Java",
+    "Next.js",
+    "SQL",
     "FastAPI",
     "Docker",
     "Kubernetes",
@@ -398,12 +402,51 @@ def get_startup_readiness(db: Session, user_id: int) -> StartupReadinessResponse
 
 
 FRONTIER_TAGLINES: dict[str, str] = {
+    "SDE & Software": "Backend APIs, full-stack web apps, distributed systems, and core software engineering.",
     "AI & LLMs": "Agentic workflows, low-latency inference, voice AI, and applied ML systems.",
     "EV & Robotics": "Embedded firmware, powertrains, autonomous navigation, and warehouse robotics.",
+    "Space & DeepTech": "Orbital launch, satellite payloads, UAV avionics, and semiconductor engineering.",
     "Fintech": "High-throughput payment rails, UPI infrastructure, credit engines, and wealth tech.",
     "SaaS & DevTools": "Developer APIs, cloud security, observability, and distributed infrastructure.",
     "Consumer & Logistics": "Real-time fulfillment, commerce scale, mobility networks, and hyperlocal ops.",
 }
+
+SDE_ROLE_KEYWORDS = (
+    "sde",
+    "swe",
+    "software engineer",
+    "software developer",
+    "software development engineer",
+    "backend",
+    "full stack",
+    "fullstack",
+    "frontend",
+    "platform engineer",
+    "mobile engineer",
+    "android",
+    "ios",
+)
+SDE_FOCUS_KEYWORDS = (
+    "saas",
+    "api",
+    "cloud",
+    "devtools",
+    "software",
+    "backend",
+    "full stack",
+    "fullstack",
+    "platform",
+    "fintech",
+    "web",
+    "mobile",
+)
+
+
+def _is_sde_startup(startup: Startup, linked: list[Opportunity]) -> bool:
+    if any(any(k in opp.title.lower() for k in SDE_ROLE_KEYWORDS) for opp in linked):
+        return True
+    focus_text = f"{startup.focus_area or ''} {startup.description or ''}".lower()
+    return any(k in focus_text for k in SDE_FOCUS_KEYWORDS)
 
 
 def get_engineering_frontiers(db: Session, user_id: int) -> EngineeringFrontierResponse:
@@ -425,6 +468,8 @@ def get_engineering_frontiers(db: Session, user_id: int) -> EngineeringFrontierR
     for startup in all_startups:
         sector = classify_startup_sector(startup.focus_area, startup.name)
         sector_buckets.setdefault(sector, []).append(startup)
+        if _is_sde_startup(startup, opps_by_startup.get(startup.id, [])):
+            sector_buckets["SDE & Software"].append(startup)
 
     tracks: list[EngineeringFrontierTrack] = []
     for sector, startups_in_sector in sector_buckets.items():
