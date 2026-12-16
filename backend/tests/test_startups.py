@@ -398,3 +398,56 @@ def test_seed_curated_startups_populates_over_100_and_is_idempotent(db_session):
     second = seed_curated_startups(db_session)
     assert second == 0
     assert count_startups(db_session) == total
+
+
+def test_startup_orbit_assigns_rings_and_sectors(client, db_session):
+    from app.models.opportunity import Opportunity
+
+    headers = register_and_login(client, "orbit@example.com")
+    client.put(
+        "/api/v1/profiles/me",
+        json={"target_roles": ["Robotics Engineer"], "skills": ["ROS2", "C++"]},
+        headers=headers,
+    )
+
+    s_inner = create_startup(
+        db_session,
+        StartupCreate(
+            name="GreyOrange",
+            website="https://greyorange.example.com",
+            focus_area="Warehouse Robotics & AI",
+            is_hiring=True,
+        ),
+    )
+    s_outer = create_startup(
+        db_session,
+        StartupCreate(
+            name="PixelShop",
+            website="https://pixelshop.example.com",
+            focus_area="D2C Retail",
+            is_hiring=False,
+        ),
+    )
+    db_session.add(
+        Opportunity(
+            title="Robotics Engineer Intern",
+            company_name="GreyOrange",
+            opportunity_type="internship",
+            description="ROS2 and C++ navigation",
+            application_url="https://greyorange.example.com/jobs/1",
+            startup_id=s_inner.id,
+        )
+    )
+    db_session.commit()
+
+    res = client.get(f"{URL}/orbit", headers=headers)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["total_startups"] == 2
+    assert body["inner_count"] == 1
+    assert body["outer_count"] == 1
+    by_id = {n["id"]: n for n in body["nodes"]}
+    assert by_id[s_inner.id]["ring"] == "inner"
+    assert by_id[s_inner.id]["sector"] == "EV & Robotics"
+    assert by_id[s_inner.id]["open_roles_count"] == 1
+    assert by_id[s_outer.id]["ring"] == "outer"

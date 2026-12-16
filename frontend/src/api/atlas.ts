@@ -27,6 +27,7 @@ import type {
   ProfileUpdate,
   PublicProfileResponse,
   RecommendationResponse,
+  StartupOrbitResponse,
   ResumeUploadResponse,
   SavedOpportunityResponse,
   StartupResponse,
@@ -187,6 +188,9 @@ export const atlasApi = {
     apiRequest<Paginated<StartupResponse>>(
       `/api/v1/startups${buildQuery(params)}`,
     ),
+
+  getStartupOrbit: () =>
+    apiRequest<StartupOrbitResponse>("/api/v1/startups/orbit"),
 
   listRecommendations: (params: {
     limit?: number;

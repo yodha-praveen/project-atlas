@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
 import { COUNTRY_FILTER_OPTIONS } from "../data/profileOptions";
+import { StartupOrbit } from "../components/StartupOrbit";
 
 const PAGE_SIZE = 20;
 
@@ -14,6 +15,7 @@ export function StartupsPage() {
   const [country, setCountry] = useState("");
   const [experienceLevel, setExperienceLevel] = useState("");
   const [targetRolesOnly, setTargetRolesOnly] = useState(false);
+  const [showOrbit, setShowOrbit] = useState(true);
   const [offset, setOffset] = useState(0);
 
   const { data, isLoading, error } = useQuery({
@@ -33,8 +35,17 @@ export function StartupsPage() {
 
   return (
     <div className="stack">
-      <div className="card">
-        <h1>Startups &amp; Engineering Companies</h1>
+      <div className="card stack">
+        <div className="item-header">
+          <h1 style={{ margin: 0 }}>Startups &amp; Engineering Companies</h1>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setShowOrbit((prev) => !prev)}
+          >
+            {showOrbit ? "Hide Match Orbit" : "Show Match Orbit"}
+          </button>
+        </div>
         <div className="filters-row">
           <input
             type="search"
@@ -108,6 +119,8 @@ export function StartupsPage() {
           </label>
         </div>
       </div>
+
+      {showOrbit && <StartupOrbit />}
 
       {isLoading && <div className="page-loading">Loading startups...</div>}
       {error && (

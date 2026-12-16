@@ -6,11 +6,12 @@ from app.database.connection import get_db
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.opportunity import ExperienceLevel
-from app.schemas.startup import FundingStage, StartupResponse
+from app.schemas.startup import FundingStage, StartupOrbitResponse, StartupResponse
 from app.services.startup_service import (
     StartupNotFoundError,
     get_startup,
     get_startup_list,
+    get_startup_orbit,
 )
 
 
@@ -46,6 +47,14 @@ def read_startups(
         target_roles_only=target_roles_only,
         user_id=current_user.id,
     )
+
+
+@router.get("/orbit", response_model=StartupOrbitResponse)
+def read_startup_orbit(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return get_startup_orbit(db, current_user.id)
 
 
 @router.get("/{startup_id}", response_model=StartupResponse)

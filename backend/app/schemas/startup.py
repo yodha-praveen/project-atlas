@@ -30,3 +30,33 @@ class StartupResponse(BaseModel):
     is_hiring: bool
     careers_url: str | None
     founded_year: int | None
+
+
+OrbitRing = Literal["inner", "middle", "outer"]
+
+
+class OrbitStartupNode(BaseModel):
+    id: int
+    name: str
+    focus_area: str | None
+    sector: str
+    funding_stage: FundingStage | None
+    location: str | None
+    website: str
+    careers_url: str | None
+    is_hiring: bool
+    open_roles_count: int
+    best_match_score: int
+    matched_role_title: str | None = None
+    matched_skills: list[str] = []
+    ring: OrbitRing
+
+
+class StartupOrbitResponse(BaseModel):
+    total_startups: int
+    inner_count: int
+    middle_count: int
+    outer_count: int
+    target_roles_count: int
+    skills_count: int
+    nodes: list[OrbitStartupNode]

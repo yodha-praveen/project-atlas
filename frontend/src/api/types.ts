@@ -353,3 +353,32 @@ export interface AIScoutResponse {
   highest_score_found: number | null;
   items: AIScoutItem[];
 }
+
+export type OrbitRing = "inner" | "middle" | "outer";
+
+export interface OrbitStartupNode {
+  id: number;
+  name: string;
+  focus_area: string | null;
+  sector: string;
+  funding_stage: string | null;
+  location: string | null;
+  website: string;
+  careers_url: string | null;
+  is_hiring: boolean;
+  open_roles_count: number;
+  best_match_score: number;
+  matched_role_title: string | null;
+  matched_skills: string[];
+  ring: OrbitRing;
+}
+
+export interface StartupOrbitResponse {
+  total_startups: number;
+  inner_count: number;
+  middle_count: number;
+  outer_count: number;
+  target_roles_count: number;
+  skills_count: number;
+  nodes: OrbitStartupNode[];
+}
