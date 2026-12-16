@@ -513,3 +513,67 @@ def test_startup_readiness_suggests_high_roi_skills(client, db_session):
     assert "Docker" in suggested_skills
     assert suggested_skills["Docker"]["newly_unlocked_count"] == 1
     assert s_unlock.id in suggested_skills["Docker"]["newly_unlocked_startup_ids"]
+
+
+def test_engineering_frontiers_groups_sectors_and_roles(client, db_session):
+    from app.models.opportunity import Opportunity
+
+    headers = register_and_login(client, "frontier@example.com")
+    client.put(
+        "/api/v1/profiles/me",
+        json={"target_roles": ["AI Engineer"], "skills": ["Python", "PyTorch"]},
+        headers=headers,
+    )
+
+    s_ai = create_startup(
+        db_session,
+        StartupCreate(
+            name="Sarvam AI",
+            website="https://sarvam.example.com",
+            focus_area="Indic LLM & Voice AI",
+            is_hiring=True,
+        ),
+    )
+    s_ev = create_startup(
+        db_session,
+        StartupCreate(
+            name="Ather Energy",
+            website="https://ather.example.com",
+            focus_area="EV & Embedded Systems",
+            is_hiring=True,
+        ),
+    )
+    db_session.add_all(
+        [
+            Opportunity(
+                title="AI Engineer Intern",
+                company_name="Sarvam AI",
+                opportunity_type="internship",
+                description="Python PyTorch LLM inference pipelines",
+                application_url="https://sarvam.example.com/jobs/1",
+                startup_id=s_ai.id,
+            ),
+            Opportunity(
+                title="Embedded Firmware Engineer",
+                company_name="Ather Energy",
+                opportunity_type="job",
+                description="RTOS and Embedded C for EV battery management",
+                application_url="https://ather.example.com/jobs/1",
+                startup_id=s_ev.id,
+            ),
+        ]
+    )
+    db_session.commit()
+
+    res = client.get(f"{URL}/frontier", headers=headers)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["total_startups"] == 2
+    assert body["total_open_roles"] == 2
+    tracks = {track["sector"]: track for track in body["tracks"]}
+    assert "AI & LLMs" in tracks
+    assert "EV & Robotics" in tracks
+    assert tracks["AI & LLMs"]["fresher_roles_count"] == 1
+    assert "Python" in tracks["AI & LLMs"]["top_skills"]
+    assert tracks["AI & LLMs"]["your_fit_percent"] > 0
+    assert tracks["EV & Robotics"]["sample_roles"][0]["startup_name"] == "Ather Energy"

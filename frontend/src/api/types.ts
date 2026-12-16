@@ -405,3 +405,44 @@ export interface StartupReadinessResponse {
   readiness_percent: number;
   suggestions: SkillUnlockOption[];
 }
+
+export interface FrontierRoleSample {
+  opportunity_id: number;
+  title: string;
+  startup_id: number;
+  startup_name: string;
+  opportunity_type: string;
+  experience_level: string | null;
+}
+
+export interface FrontierStartupItem {
+  id: number;
+  name: string;
+  focus_area: string | null;
+  funding_stage: string | null;
+  location: string | null;
+  website: string;
+  careers_url: string | null;
+  is_hiring: boolean;
+  open_roles_count: number;
+  best_match_score: number;
+}
+
+export interface EngineeringFrontierTrack {
+  sector: string;
+  tagline: string;
+  startup_count: number;
+  hiring_startups_count: number;
+  open_roles_count: number;
+  fresher_roles_count: number;
+  your_fit_percent: number;
+  top_skills: string[];
+  sample_roles: FrontierRoleSample[];
+  featured_startups: FrontierStartupItem[];
+}
+
+export interface EngineeringFrontierResponse {
+  total_startups: number;
+  total_open_roles: number;
+  tracks: EngineeringFrontierTrack[];
+}

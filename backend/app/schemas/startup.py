@@ -83,3 +83,44 @@ class StartupReadinessResponse(BaseModel):
     unlocked_now: int
     readiness_percent: int
     suggestions: list[SkillUnlockOption]
+
+
+class FrontierRoleSample(BaseModel):
+    opportunity_id: int
+    title: str
+    startup_id: int
+    startup_name: str
+    opportunity_type: str
+    experience_level: str | None = None
+
+
+class FrontierStartupItem(BaseModel):
+    id: int
+    name: str
+    focus_area: str | None = None
+    funding_stage: FundingStage | None = None
+    location: str | None = None
+    website: str
+    careers_url: str | None = None
+    is_hiring: bool
+    open_roles_count: int = 0
+    best_match_score: int = 0
+
+
+class EngineeringFrontierTrack(BaseModel):
+    sector: str
+    tagline: str
+    startup_count: int
+    hiring_startups_count: int
+    open_roles_count: int
+    fresher_roles_count: int
+    your_fit_percent: int
+    top_skills: list[str] = []
+    sample_roles: list[FrontierRoleSample] = []
+    featured_startups: list[FrontierStartupItem] = []
+
+
+class EngineeringFrontierResponse(BaseModel):
+    total_startups: int
+    total_open_roles: int
+    tracks: list[EngineeringFrontierTrack]

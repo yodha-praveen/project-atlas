@@ -11,6 +11,10 @@ from app.repositories.startup_repository import (
     list_startups,
 )
 from app.schemas.startup import (
+    EngineeringFrontierResponse,
+    EngineeringFrontierTrack,
+    FrontierRoleSample,
+    FrontierStartupItem,
     OrbitStartupNode,
     SkillUnlockOption,
     StartupOrbitResponse,
@@ -360,4 +364,166 @@ def get_startup_readiness(db: Session, user_id: int) -> StartupReadinessResponse
         unlocked_now=len(unlocked_ids),
         readiness_percent=readiness_pct,
         suggestions=suggestions[:6],
+    )
+
+
+FRONTIER_TAGLINES: dict[str, str] = {
+    "AI & LLMs": "Agentic workflows, low-latency inference, voice AI, and applied ML systems.",
+    "EV & Robotics": "Embedded firmware, powertrains, autonomous navigation, and warehouse robotics.",
+    "Fintech": "High-throughput payment rails, UPI infrastructure, credit engines, and wealth tech.",
+    "SaaS & DevTools": "Developer APIs, cloud security, observability, and distributed infrastructure.",
+    "Consumer & Logistics": "Real-time fulfillment, commerce scale, mobility networks, and hyperlocal ops.",
+}
+
+
+def get_engineering_frontiers(db: Session, user_id: int) -> EngineeringFrontierResponse:
+    profile = get_profile_by_user_id(db, user_id)
+    user_skills_lower = {
+        s.strip().lower()
+        for s in (
+            *(profile.skills or [] if profile else []),
+            *(getattr(profile, "verified_skills", None) or [] if profile else []),
+        )
+        if s and s.strip()
+    }
+
+    all_startups, total_startups = list_startups(db, limit=1000, offset=0)
+    open_opps = list(
+        db.scalars(
+            select(Opportunity).where(
+                Opportunity.closed_at.is_(None),
+                Opportunity.startup_id.is_not(None),
+            )
+        ).all()
+    )
+    opps_by_startup: dict[int, list[Opportunity]] = {}
+    for opp in open_opps:
+        if opp.startup_id is not None:
+            opps_by_startup.setdefault(opp.startup_id, []).append(opp)
+
+    sector_buckets: dict[str, list[Startup]] = {sector: [] for sector in FRONTIER_TAGLINES}
+    for startup in all_startups:
+        sector = classify_startup_sector(startup.focus_area, startup.name)
+        sector_buckets.setdefault(sector, []).append(startup)
+
+    tracks: list[EngineeringFrontierTrack] = []
+    for sector, startups_in_sector in sector_buckets.items():
+        if not startups_in_sector:
+            continue
+
+        hiring_count = 0
+        open_roles_count = 0
+        fresher_roles_count = 0
+        skill_hits: dict[str, int] = {}
+        role_candidates: list[tuple[int, FrontierRoleSample]] = []
+        startup_items: list[FrontierStartupItem] = []
+
+        for startup in startups_in_sector:
+            if startup.is_hiring:
+                hiring_count += 1
+            linked = opps_by_startup.get(startup.id, [])
+            open_roles_count += len(linked)
+
+            best_score = 0
+            sector_corpus = (
+                f"{startup.name} {startup.focus_area or ''} {startup.description or ''}"
+            ).lower()
+            for opp in linked:
+                opp_title_lower = opp.title.lower()
+                is_fresher = (
+                    opp.opportunity_type == "internship"
+                    or any(
+                        k in opp_title_lower
+                        for k in ("intern", "fresher", "junior", "graduate", "trainee", "entry")
+                    )
+                )
+                if is_fresher:
+                    fresher_roles_count += 1
+
+                opp_score = 0
+                if profile is not None:
+                    res = score_opportunity(profile, opp)
+                    opp_score = res.score
+                    best_score = max(best_score, opp_score)
+
+                role_candidates.append(
+                    (
+                        opp_score,
+                        FrontierRoleSample(
+                            opportunity_id=opp.id,
+                            title=opp.title,
+                            startup_id=startup.id,
+                            startup_name=startup.name,
+                            opportunity_type=opp.opportunity_type,
+                            experience_level="fresher" if is_fresher else "experienced",
+                        ),
+                    )
+                )
+                sector_corpus += f" {opp.title} {(opp.description or '')[:800]}".lower()
+
+            for skill in HIGH_ROI_SKILLS:
+                if _skill_in_text(skill, sector_corpus):
+                    skill_hits[skill] = skill_hits.get(skill, 0) + 1
+
+            startup_items.append(
+                FrontierStartupItem(
+                    id=startup.id,
+                    name=startup.name,
+                    focus_area=startup.focus_area,
+                    funding_stage=startup.funding_stage,
+                    location=startup.location,
+                    website=startup.website,
+                    careers_url=startup.careers_url,
+                    is_hiring=startup.is_hiring,
+                    open_roles_count=len(linked),
+                    best_match_score=best_score,
+                )
+            )
+
+        top_skills = [
+            skill
+            for skill, _ in sorted(
+                skill_hits.items(), key=lambda kv: (-kv[1], kv[0])
+            )[:5]
+        ]
+        if top_skills and user_skills_lower:
+            overlap = sum(1 for sk in top_skills if sk.lower() in user_skills_lower)
+            skill_fit = round((overlap / len(top_skills)) * 70)
+        else:
+            skill_fit = 0
+        max_startup_fit = max((item.best_match_score for item in startup_items), default=0)
+        your_fit_percent = min(100, max(skill_fit, max_startup_fit))
+
+        role_candidates.sort(key=lambda pair: (-pair[0], pair[1].opportunity_id))
+        sample_roles = [sample for _, sample in role_candidates[:4]]
+
+        startup_items.sort(
+            key=lambda item: (
+                -item.best_match_score,
+                -item.open_roles_count,
+                -int(item.is_hiring),
+                item.id,
+            )
+        )
+
+        tracks.append(
+            EngineeringFrontierTrack(
+                sector=sector,
+                tagline=FRONTIER_TAGLINES.get(sector, "High-growth engineering teams."),
+                startup_count=len(startups_in_sector),
+                hiring_startups_count=hiring_count,
+                open_roles_count=open_roles_count,
+                fresher_roles_count=fresher_roles_count,
+                your_fit_percent=your_fit_percent,
+                top_skills=top_skills,
+                sample_roles=sample_roles,
+                featured_startups=startup_items[:6],
+            )
+        )
+
+    tracks.sort(key=lambda t: (-t.open_roles_count, -t.hiring_startups_count, -t.startup_count))
+    return EngineeringFrontierResponse(
+        total_startups=total_startups,
+        total_open_roles=len(open_opps),
+        tracks=tracks,
     )

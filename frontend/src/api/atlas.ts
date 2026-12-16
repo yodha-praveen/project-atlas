@@ -12,6 +12,7 @@ import type {
   CoverLetterRequest,
   CoverLetterResponse,
   EligibilityResponse,
+  EngineeringFrontierResponse,
   ExternalJobImportRequest,
   ExternalJobImportResponse,
   FeedSyncRunResponse,
@@ -287,4 +288,7 @@ export const atlasApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  getEngineeringFrontiers: () =>
+    apiRequest<EngineeringFrontierResponse>("/api/v1/startups/frontier"),
 };

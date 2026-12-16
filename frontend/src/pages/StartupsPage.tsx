@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
 import { COUNTRY_FILTER_OPTIONS } from "../data/profileOptions";
+import { EngineeringFrontierExplorer } from "../components/EngineeringFrontierExplorer";
 import { SkillUnlocker } from "../components/SkillUnlocker";
 import { StartupOrbit } from "../components/StartupOrbit";
 
@@ -18,6 +19,7 @@ export function StartupsPage() {
   const [targetRolesOnly, setTargetRolesOnly] = useState(false);
   const [showOrbit, setShowOrbit] = useState(true);
   const [showUnlocker, setShowUnlocker] = useState(true);
+  const [showFrontier, setShowFrontier] = useState(true);
   const [offset, setOffset] = useState(0);
 
   const { data, isLoading, error } = useQuery({
@@ -54,6 +56,13 @@ export function StartupsPage() {
               onClick={() => setShowUnlocker((prev) => !prev)}
             >
               {showUnlocker ? "Hide Skill Unlocker" : "Show Skill Unlocker"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setShowFrontier((prev) => !prev)}
+            >
+              {showFrontier ? "Hide Frontier Explorer" : "Show Frontier Explorer"}
             </button>
           </div>
         </div>
@@ -133,6 +142,7 @@ export function StartupsPage() {
 
       {showOrbit && <StartupOrbit />}
       {showUnlocker && <SkillUnlocker />}
+      {showFrontier && <EngineeringFrontierExplorer />}
 
       {isLoading && <div className="page-loading">Loading startups...</div>}
       {error && (

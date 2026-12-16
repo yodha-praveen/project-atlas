@@ -7,6 +7,7 @@ from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.opportunity import ExperienceLevel
 from app.schemas.startup import (
+    EngineeringFrontierResponse,
     FundingStage,
     StartupOrbitResponse,
     StartupReadinessResponse,
@@ -14,6 +15,7 @@ from app.schemas.startup import (
 )
 from app.services.startup_service import (
     StartupNotFoundError,
+    get_engineering_frontiers,
     get_startup,
     get_startup_list,
     get_startup_orbit,
@@ -69,6 +71,14 @@ def read_startup_readiness(
     db: Session = Depends(get_db),
 ):
     return get_startup_readiness(db, current_user.id)
+
+
+@router.get("/frontier", response_model=EngineeringFrontierResponse)
+def read_engineering_frontiers(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return get_engineering_frontiers(db, current_user.id)
 
 
 @router.get("/{startup_id}", response_model=StartupResponse)
