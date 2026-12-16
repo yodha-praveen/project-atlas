@@ -311,3 +311,16 @@ def test_all_engineering_stream_synonyms_match():
     assert swe.matched_roles == ["SWE"]
     assert swe.matched_skills == ["CAD", "VLSI"]
     assert swe.score == 56
+
+
+def test_sde_matches_software_engineer_and_developer_titles():
+    profile = make_profile(target_roles=["SDE"])
+    for title in (
+        "Software Engineer",
+        "Software Developer",
+        "SWE Intern",
+        "Software Development Engineer - 1",
+    ):
+        result = score_opportunity(profile, make_opportunity(title=title))
+        assert result.matched_roles == ["SDE"], title
+        assert result.is_relevant is True, title
