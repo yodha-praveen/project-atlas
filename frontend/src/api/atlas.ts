@@ -16,6 +16,7 @@ import type {
   ExternalJobImportRequest,
   ExternalJobImportResponse,
   FeedSyncRunResponse,
+  InferTargetRolesResponse,
   InterviewAnswerGrade,
   InterviewPrepResponse,
   MessageResponse,
@@ -291,4 +292,9 @@ export const atlasApi = {
 
   getEngineeringFrontiers: () =>
     apiRequest<EngineeringFrontierResponse>("/api/v1/startups/frontier"),
+
+  inferTargetRoles: () =>
+    apiRequest<InferTargetRolesResponse>("/api/v1/profiles/me/infer-roles", {
+      method: "POST",
+    }),
 };

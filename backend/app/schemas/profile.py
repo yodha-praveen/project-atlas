@@ -92,3 +92,8 @@ class ResumeUploadResponse(BaseModel):
     extracted_chars: int
     suggested_profile: ResumeSuggestedProfile | None = None
     ai_warning: str | None = None
+
+
+class InferTargetRolesResponse(BaseModel):
+    target_roles: list[str] = Field(default_factory=list)
+    detected_skills: list[str] = Field(default_factory=list)

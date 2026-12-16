@@ -132,7 +132,10 @@ def test_upload_resume_saves_even_when_ai_unavailable(client):
     assert res.status_code == 200
     body = res.json()
     assert body["resume_filename"] == "aarav.pdf"
-    assert body["suggested_profile"] is None
+    assert body["suggested_profile"] is not None
+    assert "Embedded C" in body["suggested_profile"]["skills"]
+    assert "Embedded Systems Engineer" in body["suggested_profile"]["target_roles"]
+    assert "VLSI Design Engineer" in body["suggested_profile"]["target_roles"]
     assert body["ai_warning"] is not None
 
 
@@ -256,3 +259,29 @@ def test_tailor_resume_ai_error_returns_502(client, db_session):
     fake_ai.error = AIProviderError("upstream error")
     res = client.post(f"/api/v1/opportunities/{opp.id}/tailor", headers=headers)
     assert res.status_code == 502
+
+
+def test_infer_target_roles_from_resume_and_skills(client):
+    headers = register_and_login(client, "infer_roles@example.com")
+    app.dependency_overrides[get_ai_client] = lambda: UnavailableAIClient()
+
+    pdf_bytes = make_minimal_pdf(
+        "CS Student skilled in Python React TypeScript FastAPI PostgreSQL Docker"
+    )
+    upload_res = client.post(
+        "/api/v1/profiles/me/resume",
+        headers=headers,
+        files={"file": ("cs.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert upload_res.status_code == 200
+
+    res = client.post("/api/v1/profiles/me/infer-roles", headers=headers)
+    assert res.status_code == 200
+    body = res.json()
+    assert "Python" in body["detected_skills"]
+    assert "React" in body["detected_skills"]
+    assert "Software Engineer" in body["target_roles"]
+    assert "Backend Engineer" in body["target_roles"]
+    assert "Frontend Engineer" in body["target_roles"]
+    assert "Full Stack Engineer" in body["target_roles"]
+    assert "DevOps Engineer" in body["target_roles"]

@@ -12,7 +12,11 @@ from sqlalchemy.orm import Session
 
 from app.models.profile import Profile
 from app.repositories.profile_repository import get_profile_by_user_id
-from app.schemas.profile import ResumeSuggestedProfile, ResumeUploadResponse
+from app.schemas.profile import (
+    InferTargetRolesResponse,
+    ResumeSuggestedProfile,
+    ResumeUploadResponse,
+)
 from app.services.ai_client import AIClient, AIProviderError, AIUnavailableError
 from app.services.profile_service import ProfileNotFoundError
 
@@ -92,6 +96,193 @@ def _clean_str_list(value: object, limit: int) -> list[str]:
     return cleaned
 
 
+KNOWN_RESUME_SKILLS: tuple[str, ...] = (
+    "Python",
+    "Java",
+    "JavaScript",
+    "TypeScript",
+    "C++",
+    "C",
+    "C#",
+    "Go",
+    "Rust",
+    "SQL",
+    "React",
+    "Next.js",
+    "Angular",
+    "Vue",
+    "HTML",
+    "CSS",
+    "Tailwind CSS",
+    "Node.js",
+    "Express",
+    "FastAPI",
+    "Django",
+    "Flask",
+    "Spring Boot",
+    "PostgreSQL",
+    "MySQL",
+    "MongoDB",
+    "Redis",
+    "GraphQL",
+    "Kafka",
+    "Docker",
+    "Kubernetes",
+    "Terraform",
+    "AWS",
+    "GCP",
+    "Azure",
+    "Linux",
+    "Git",
+    "PyTorch",
+    "TensorFlow",
+    "Scikit-Learn",
+    "Pandas",
+    "NumPy",
+    "LLM",
+    "LangChain",
+    "RAG",
+    "NLP",
+    "OpenCV",
+    "Spark",
+    "Airflow",
+    "Snowflake",
+    "dbt",
+    "Flutter",
+    "React Native",
+    "Swift",
+    "Kotlin",
+    "Android",
+    "iOS",
+    "Selenium",
+    "Playwright",
+    "Cypress",
+    "Pytest",
+    "Embedded C",
+    "RTOS",
+    "STM32",
+    "ESP32",
+    "Arduino",
+    "CAN",
+    "Verilog",
+    "SystemVerilog",
+    "FPGA",
+    "VLSI",
+    "ROS2",
+    "ROS",
+    "SolidWorks",
+    "AutoCAD",
+    "CATIA",
+    "ANSYS",
+    "MATLAB",
+    "Simulink",
+    "Cybersecurity",
+)
+
+SKILL_ROLE_RULES: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+    (
+        ("python", "java", "c++", "go", "rust", "c#", "typescript", "javascript"),
+        ("Software Engineer", "Software Development Engineer (SDE)"),
+    ),
+    (
+        ("fastapi", "django", "flask", "spring boot", "node.js", "express", "postgresql", "mysql", "mongodb", "redis", "kafka", "graphql"),
+        ("Backend Engineer", "Software Engineer"),
+    ),
+    (
+        ("react", "next.js", "angular", "vue", "html", "css", "tailwind css", "tailwind"),
+        ("Frontend Engineer",),
+    ),
+    (
+        ("docker", "kubernetes", "terraform", "aws", "gcp", "azure", "linux", "ci/cd"),
+        ("DevOps Engineer", "Cloud Engineer", "Platform Engineer"),
+    ),
+    (
+        ("pytorch", "tensorflow", "scikit-learn", "llm", "langchain", "rag", "nlp", "opencv"),
+        ("AI Engineer", "ML Engineer"),
+    ),
+    (
+        ("pandas", "numpy", "sql", "scikit-learn", "tableau", "power bi"),
+        ("Data Analyst", "Data Scientist"),
+    ),
+    (
+        ("spark", "airflow", "snowflake", "dbt", "etl", "bigquery", "hadoop"),
+        ("Data Engineer",),
+    ),
+    (
+        ("flutter", "react native", "swift", "kotlin", "android", "ios"),
+        ("Mobile App Developer",),
+    ),
+    (
+        ("selenium", "playwright", "cypress", "pytest"),
+        ("QA / Test Engineer",),
+    ),
+    (
+        ("embedded c", "rtos", "stm32", "esp32", "arduino", "can", "firmware", "microcontroller"),
+        ("Embedded Systems Engineer", "Firmware Engineer", "IoT Engineer"),
+    ),
+    (
+        ("verilog", "systemverilog", "fpga", "vlsi", "rtl", "uvm", "asic"),
+        ("VLSI Design Engineer", "RTL Design Engineer", "Verification Engineer"),
+    ),
+    (
+        ("ros2", "ros", "robotics", "mechatronics"),
+        ("Robotics Engineer",),
+    ),
+    (
+        ("solidworks", "autocad", "catia", "ansys", "fea", "cfd"),
+        ("Mechanical Engineer", "CAD Engineer"),
+    ),
+    (
+        ("cybersecurity", "owasp", "penetration testing", "network security"),
+        ("Security Engineer",),
+    ),
+)
+
+
+def _skill_present(skill: str, text_lower: str) -> bool:
+    pattern = rf"(?<![a-z0-9]){re.escape(skill.lower())}(?![a-z0-9])"
+    return re.search(pattern, text_lower) is not None
+
+
+def extract_skills_from_resume_text(resume_text: str) -> list[str]:
+    text_lower = (resume_text or "").lower()
+    if not text_lower.strip():
+        return []
+    found = [skill for skill in KNOWN_RESUME_SKILLS if _skill_present(skill, text_lower)]
+    return _clean_str_list(found, 25)
+
+
+def infer_target_roles_from_skills(
+    skills: list[str],
+    resume_text: str | None = None,
+    limit: int = 12,
+) -> list[str]:
+    combined_skills = list(skills)
+    if resume_text:
+        combined_skills.extend(extract_skills_from_resume_text(resume_text))
+    skills_lower = {s.strip().lower() for s in combined_skills if s and s.strip()}
+    if not skills_lower:
+        return []
+
+    inferred: list[str] = []
+    has_frontend = any(
+        s in skills_lower for s in ("react", "next.js", "angular", "vue", "html", "css", "tailwind css", "tailwind")
+    )
+    has_backend = any(
+        s in skills_lower
+        for s in ("fastapi", "django", "flask", "spring boot", "node.js", "express", "postgresql", "mysql", "mongodb", "redis", "graphql")
+    )
+
+    for triggers, roles in SKILL_ROLE_RULES:
+        if any(t in skills_lower for t in triggers):
+            inferred.extend(roles)
+
+    if has_frontend and has_backend:
+        inferred.append("Full Stack Engineer")
+
+    return _clean_str_list(inferred, limit)
+
+
 def parse_profile_from_resume(
     resume_text: str,
     client: AIClient,
@@ -163,13 +354,27 @@ def upload_user_resume(
 
     suggested: ResumeSuggestedProfile | None = None
     ai_warning: str | None = None
+    fallback_skills = extract_skills_from_resume_text(resume_text)
     try:
         suggested = parse_profile_from_resume(resume_text, client)
+        merged_skills = _clean_str_list([*suggested.skills, *fallback_skills], 25)
+        inferred_roles = infer_target_roles_from_skills(merged_skills, resume_text)
+        suggested.skills = merged_skills
+        suggested.target_roles = _clean_str_list(
+            [*suggested.target_roles, *inferred_roles], 12
+        )
     except AIUnavailableError:
-        ai_warning = "Resume saved, but AI auto-fill is not configured."
+        ai_warning = "Resume saved. AI is not configured, so skills and target roles were auto-detected from your resume."
     except (AIProviderError, ValueError, json.JSONDecodeError, ValidationError) as exc:
         logger.warning("Resume auto-fill failed: %s: %s", type(exc).__name__, exc)
-        ai_warning = "Resume saved, but AI could not auto-extract profile fields. You can still use tailored bullets."
+        ai_warning = "Resume saved. AI was busy, so skills and target roles were auto-detected from your resume."
+
+    if suggested is None and fallback_skills:
+        inferred_roles = infer_target_roles_from_skills(fallback_skills, resume_text)
+        suggested = ResumeSuggestedProfile(
+            target_roles=inferred_roles,
+            skills=fallback_skills,
+        )
 
     return ResumeUploadResponse(
         resume_filename=safe_name,
@@ -177,6 +382,38 @@ def upload_user_resume(
         extracted_chars=len(resume_text),
         suggested_profile=suggested,
         ai_warning=ai_warning,
+    )
+
+
+def infer_profile_target_roles_from_resume(
+    db: Session,
+    user_id: int,
+    extra_skills: list[str] | None = None,
+) -> InferTargetRolesResponse:
+    profile = get_profile_by_user_id(db, user_id)
+    if profile is None:
+        raise ProfileNotFoundError
+
+    resume_skills = (
+        extract_skills_from_resume_text(profile.resume_text)
+        if profile.resume_text
+        else []
+    )
+    combined_skills = _clean_str_list(
+        [
+            *(extra_skills or []),
+            *(profile.skills or []),
+            *(getattr(profile, "verified_skills", None) or []),
+            *resume_skills,
+        ],
+        30,
+    )
+    inferred_roles = infer_target_roles_from_skills(
+        combined_skills, profile.resume_text
+    )
+    return InferTargetRolesResponse(
+        target_roles=inferred_roles,
+        detected_skills=combined_skills,
     )
 
 

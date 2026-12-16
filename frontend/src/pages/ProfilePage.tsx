@@ -60,6 +60,7 @@ function ProfileForm({
   );
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [resumeNotice, setResumeNotice] = useState<string | null>(null);
+  const [rolesNotice, setRolesNotice] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
   const mutation = useMutation({
@@ -117,6 +118,43 @@ function ProfileForm({
       setResumeUpdatedAt(null);
       setResumeNotice("Removed uploaded resume.");
       queryClient.setQueryData(["profile"], updated);
+    },
+  });
+
+  const inferRolesMutation = useMutation({
+    mutationFn: () => atlasApi.inferTargetRoles(),
+    onSuccess: (res) => {
+      if (res.target_roles.length > 0) {
+        setTargetRoles((prev) => {
+          const seen = new Set(prev.map((r) => r.toLowerCase()));
+          const merged = [...prev];
+          for (const role of res.target_roles) {
+            if (!seen.has(role.toLowerCase())) {
+              seen.add(role.toLowerCase());
+              merged.push(role);
+            }
+          }
+          return merged;
+        });
+      }
+      if (res.detected_skills.length > 0) {
+        setSkills((prev) => {
+          const seen = new Set(prev.map((s) => s.toLowerCase()));
+          const merged = [...prev];
+          for (const sk of res.detected_skills) {
+            if (!seen.has(sk.toLowerCase())) {
+              seen.add(sk.toLowerCase());
+              merged.push(sk);
+            }
+          }
+          return merged;
+        });
+      }
+      setRolesNotice(
+        res.target_roles.length > 0
+          ? `Fetched ${res.target_roles.length} matching target roles from your resume & skills. Click Save Profile to apply.`
+          : "No matching roles detected yet. Upload a resume or add skills first.",
+      );
     },
   });
 
@@ -326,13 +364,40 @@ function ProfileForm({
           />
         </label>
 
-        <SearchableMultiSelect
-          label="Target roles"
-          options={ENGINEERING_ROLES}
-          selected={targetRoles}
-          onChange={setTargetRoles}
-          placeholder="Search roles (e.g. Software, Mechanical, VLSI, CAD, ML)..."
-        />
+        <div className="stack" style={{ gap: "0.45rem" }}>
+          <SearchableMultiSelect
+            label="Target roles"
+            options={ENGINEERING_ROLES}
+            selected={targetRoles}
+            onChange={setTargetRoles}
+            placeholder="Search roles (e.g. Software, Mechanical, VLSI, CAD, ML)..."
+          />
+          <div className="item-actions" style={{ alignItems: "center" }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={inferRolesMutation.isPending}
+              onClick={() => inferRolesMutation.mutate()}
+              style={{ fontSize: "0.84rem" }}
+            >
+              {inferRolesMutation.isPending
+                ? "Fetching roles..."
+                : "Fetch Roles from Resume & Skills"}
+            </button>
+            {rolesNotice && (
+              <span className="muted" style={{ fontSize: "0.84rem" }}>
+                {rolesNotice}
+              </span>
+            )}
+          </div>
+          {inferRolesMutation.error && (
+            <div className="alert-error">
+              {inferRolesMutation.error instanceof ApiError
+                ? inferRolesMutation.error.detail
+                : "Failed to fetch roles from resume"}
+            </div>
+          )}
+        </div>
 
         <SearchableMultiSelect
           label="Skills"

@@ -8,6 +8,7 @@ from app.database.connection import get_db
 from app.models.user import User
 from app.schemas.profile import (
     GitHubSyncRequest,
+    InferTargetRolesResponse,
     ProfileResponse,
     ProfileUpdate,
     PublicProfileResponse,
@@ -31,6 +32,7 @@ from app.services.profile_service import (
 from app.services.resume_service import (
     InvalidResumeError,
     delete_user_resume,
+    infer_profile_target_roles_from_resume,
     upload_user_resume,
 )
 
@@ -108,6 +110,20 @@ def remove_my_resume(
 ):
     try:
         return delete_user_resume(db, current_user.id)
+    except ProfileNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profile not found",
+        )
+
+
+@router.post("/me/infer-roles", response_model=InferTargetRolesResponse)
+def infer_my_target_roles(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        return infer_profile_target_roles_from_resume(db, current_user.id)
     except ProfileNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

@@ -446,3 +446,8 @@ export interface EngineeringFrontierResponse {
   total_open_roles: number;
   tracks: EngineeringFrontierTrack[];
 }
+
+export interface InferTargetRolesResponse {
+  target_roles: string[];
+  detected_skills: string[];
+}
