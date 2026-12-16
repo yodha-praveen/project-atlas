@@ -1,3 +1,5 @@
+import re
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -8,7 +10,13 @@ from app.repositories.startup_repository import (
     get_startup_by_id,
     list_startups,
 )
-from app.schemas.startup import OrbitStartupNode, StartupOrbitResponse
+from app.schemas.startup import (
+    OrbitStartupNode,
+    SkillUnlockOption,
+    StartupOrbitResponse,
+    StartupReadinessResponse,
+    UnlockedStartupPreview,
+)
 from app.services.matching_service import (
     opportunity_matches_target_roles,
     score_opportunity,
@@ -214,4 +222,142 @@ def get_startup_orbit(db: Session, user_id: int) -> StartupOrbitResponse:
         target_roles_count=len(target_roles),
         skills_count=len(skills_lower),
         nodes=selected,
+    )
+
+
+HIGH_ROI_SKILLS = (
+    "Python",
+    "TypeScript",
+    "React",
+    "FastAPI",
+    "Docker",
+    "Kubernetes",
+    "PostgreSQL",
+    "AWS",
+    "Redis",
+    "PyTorch",
+    "LLM",
+    "Go",
+    "Rust",
+    "C++",
+    "Embedded C",
+    "RTOS",
+    "ROS2",
+    "Verilog",
+    "System Design",
+    "Kafka",
+    "GraphQL",
+    "SolidWorks",
+    "ANSYS",
+)
+
+
+def _skill_in_text(skill: str, text_lower: str) -> bool:
+    escaped = re.escape(skill.lower())
+    return bool(re.search(rf"(?<![a-z0-9]){escaped}(?![a-z0-9])", text_lower))
+
+
+def get_startup_readiness(db: Session, user_id: int) -> StartupReadinessResponse:
+    profile = get_profile_by_user_id(db, user_id)
+    profile_skills = [
+        *(profile.skills or [] if profile else []),
+        *(getattr(profile, "verified_skills", None) or [] if profile else []),
+    ]
+    user_skills_lower = {s.strip().lower() for s in profile_skills if s and s.strip()}
+
+    all_startups, total_startups = list_startups(db, limit=1000, offset=0)
+    open_opps = list(
+        db.scalars(
+            select(Opportunity).where(
+                Opportunity.closed_at.is_(None),
+                Opportunity.startup_id.is_not(None),
+            )
+        ).all()
+    )
+    opps_by_startup: dict[int, list[Opportunity]] = {}
+    for opp in open_opps:
+        if opp.startup_id is not None:
+            opps_by_startup.setdefault(opp.startup_id, []).append(opp)
+
+    unlocked_ids: set[int] = set()
+    startup_corpus: dict[int, str] = {}
+    startup_by_id: dict[int, Startup] = {}
+
+    for startup in all_startups:
+        startup_by_id[startup.id] = startup
+        linked = opps_by_startup.get(startup.id, [])
+        parts = [startup.name, startup.focus_area or ""]
+        is_unlocked = False
+
+        for opp in linked:
+            parts.append(opp.title)
+            parts.append((opp.description or "")[:1500])
+            if profile is not None:
+                res = score_opportunity(profile, opp)
+                if res.matched_roles or res.score >= 25:
+                    is_unlocked = True
+
+        corpus = " ".join(parts).lower()
+        startup_corpus[startup.id] = corpus
+        if not is_unlocked and user_skills_lower:
+            if any(_skill_in_text(sk, corpus) for sk in user_skills_lower):
+                is_unlocked = True
+
+        if is_unlocked:
+            unlocked_ids.add(startup.id)
+
+    suggestions: list[SkillUnlockOption] = []
+    for skill in HIGH_ROI_SKILLS:
+        if skill.lower() in user_skills_lower:
+            continue
+        newly_unlocked: list[int] = []
+        matching_roles = 0
+        for startup in all_startups:
+            corpus = startup_corpus[startup.id]
+            if not _skill_in_text(skill, corpus):
+                continue
+            for opp in opps_by_startup.get(startup.id, []):
+                opp_text = f"{opp.title} {(opp.description or '')[:1500]}".lower()
+                if _skill_in_text(skill, opp_text):
+                    matching_roles += 1
+            if startup.id not in unlocked_ids:
+                newly_unlocked.append(startup.id)
+
+        if not newly_unlocked:
+            continue
+
+        previews = [
+            UnlockedStartupPreview(
+                id=sid,
+                name=startup_by_id[sid].name,
+                sector=classify_startup_sector(
+                    startup_by_id[sid].focus_area, startup_by_id[sid].name
+                ),
+                focus_area=startup_by_id[sid].focus_area,
+                open_roles_count=len(opps_by_startup.get(sid, [])),
+            )
+            for sid in newly_unlocked[:6]
+        ]
+        suggestions.append(
+            SkillUnlockOption(
+                skill=skill,
+                newly_unlocked_count=len(newly_unlocked),
+                matching_roles_count=matching_roles,
+                newly_unlocked_startup_ids=newly_unlocked,
+                sample_startups=previews,
+            )
+        )
+
+    suggestions.sort(
+        key=lambda opt: (-opt.newly_unlocked_count, -opt.matching_roles_count, opt.skill)
+    )
+
+    readiness_pct = (
+        round((len(unlocked_ids) / total_startups) * 100) if total_startups > 0 else 0
+    )
+    return StartupReadinessResponse(
+        total_startups=total_startups,
+        unlocked_now=len(unlocked_ids),
+        readiness_percent=readiness_pct,
+        suggestions=suggestions[:6],
     )

@@ -382,3 +382,26 @@ export interface StartupOrbitResponse {
   skills_count: number;
   nodes: OrbitStartupNode[];
 }
+
+export interface UnlockedStartupPreview {
+  id: number;
+  name: string;
+  sector: string;
+  focus_area: string | null;
+  open_roles_count: number;
+}
+
+export interface SkillUnlockOption {
+  skill: string;
+  newly_unlocked_count: number;
+  matching_roles_count: number;
+  newly_unlocked_startup_ids: number[];
+  sample_startups: UnlockedStartupPreview[];
+}
+
+export interface StartupReadinessResponse {
+  total_startups: number;
+  unlocked_now: number;
+  readiness_percent: number;
+  suggestions: SkillUnlockOption[];
+}

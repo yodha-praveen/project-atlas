@@ -451,3 +451,65 @@ def test_startup_orbit_assigns_rings_and_sectors(client, db_session):
     assert by_id[s_inner.id]["sector"] == "EV & Robotics"
     assert by_id[s_inner.id]["open_roles_count"] == 1
     assert by_id[s_outer.id]["ring"] == "outer"
+
+
+def test_startup_readiness_suggests_high_roi_skills(client, db_session):
+    from app.models.opportunity import Opportunity
+
+    headers = register_and_login(client, "readiness@example.com")
+    client.put(
+        "/api/v1/profiles/me",
+        json={"target_roles": ["Backend Engineer"], "skills": ["Python"]},
+        headers=headers,
+    )
+
+    s_now = create_startup(
+        db_session,
+        StartupCreate(
+            name="NowCo",
+            website="https://nowco.example.com",
+            focus_area="Python Backend",
+            is_hiring=True,
+        ),
+    )
+    s_unlock = create_startup(
+        db_session,
+        StartupCreate(
+            name="CloudCo",
+            website="https://cloudco.example.com",
+            focus_area="Cloud Infrastructure",
+            is_hiring=True,
+        ),
+    )
+    db_session.add_all(
+        [
+            Opportunity(
+                title="Backend Engineer",
+                company_name="NowCo",
+                opportunity_type="job",
+                description="Python and REST APIs",
+                application_url="https://nowco.example.com/jobs/1",
+                startup_id=s_now.id,
+            ),
+            Opportunity(
+                title="Platform Engineer",
+                company_name="CloudCo",
+                opportunity_type="job",
+                description="Build Kubernetes and Docker clusters",
+                application_url="https://cloudco.example.com/jobs/1",
+                startup_id=s_unlock.id,
+            ),
+        ]
+    )
+    db_session.commit()
+
+    res = client.get(f"{URL}/readiness", headers=headers)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["total_startups"] == 2
+    assert body["unlocked_now"] == 1
+    assert body["readiness_percent"] == 50
+    suggested_skills = {opt["skill"]: opt for opt in body["suggestions"]}
+    assert "Docker" in suggested_skills
+    assert suggested_skills["Docker"]["newly_unlocked_count"] == 1
+    assert s_unlock.id in suggested_skills["Docker"]["newly_unlocked_startup_ids"]

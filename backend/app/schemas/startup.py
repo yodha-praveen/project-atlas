@@ -60,3 +60,26 @@ class StartupOrbitResponse(BaseModel):
     target_roles_count: int
     skills_count: int
     nodes: list[OrbitStartupNode]
+
+
+class UnlockedStartupPreview(BaseModel):
+    id: int
+    name: str
+    sector: str
+    focus_area: str | None = None
+    open_roles_count: int = 0
+
+
+class SkillUnlockOption(BaseModel):
+    skill: str
+    newly_unlocked_count: int
+    matching_roles_count: int
+    newly_unlocked_startup_ids: list[int] = []
+    sample_startups: list[UnlockedStartupPreview] = []
+
+
+class StartupReadinessResponse(BaseModel):
+    total_startups: int
+    unlocked_now: int
+    readiness_percent: int
+    suggestions: list[SkillUnlockOption]

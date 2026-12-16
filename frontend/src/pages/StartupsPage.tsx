@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
 import { COUNTRY_FILTER_OPTIONS } from "../data/profileOptions";
+import { SkillUnlocker } from "../components/SkillUnlocker";
 import { StartupOrbit } from "../components/StartupOrbit";
 
 const PAGE_SIZE = 20;
@@ -16,6 +17,7 @@ export function StartupsPage() {
   const [experienceLevel, setExperienceLevel] = useState("");
   const [targetRolesOnly, setTargetRolesOnly] = useState(false);
   const [showOrbit, setShowOrbit] = useState(true);
+  const [showUnlocker, setShowUnlocker] = useState(true);
   const [offset, setOffset] = useState(0);
 
   const { data, isLoading, error } = useQuery({
@@ -38,13 +40,22 @@ export function StartupsPage() {
       <div className="card stack">
         <div className="item-header">
           <h1 style={{ margin: 0 }}>Startups &amp; Engineering Companies</h1>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setShowOrbit((prev) => !prev)}
-          >
-            {showOrbit ? "Hide Match Orbit" : "Show Match Orbit"}
-          </button>
+          <div className="item-actions">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setShowOrbit((prev) => !prev)}
+            >
+              {showOrbit ? "Hide Match Orbit" : "Show Match Orbit"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setShowUnlocker((prev) => !prev)}
+            >
+              {showUnlocker ? "Hide Skill Unlocker" : "Show Skill Unlocker"}
+            </button>
+          </div>
         </div>
         <div className="filters-row">
           <input
@@ -121,6 +132,7 @@ export function StartupsPage() {
       </div>
 
       {showOrbit && <StartupOrbit />}
+      {showUnlocker && <SkillUnlocker />}
 
       {isLoading && <div className="page-loading">Loading startups...</div>}
       {error && (
