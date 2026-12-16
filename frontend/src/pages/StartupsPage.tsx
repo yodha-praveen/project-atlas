@@ -18,8 +18,8 @@ export function StartupsPage() {
   const [experienceLevel, setExperienceLevel] = useState("");
   const [targetRolesOnly, setTargetRolesOnly] = useState(false);
   const [showOrbit, setShowOrbit] = useState(true);
-  const [showUnlocker, setShowUnlocker] = useState(true);
-  const [showFrontier, setShowFrontier] = useState(true);
+  const [showUnlocker, setShowUnlocker] = useState(false);
+  const [showFrontier, setShowFrontier] = useState(false);
   const [offset, setOffset] = useState(0);
 
   const { data, isLoading, error } = useQuery({

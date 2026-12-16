@@ -1,7 +1,14 @@
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *default-logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-atlas}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-atlas}
@@ -19,6 +26,7 @@ services:
       context: ./backend
       dockerfile: ../docker/backend.Dockerfile
     restart: unless-stopped
+    logging: *default-logging
     env_file:
       - path: .env
         required: false
@@ -40,6 +48,7 @@ services:
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL-http://localhost:8000}
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - "5173:80"
     depends_on:
@@ -48,6 +57,7 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - "80:80"
       - "443:443"

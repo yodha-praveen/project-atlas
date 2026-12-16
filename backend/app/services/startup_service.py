@@ -1,7 +1,7 @@
 import re
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 
 from app.models.opportunity import Opportunity
 from app.models.startup import Startup
@@ -131,19 +131,44 @@ def classify_startup_sector(focus_area: str | None, name: str = "") -> str:
     return "Consumer & Logistics"
 
 
-def get_startup_orbit(db: Session, user_id: int) -> StartupOrbitResponse:
-    profile = get_profile_by_user_id(db, user_id)
-    target_roles = (profile.target_roles or []) if profile is not None else []
-    profile_skills = [
-        *(profile.skills or [] if profile else []),
-        *(getattr(profile, "verified_skills", None) or [] if profile else []),
-    ]
-    skills_lower = [s.strip().lower() for s in profile_skills if s and s.strip()]
+def _load_all_startups_lite(db: Session) -> list[Startup]:
+    return list(
+        db.scalars(
+            select(Startup)
+            .options(
+                load_only(
+                    Startup.id,
+                    Startup.name,
+                    Startup.focus_area,
+                    Startup.funding_stage,
+                    Startup.location,
+                    Startup.website,
+                    Startup.careers_url,
+                    Startup.is_hiring,
+                    Startup.description,
+                )
+            )
+            .order_by(Startup.id)
+        ).all()
+    )
 
-    all_startups, total_startups = list_startups(db, limit=1000, offset=0)
+
+def _load_open_startup_opportunities(db: Session) -> tuple[dict[int, list[Opportunity]], int]:
     open_opps = list(
         db.scalars(
-            select(Opportunity).where(
+            select(Opportunity)
+            .options(
+                load_only(
+                    Opportunity.id,
+                    Opportunity.startup_id,
+                    Opportunity.title,
+                    Opportunity.opportunity_type,
+                    Opportunity.description,
+                    Opportunity.location,
+                    Opportunity.work_mode,
+                )
+            )
+            .where(
                 Opportunity.closed_at.is_(None),
                 Opportunity.startup_id.is_not(None),
             )
@@ -153,6 +178,21 @@ def get_startup_orbit(db: Session, user_id: int) -> StartupOrbitResponse:
     for opp in open_opps:
         if opp.startup_id is not None:
             opps_by_startup.setdefault(opp.startup_id, []).append(opp)
+    return opps_by_startup, len(open_opps)
+
+
+def get_startup_orbit(db: Session, user_id: int) -> StartupOrbitResponse:
+    profile = get_profile_by_user_id(db, user_id)
+    target_roles = (profile.target_roles or []) if profile is not None else []
+    profile_skills = [
+        *(profile.skills or [] if profile else []),
+        *(getattr(profile, "verified_skills", None) or [] if profile else []),
+    ]
+    skills_lower = [s.strip().lower() for s in profile_skills if s and s.strip()]
+
+    all_startups = _load_all_startups_lite(db)
+    total_startups = len(all_startups)
+    opps_by_startup, _ = _load_open_startup_opportunities(db)
 
     inner_nodes: list[OrbitStartupNode] = []
     middle_nodes: list[OrbitStartupNode] = []
@@ -269,19 +309,9 @@ def get_startup_readiness(db: Session, user_id: int) -> StartupReadinessResponse
     ]
     user_skills_lower = {s.strip().lower() for s in profile_skills if s and s.strip()}
 
-    all_startups, total_startups = list_startups(db, limit=1000, offset=0)
-    open_opps = list(
-        db.scalars(
-            select(Opportunity).where(
-                Opportunity.closed_at.is_(None),
-                Opportunity.startup_id.is_not(None),
-            )
-        ).all()
-    )
-    opps_by_startup: dict[int, list[Opportunity]] = {}
-    for opp in open_opps:
-        if opp.startup_id is not None:
-            opps_by_startup.setdefault(opp.startup_id, []).append(opp)
+    all_startups = _load_all_startups_lite(db)
+    total_startups = len(all_startups)
+    opps_by_startup, _ = _load_open_startup_opportunities(db)
 
     unlocked_ids: set[int] = set()
     startup_corpus: dict[int, str] = {}
@@ -387,19 +417,9 @@ def get_engineering_frontiers(db: Session, user_id: int) -> EngineeringFrontierR
         if s and s.strip()
     }
 
-    all_startups, total_startups = list_startups(db, limit=1000, offset=0)
-    open_opps = list(
-        db.scalars(
-            select(Opportunity).where(
-                Opportunity.closed_at.is_(None),
-                Opportunity.startup_id.is_not(None),
-            )
-        ).all()
-    )
-    opps_by_startup: dict[int, list[Opportunity]] = {}
-    for opp in open_opps:
-        if opp.startup_id is not None:
-            opps_by_startup.setdefault(opp.startup_id, []).append(opp)
+    all_startups = _load_all_startups_lite(db)
+    total_startups = len(all_startups)
+    opps_by_startup, total_open_roles = _load_open_startup_opportunities(db)
 
     sector_buckets: dict[str, list[Startup]] = {sector: [] for sector in FRONTIER_TAGLINES}
     for startup in all_startups:
@@ -524,6 +544,6 @@ def get_engineering_frontiers(db: Session, user_id: int) -> EngineeringFrontierR
     tracks.sort(key=lambda t: (-t.open_roles_count, -t.hiring_startups_count, -t.startup_count))
     return EngineeringFrontierResponse(
         total_startups=total_startups,
-        total_open_roles=len(open_opps),
+        total_open_roles=total_open_roles,
         tracks=tracks,
     )
