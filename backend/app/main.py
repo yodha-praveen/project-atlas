@@ -19,12 +19,13 @@ from app.api.recommendations import router as recommendations_router
 from app.api.analysis import router as analysis_router
 from app.api.notifications import router as notifications_router
 from app.api.admin import router as admin_router
-from app.services.scheduler_service import auto_sync_loop
+from app.services.scheduler_service import auto_sync_loop, notification_digest_loop
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     sync_task: asyncio.Task[None] | None = None
+    digest_task: asyncio.Task[None] | None = None
     if settings.auto_sync_enabled:
         sync_task = asyncio.create_task(
             auto_sync_loop(
@@ -32,12 +33,14 @@ async def lifespan(_app: FastAPI):
                 preset=settings.auto_sync_preset,
             )
         )
+        digest_task = asyncio.create_task(notification_digest_loop())
     try:
         yield
     finally:
-        if sync_task is not None:
-            sync_task.cancel()
-            await asyncio.gather(sync_task, return_exceptions=True)
+        for task in (sync_task, digest_task):
+            if task is not None:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
 
 
 app = FastAPI(

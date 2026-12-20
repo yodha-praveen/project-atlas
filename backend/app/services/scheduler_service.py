@@ -6,6 +6,8 @@ from sqlalchemy import select
 
 from app.database.connection import SessionLocal
 from app.models.feed_sync_run import FeedSyncRun
+from app.services.notification_sender import StdlibNotificationSender
+from app.services.notification_service import send_due_notifications
 from app.services.sync_runner_service import run_scheduled_preset_sync
 
 logger = logging.getLogger(__name__)
@@ -46,6 +48,36 @@ async def auto_sync_loop(
                 raise
             except Exception:
                 logger.exception("Scheduled feed sync iteration failed")
+            await asyncio.sleep(interval_seconds)
+    except asyncio.CancelledError:
+        return
+
+
+def run_scheduled_notifications() -> None:
+    with SessionLocal() as db:
+        send_due_notifications(
+            db,
+            StdlibNotificationSender(),
+            respect_frequency=True,
+        )
+
+
+async def notification_digest_loop(
+    *,
+    check_interval_hours: float = 1.0,
+    startup_delay_seconds: float = 60.0,
+) -> None:
+    interval_seconds = max(60.0, check_interval_hours * 3600.0)
+    try:
+        if startup_delay_seconds > 0:
+            await asyncio.sleep(startup_delay_seconds)
+        while True:
+            try:
+                await asyncio.to_thread(run_scheduled_notifications)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception("Scheduled notification digest iteration failed")
             await asyncio.sleep(interval_seconds)
     except asyncio.CancelledError:
         return

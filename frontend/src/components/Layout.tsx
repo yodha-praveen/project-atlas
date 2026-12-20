@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { useAuth } from "../auth/useAuth";
 
@@ -18,6 +19,15 @@ export function Layout() {
   const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
   const [sendingVerify, setSendingVerify] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const { data: notificationFeed } = useQuery({
+    queryKey: ["notification-feed"],
+    queryFn: () => atlasApi.getNotificationFeed(),
+    enabled: Boolean(user),
+    staleTime: 60_000,
+    retry: false,
+  });
+  const notificationCount = notificationFeed?.total_count ?? 0;
 
   async function handleResendVerification() {
     setSendingVerify(true);
@@ -75,6 +85,18 @@ export function Layout() {
                   }
                 >
                   {item.label}
+                  {item.to === "/notifications" && notificationCount > 0 && (
+                    <span
+                      className="badge badge-accent"
+                      style={{
+                        marginLeft: "0.4rem",
+                        padding: "0.1rem 0.45rem",
+                        fontSize: "0.72rem",
+                      }}
+                    >
+                      {notificationCount}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </nav>

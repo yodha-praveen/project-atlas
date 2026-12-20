@@ -235,10 +235,46 @@ export type AnalysisResponse = Omit<Schemas["AnalysisResponse"], "analysis"> & {
     micro_project?: MicroProjectBlueprint | null;
   };
 };
+export type DigestFrequency = "daily" | "every_3_days" | "weekly";
+
 export type NotificationPreferenceResponse =
-  Schemas["NotificationPreferenceResponse"];
+  Schemas["NotificationPreferenceResponse"] & {
+    frequency?: DigestFrequency;
+    min_match_score?: number;
+    include_deadlines?: boolean;
+    include_followups?: boolean;
+    include_matches?: boolean;
+  };
 export type NotificationPreferenceUpdate =
-  Schemas["NotificationPreferenceUpdate"];
+  Schemas["NotificationPreferenceUpdate"] & {
+    frequency?: DigestFrequency;
+    min_match_score?: number;
+    include_deadlines?: boolean;
+    include_followups?: boolean;
+    include_matches?: boolean;
+  };
+
+export interface NotificationFeedItem {
+  category: "deadline" | "followup" | "match";
+  title: string;
+  detail: string;
+  opportunity_id: number | null;
+  application_id: number | null;
+  score: number | null;
+}
+
+export interface NotificationFeedResponse {
+  total_count: number;
+  deadlines: NotificationFeedItem[];
+  followups: NotificationFeedItem[];
+  top_matches: NotificationFeedItem[];
+}
+
+export interface NotificationTestResponse {
+  emails_sent: number;
+  discord_sent: number;
+  detail: string;
+}
 
 export interface Paginated<T> {
   items: T[];

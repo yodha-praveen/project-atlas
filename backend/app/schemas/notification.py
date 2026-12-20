@@ -1,4 +1,8 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+DigestFrequency = Literal["daily", "every_3_days", "weekly"]
 
 
 class NotificationPreferenceUpdate(BaseModel):
@@ -7,6 +11,11 @@ class NotificationPreferenceUpdate(BaseModel):
     digest_enabled: bool = True
     deadline_days: int = Field(default=3, ge=1, le=30)
     followup_days: int = Field(default=7, ge=1, le=90)
+    frequency: DigestFrequency = "daily"
+    min_match_score: int = Field(default=60, ge=0, le=100)
+    include_deadlines: bool = True
+    include_followups: bool = True
+    include_matches: bool = True
 
     @field_validator("discord_webhook_url", mode="before")
     @classmethod
@@ -32,3 +41,30 @@ class NotificationPreferenceResponse(BaseModel):
     digest_enabled: bool
     deadline_days: int
     followup_days: int
+    frequency: DigestFrequency = "daily"
+    min_match_score: int = 60
+    include_deadlines: bool = True
+    include_followups: bool = True
+    include_matches: bool = True
+
+
+class NotificationFeedItem(BaseModel):
+    category: Literal["deadline", "followup", "match"]
+    title: str
+    detail: str
+    opportunity_id: int | None = None
+    application_id: int | None = None
+    score: int | None = None
+
+
+class NotificationFeedResponse(BaseModel):
+    total_count: int
+    deadlines: list[NotificationFeedItem] = Field(default_factory=list)
+    followups: list[NotificationFeedItem] = Field(default_factory=list)
+    top_matches: list[NotificationFeedItem] = Field(default_factory=list)
+
+
+class NotificationTestResponse(BaseModel):
+    emails_sent: int
+    discord_sent: int
+    detail: str

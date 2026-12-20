@@ -188,3 +188,68 @@ def test_send_due_notifications_skips_empty_digest_and_cli_dry_run(
     monkeypatch.setattr(send_notifications, "SessionLocal", lambda: nullcontext(db_session))
     assert send_notifications.main(["--dry-run"]) == 0
     assert "Checked 1 user(s):" in capsys.readouterr().out
+
+
+def test_notification_feed_test_endpoint_and_frequency_respect(client, db_session):
+    from app.api.notifications import get_notification_sender
+    from app.main import app
+
+    headers = register_and_login(client, "notify-feed@example.com")
+    client.put(
+        "/api/v1/profiles/me",
+        json={"target_roles": ["Backend Engineer"], "skills": ["Python", "FastAPI"]},
+        headers=headers,
+    )
+    client.put(
+        PREFS_URL,
+        json={
+            "email_enabled": True,
+            "discord_webhook_url": "https://discord.com/api/webhooks/123/xyz",
+            "digest_enabled": True,
+            "frequency": "weekly",
+            "min_match_score": 40,
+            "include_deadlines": True,
+            "include_followups": True,
+            "include_matches": True,
+        },
+        headers=headers,
+    )
+    db_session.add(
+        Opportunity(
+            title="Backend Engineer",
+            company_name="CloudScale",
+            opportunity_type="job",
+            description="Python and FastAPI services",
+            application_url="https://cloudscale.example.com/jobs/1",
+        )
+    )
+    db_session.commit()
+
+    feed_res = client.get("/api/v1/notifications/feed", headers=headers)
+    assert feed_res.status_code == 200
+    feed = feed_res.json()
+    assert feed["total_count"] == 1
+    assert feed["top_matches"][0]["title"] == "Backend Engineer @ CloudScale"
+
+    fake_sender = FakeSender()
+    app.dependency_overrides[get_notification_sender] = lambda: fake_sender
+    try:
+        test_res = client.post("/api/v1/notifications/test", headers=headers)
+    finally:
+        app.dependency_overrides.pop(get_notification_sender, None)
+    assert test_res.status_code == 200
+    assert test_res.json()["emails_sent"] == 1
+    assert test_res.json()["discord_sent"] == 1
+    assert len(fake_sender.emails) == 1
+    assert len(fake_sender.discords) == 1
+
+    now = datetime.utcnow()
+    first = send_due_notifications(db_session, fake_sender, now=now, respect_frequency=True)
+    assert first.emails_sent == 1
+    second = send_due_notifications(
+        db_session,
+        fake_sender,
+        now=now + timedelta(days=2),
+        respect_frequency=True,
+    )
+    assert second.users_checked == 0

@@ -20,8 +20,10 @@ import type {
   InterviewAnswerGrade,
   InterviewPrepResponse,
   MessageResponse,
+  NotificationFeedResponse,
   NotificationPreferenceResponse,
   NotificationPreferenceUpdate,
+  NotificationTestResponse,
   OpportunityResponse,
   Paginated,
   PostingPulseResponse,
@@ -258,6 +260,14 @@ export const atlasApi = {
     apiRequest<NotificationPreferenceResponse>("/api/v1/notifications/preferences", {
       method: "PUT",
       body: JSON.stringify(data),
+    }),
+
+  getNotificationFeed: () =>
+    apiRequest<NotificationFeedResponse>("/api/v1/notifications/feed"),
+
+  sendTestNotification: () =>
+    apiRequest<NotificationTestResponse>("/api/v1/notifications/test", {
+      method: "POST",
     }),
 
   getAdminOverview: () =>

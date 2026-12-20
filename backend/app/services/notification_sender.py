@@ -25,6 +25,15 @@ class NotificationSender(Protocol):
 
 class StdlibNotificationSender:
     def send_email(self, to_email: str, subject: str, body: str) -> None:
+        self.send_rich_email(to_email, subject, body, None)
+
+    def send_rich_email(
+        self,
+        to_email: str,
+        subject: str,
+        text_body: str,
+        html_body: str | None = None,
+    ) -> None:
         if not settings.smtp_host.strip():
             raise NotificationDeliveryError("SMTP is not configured")
 
@@ -32,7 +41,9 @@ class StdlibNotificationSender:
         message["Subject"] = subject
         message["From"] = settings.smtp_from.strip() or settings.smtp_user.strip()
         message["To"] = to_email
-        message.set_content(body)
+        message.set_content(text_body)
+        if html_body:
+            message.add_alternative(html_body, subtype="html")
 
         try:
             with smtplib.SMTP(settings.smtp_host.strip(), settings.smtp_port, timeout=15) as server:
@@ -45,7 +56,18 @@ class StdlibNotificationSender:
             raise NotificationDeliveryError("Email delivery failed") from None
 
     def send_discord(self, webhook_url: str, content: str) -> None:
-        payload = json.dumps({"content": content[:2000]}).encode("utf-8")
+        self.send_discord_embeds(webhook_url, content, None)
+
+    def send_discord_embeds(
+        self,
+        webhook_url: str,
+        content: str,
+        embeds: list[dict] | None = None,
+    ) -> None:
+        body: dict = {"content": content[:2000]}
+        if embeds:
+            body["embeds"] = embeds[:10]
+        payload = json.dumps(body).encode("utf-8")
         request = Request(
             webhook_url,
             data=payload,

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+import html
 import secrets
 
 from sqlalchemy.orm import Session
@@ -19,7 +20,12 @@ from app.repositories.opportunity_repository import (
     list_all_opportunities,
 )
 from app.repositories.profile_repository import get_profile_by_user_id
-from app.schemas.notification import NotificationPreferenceUpdate
+from app.schemas.notification import (
+    NotificationFeedItem,
+    NotificationFeedResponse,
+    NotificationPreferenceUpdate,
+    NotificationTestResponse,
+)
 from app.services.matching_service import score_opportunity
 from app.services.notification_sender import (
     NotificationDeliveryError,
@@ -35,6 +41,9 @@ class UnsubscribeTokenNotFoundError(Exception):
 class DigestItem:
     title: str
     detail: str
+    opportunity_id: int | None = None
+    application_id: int | None = None
+    score: int | None = None
 
 
 @dataclass
@@ -82,6 +91,11 @@ def update_preferences(
     pref.digest_enabled = data.digest_enabled
     pref.deadline_days = data.deadline_days
     pref.followup_days = data.followup_days
+    pref.frequency = data.frequency
+    pref.min_match_score = data.min_match_score
+    pref.include_deadlines = data.include_deadlines
+    pref.include_followups = data.include_followups
+    pref.include_matches = data.include_matches
     return save_preference(db, pref)
 
 
@@ -108,31 +122,61 @@ def build_user_digest(
     applications, _ = list_applications(db, user.id, limit=100, offset=0)
     deadlines: list[DigestItem] = []
     followups: list[DigestItem] = []
+    include_deadlines = getattr(pref, "include_deadlines", True)
+    include_followups = getattr(pref, "include_followups", True)
+    include_matches = getattr(pref, "include_matches", True)
+    min_match_score = getattr(pref, "min_match_score", 60)
 
     for app in applications:
         opp = get_opportunity_by_id(db, app.opportunity_id)
         opp_label = f"{opp.title} @ {opp.company_name}" if opp else f"Opportunity #{app.opportunity_id}"
 
-        if app.status == "planned" and app.deadline is not None and app.deadline <= deadline_cutoff:
-            deadlines.append(DigestItem(opp_label, f"due {app.deadline.isoformat()}"))
+        if (
+            include_deadlines
+            and app.status == "planned"
+            and app.deadline is not None
+            and app.deadline <= deadline_cutoff
+        ):
+            deadlines.append(
+                DigestItem(
+                    opp_label,
+                    f"due {app.deadline.isoformat()}",
+                    opportunity_id=app.opportunity_id,
+                    application_id=app.id,
+                )
+            )
 
-        if app.status in ("applied", "interviewing") and app.updated_at <= followup_cutoff:
+        if (
+            include_followups
+            and app.status in ("applied", "interviewing")
+            and app.updated_at <= followup_cutoff
+        ):
             followups.append(
-                DigestItem(opp_label, f"last updated {app.updated_at.date().isoformat()} ({app.status})")
+                DigestItem(
+                    opp_label,
+                    f"last updated {app.updated_at.date().isoformat()} ({app.status})",
+                    opportunity_id=app.opportunity_id,
+                    application_id=app.id,
+                )
             )
 
     top_matches: list[DigestItem] = []
     profile = get_profile_by_user_id(db, user.id)
-    if profile is not None:
+    if include_matches and profile is not None:
         scored = []
         for opp in list_all_opportunities(db):
             result = score_opportunity(profile, opp)
-            if result.is_relevant:
+            if result.is_relevant and result.score >= min_match_score:
                 scored.append((result.score, opp))
         scored.sort(key=lambda pair: (-pair[0], -pair[1].id))
         for score, opp in scored[:5]:
             top_matches.append(
-                DigestItem(f"{opp.title} @ {opp.company_name}", f"score {score}/100")
+                DigestItem(
+                    f"{opp.title} @ {opp.company_name}",
+                    f"score {score}/100",
+                    opportunity_id=opp.id,
+                    score=score,
+                )
             )
 
     return UserDigest(
@@ -171,22 +215,233 @@ def format_digest_text(
     return "\n".join(lines).strip()
 
 
+def format_digest_html(
+    user: User,
+    digest: UserDigest,
+    unsubscribe_token: str,
+) -> str:
+    def _section(heading: str, color: str, items: list[DigestItem]) -> str:
+        if not items:
+            return ""
+        rows = "".join(
+            f"<li style='margin:6px 0;'><strong>{html.escape(item.title)}</strong> "
+            f"<span style='color:#94a3b8;'>({html.escape(item.detail)})</span></li>"
+            for item in items
+        )
+        return (
+            f"<h3 style='color:{color};margin:18px 0 8px;font-size:15px;'>{html.escape(heading)}</h3>"
+            f"<ul style='margin:0;padding-left:18px;color:#e2e8f0;'>{rows}</ul>"
+        )
+
+    sections = "".join(
+        [
+            _section("Upcoming Deadlines", "#fbbf24", digest.deadlines),
+            _section("Follow-up Reminders", "#38bdf8", digest.followups),
+            _section("Top Matching Opportunities", "#34d399", digest.top_matches),
+        ]
+    )
+    return (
+        "<div style='font-family:Inter,Arial,sans-serif;background:#0f172a;color:#f8fafc;padding:24px;border-radius:12px;'>"
+        f"<h2 style='margin:0 0 8px;color:#fde047;'>KinetRole Career Digest</h2>"
+        f"<p style='margin:0 0 16px;color:#cbd5e1;'>Hi {html.escape(user.full_name)}, here is your latest career update:</p>"
+        f"{sections}"
+        "<hr style='border:none;border-top:1px solid #334155;margin:20px 0;'/>"
+        f"<p style='font-size:12px;color:#94a3b8;'>Unsubscribe: /api/v1/notifications/unsubscribe?token={html.escape(unsubscribe_token)}</p>"
+        "</div>"
+    )
+
+
+def format_discord_embeds(user: User, digest: UserDigest) -> list[dict]:
+    fields: list[dict] = []
+    if digest.deadlines:
+        fields.append(
+            {
+                "name": "Upcoming Deadlines",
+                "value": "\n".join(f"• **{i.title}** ({i.detail})" for i in digest.deadlines)[:1024],
+                "inline": False,
+            }
+        )
+    if digest.followups:
+        fields.append(
+            {
+                "name": "Follow-up Reminders",
+                "value": "\n".join(f"• **{i.title}** ({i.detail})" for i in digest.followups)[:1024],
+                "inline": False,
+            }
+        )
+    if digest.top_matches:
+        fields.append(
+            {
+                "name": "Top Matching Opportunities",
+                "value": "\n".join(f"• **{i.title}** ({i.detail})" for i in digest.top_matches)[:1024],
+                "inline": False,
+            }
+        )
+    if not fields:
+        return []
+    return [
+        {
+            "title": f"KinetRole Digest · {user.full_name}",
+            "color": 16638023,
+            "fields": fields,
+        }
+    ]
+
+
+def get_notification_feed(
+    db: Session,
+    user: User,
+    now: datetime | None = None,
+) -> NotificationFeedResponse:
+    pref = get_or_create_preferences(db, user.id)
+    digest = build_user_digest(db, user, pref, now=now)
+    deadlines = [
+        NotificationFeedItem(
+            category="deadline",
+            title=item.title,
+            detail=item.detail,
+            opportunity_id=item.opportunity_id,
+            application_id=item.application_id,
+        )
+        for item in digest.deadlines
+    ]
+    followups = [
+        NotificationFeedItem(
+            category="followup",
+            title=item.title,
+            detail=item.detail,
+            opportunity_id=item.opportunity_id,
+            application_id=item.application_id,
+        )
+        for item in digest.followups
+    ]
+    top_matches = [
+        NotificationFeedItem(
+            category="match",
+            title=item.title,
+            detail=item.detail,
+            opportunity_id=item.opportunity_id,
+            score=item.score,
+        )
+        for item in digest.top_matches
+    ]
+    return NotificationFeedResponse(
+        total_count=len(deadlines) + len(followups) + len(top_matches),
+        deadlines=deadlines,
+        followups=followups,
+        top_matches=top_matches,
+    )
+
+
+def _deliver_digest(
+    sender: NotificationSender,
+    user: User,
+    pref: NotificationPreference,
+    digest: UserDigest,
+    subject: str,
+) -> tuple[int, int, int]:
+    body = format_digest_text(user, digest, pref.unsubscribe_token)
+    html_body = format_digest_html(user, digest, pref.unsubscribe_token)
+    embeds = format_discord_embeds(user, digest)
+    emails_sent = 0
+    discord_sent = 0
+    errors = 0
+
+    if pref.email_enabled:
+        try:
+            if hasattr(sender, "send_rich_email"):
+                sender.send_rich_email(user.email, subject, body, html_body)
+            else:
+                sender.send_email(user.email, subject, body)
+            emails_sent += 1
+        except NotificationDeliveryError:
+            errors += 1
+
+    if pref.discord_webhook_url:
+        try:
+            if hasattr(sender, "send_discord_embeds") and embeds:
+                sender.send_discord_embeds(pref.discord_webhook_url, body, embeds)
+            else:
+                sender.send_discord(pref.discord_webhook_url, body)
+            discord_sent += 1
+        except NotificationDeliveryError:
+            errors += 1
+
+    return emails_sent, discord_sent, errors
+
+
+def send_test_notification(
+    db: Session,
+    user: User,
+    sender: NotificationSender,
+) -> NotificationTestResponse:
+    pref = get_or_create_preferences(db, user.id)
+    if not pref.email_enabled and not pref.discord_webhook_url:
+        return NotificationTestResponse(
+            emails_sent=0,
+            discord_sent=0,
+            detail="Enable email or add a Discord webhook URL and save preferences first.",
+        )
+
+    digest = build_user_digest(db, user, pref)
+    if digest.is_empty:
+        digest = UserDigest(
+            deadlines=[],
+            followups=[],
+            top_matches=[
+                DigestItem(
+                    "KinetRole Test Notification",
+                    "Your notification channel is configured and working!",
+                )
+            ],
+        )
+
+    emails_sent, discord_sent, errors = _deliver_digest(
+        sender, user, pref, digest, "KinetRole Test Digest"
+    )
+    if errors > 0 and emails_sent == 0 and discord_sent == 0:
+        raise NotificationDeliveryError("Test notification delivery failed")
+
+    parts = []
+    if emails_sent:
+        parts.append(f"email ({user.email})")
+    if discord_sent:
+        parts.append("Discord webhook")
+    return NotificationTestResponse(
+        emails_sent=emails_sent,
+        discord_sent=discord_sent,
+        detail=f"Sent test digest to {' and '.join(parts)}.",
+    )
+
+
+def _is_due_by_frequency(pref: NotificationPreference, now: datetime) -> bool:
+    last_sent = getattr(pref, "last_sent_at", None)
+    if last_sent is None:
+        return True
+    freq = getattr(pref, "frequency", "daily")
+    min_hours = {"daily": 22, "every_3_days": 70, "weekly": 166}.get(freq, 22)
+    return (now - last_sent) >= timedelta(hours=min_hours)
+
+
 def send_due_notifications(
     db: Session,
     sender: NotificationSender,
     *,
     dry_run: bool = False,
     now: datetime | None = None,
+    respect_frequency: bool = False,
 ) -> NotificationRunSummary:
+    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
     summary = NotificationRunSummary()
     for pref, user in list_opted_in_preferences(db):
+        if respect_frequency and not _is_due_by_frequency(pref, now):
+            continue
         summary.users_checked += 1
         digest = build_user_digest(db, user, pref, now=now)
         if digest.is_empty:
             summary.skipped_empty += 1
             continue
 
-        body = format_digest_text(user, digest, pref.unsubscribe_token)
         if dry_run:
             if pref.email_enabled:
                 summary.emails_sent += 1
@@ -194,18 +449,14 @@ def send_due_notifications(
                 summary.discord_sent += 1
             continue
 
-        if pref.email_enabled:
-            try:
-                sender.send_email(user.email, "KinetRole Career Digest", body)
-                summary.emails_sent += 1
-            except NotificationDeliveryError:
-                summary.errors += 1
-
-        if pref.discord_webhook_url:
-            try:
-                sender.send_discord(pref.discord_webhook_url, body)
-                summary.discord_sent += 1
-            except NotificationDeliveryError:
-                summary.errors += 1
+        emails_sent, discord_sent, errors = _deliver_digest(
+            sender, user, pref, digest, "KinetRole Career Digest"
+        )
+        summary.emails_sent += emails_sent
+        summary.discord_sent += discord_sent
+        summary.errors += errors
+        if emails_sent > 0 or discord_sent > 0:
+            pref.last_sent_at = now
+            save_preference(db, pref)
 
     return summary

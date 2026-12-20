@@ -1,4 +1,6 @@
-from sqlalchemy import Boolean, ForeignKey, Integer, String
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
@@ -35,6 +37,37 @@ class NotificationPreference(Base):
         default=7,
         nullable=False,
     )
+    frequency: Mapped[str] = mapped_column(
+        String(20),
+        default="daily",
+        server_default="daily",
+        nullable=False,
+    )
+    min_match_score: Mapped[int] = mapped_column(
+        Integer,
+        default=60,
+        server_default="60",
+        nullable=False,
+    )
+    include_deadlines: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=true(),
+        nullable=False,
+    )
+    include_followups: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=true(),
+        nullable=False,
+    )
+    include_matches: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default=true(),
+        nullable=False,
+    )
+    last_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     unsubscribe_token: Mapped[str] = mapped_column(
         String(64),
         unique=True,
