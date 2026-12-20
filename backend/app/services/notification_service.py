@@ -383,18 +383,16 @@ def send_test_notification(
             detail="Enable email or add a Discord webhook URL and save preferences first.",
         )
 
-    digest = build_user_digest(db, user, pref)
-    if digest.is_empty:
-        digest = UserDigest(
-            deadlines=[],
-            followups=[],
-            top_matches=[
-                DigestItem(
-                    "KinetRole Test Notification",
-                    "Your notification channel is configured and working!",
-                )
-            ],
-        )
+    digest = UserDigest(
+        deadlines=[],
+        followups=[],
+        top_matches=[
+            DigestItem(
+                "KinetRole Test Notification",
+                f"Channel verified! Frequency: {getattr(pref, 'frequency', 'daily')}, Min match score: {getattr(pref, 'min_match_score', 60)}/100.",
+            )
+        ],
+    )
 
     emails_sent, discord_sent, errors = _deliver_digest(
         sender, user, pref, digest, "KinetRole Test Digest"

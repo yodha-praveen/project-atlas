@@ -46,7 +46,7 @@ class StdlibNotificationSender:
             message.add_alternative(html_body, subtype="html")
 
         try:
-            with smtplib.SMTP(settings.smtp_host.strip(), settings.smtp_port, timeout=15) as server:
+            with smtplib.SMTP(settings.smtp_host.strip(), settings.smtp_port, timeout=8) as server:
                 server.starttls()
                 if settings.smtp_user.strip():
                     server.login(settings.smtp_user.strip(), settings.smtp_password)
@@ -78,7 +78,7 @@ class StdlibNotificationSender:
             },
         )
         try:
-            with urlopen(request, timeout=15) as response:
+            with urlopen(request, timeout=8) as response:
                 response.read()
         except (HTTPError, URLError, TimeoutError, OSError) as error:
             logger.warning("Discord webhook delivery failed: %s", type(error).__name__)
