@@ -5,6 +5,7 @@ import secrets
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models.notification_preference import NotificationPreference
 from app.models.user import User
 from app.repositories.application_repository import list_applications
@@ -44,6 +45,8 @@ class DigestItem:
     opportunity_id: int | None = None
     application_id: int | None = None
     score: int | None = None
+    url: str | None = None
+    apply_url: str | None = None
 
 
 @dataclass
@@ -127,9 +130,13 @@ def build_user_digest(
     include_matches = getattr(pref, "include_matches", True)
     min_match_score = getattr(pref, "min_match_score", 60)
 
+    base_url = settings.app_base_url.rstrip("/")
+
     for app in applications:
         opp = get_opportunity_by_id(db, app.opportunity_id)
         opp_label = f"{opp.title} @ {opp.company_name}" if opp else f"Opportunity #{app.opportunity_id}"
+        opp_url = f"{base_url}/opportunities/{opp.id}" if opp else f"{base_url}/applications"
+        opp_apply_url = opp.application_url if opp else None
 
         if (
             include_deadlines
@@ -143,6 +150,8 @@ def build_user_digest(
                     f"due {app.deadline.isoformat()}",
                     opportunity_id=app.opportunity_id,
                     application_id=app.id,
+                    url=opp_url,
+                    apply_url=opp_apply_url,
                 )
             )
 
@@ -157,6 +166,8 @@ def build_user_digest(
                     f"last updated {app.updated_at.date().isoformat()} ({app.status})",
                     opportunity_id=app.opportunity_id,
                     application_id=app.id,
+                    url=opp_url,
+                    apply_url=opp_apply_url,
                 )
             )
 
@@ -176,6 +187,8 @@ def build_user_digest(
                     f"score {score}/100",
                     opportunity_id=opp.id,
                     score=score,
+                    url=f"{base_url}/opportunities/{opp.id}",
+                    apply_url=opp.application_url,
                 )
             )
 
@@ -184,6 +197,15 @@ def build_user_digest(
         followups=followups,
         top_matches=top_matches,
     )
+
+
+def _format_text_item(item: DigestItem) -> str:
+    line = f"- {item.title} ({item.detail})"
+    if item.url:
+        line += f" -> {item.url}"
+    if item.apply_url:
+        line += f" | Apply: {item.apply_url}"
+    return line
 
 
 def format_digest_text(
@@ -196,19 +218,19 @@ def format_digest_text(
     if digest.deadlines:
         lines.append("Upcoming Deadlines:")
         for item in digest.deadlines:
-            lines.append(f"- {item.title} ({item.detail})")
+            lines.append(_format_text_item(item))
         lines.append("")
 
     if digest.followups:
         lines.append("Follow-up Reminders:")
         for item in digest.followups:
-            lines.append(f"- {item.title} ({item.detail})")
+            lines.append(_format_text_item(item))
         lines.append("")
 
     if digest.top_matches:
         lines.append("Top Matching Opportunities:")
         for item in digest.top_matches:
-            lines.append(f"- {item.title} ({item.detail})")
+            lines.append(_format_text_item(item))
         lines.append("")
 
     lines.append(f"Unsubscribe: /api/v1/notifications/unsubscribe?token={unsubscribe_token}")
@@ -220,14 +242,34 @@ def format_digest_html(
     digest: UserDigest,
     unsubscribe_token: str,
 ) -> str:
+    base_url = settings.app_base_url.rstrip("/")
+
+    def _format_html_item(item: DigestItem) -> str:
+        escaped_title = html.escape(item.title)
+        title_html = (
+            f"<a href='{html.escape(item.url)}' style='color:#f8fafc;text-decoration:underline;'><strong>{escaped_title}</strong></a>"
+            if item.url
+            else f"<strong>{escaped_title}</strong>"
+        )
+        links: list[str] = []
+        if item.url:
+            links.append(
+                f"<a href='{html.escape(item.url)}' style='color:#a78bfa;text-decoration:none;margin-left:8px;'>View Role</a>"
+            )
+        if item.apply_url:
+            links.append(
+                f"<a href='{html.escape(item.apply_url)}' style='color:#34d399;text-decoration:none;margin-left:8px;'>Apply Direct</a>"
+            )
+        return (
+            f"<li style='margin:8px 0;'>{title_html} "
+            f"<span style='color:#94a3b8;'>({html.escape(item.detail)})</span>"
+            f"{''.join(links)}</li>"
+        )
+
     def _section(heading: str, color: str, items: list[DigestItem]) -> str:
         if not items:
             return ""
-        rows = "".join(
-            f"<li style='margin:6px 0;'><strong>{html.escape(item.title)}</strong> "
-            f"<span style='color:#94a3b8;'>({html.escape(item.detail)})</span></li>"
-            for item in items
-        )
+        rows = "".join(_format_html_item(item) for item in items)
         return (
             f"<h3 style='color:{color};margin:18px 0 8px;font-size:15px;'>{html.escape(heading)}</h3>"
             f"<ul style='margin:0;padding-left:18px;color:#e2e8f0;'>{rows}</ul>"
@@ -240,24 +282,30 @@ def format_digest_html(
             _section("Top Matching Opportunities", "#34d399", digest.top_matches),
         ]
     )
+    unsub_url = f"{base_url}/api/v1/notifications/unsubscribe?token={unsubscribe_token}"
     return (
         "<div style='font-family:Inter,Arial,sans-serif;background:#0f172a;color:#f8fafc;padding:24px;border-radius:12px;'>"
         f"<h2 style='margin:0 0 8px;color:#fde047;'>KinetRole Career Digest</h2>"
         f"<p style='margin:0 0 16px;color:#cbd5e1;'>Hi {html.escape(user.full_name)}, here is your latest career update:</p>"
         f"{sections}"
         "<hr style='border:none;border-top:1px solid #334155;margin:20px 0;'/>"
-        f"<p style='font-size:12px;color:#94a3b8;'>Unsubscribe: /api/v1/notifications/unsubscribe?token={html.escape(unsubscribe_token)}</p>"
+        f"<p style='font-size:12px;color:#94a3b8;'><a href='{html.escape(unsub_url)}' style='color:#94a3b8;'>Unsubscribe from KinetRole digests</a></p>"
         "</div>"
     )
 
 
 def format_discord_embeds(user: User, digest: UserDigest) -> list[dict]:
+    def _format_discord_item(item: DigestItem) -> str:
+        title_part = f"[**{item.title}**]({item.url})" if item.url else f"**{item.title}**"
+        apply_part = f" · [Apply]({item.apply_url})" if item.apply_url else ""
+        return f"• {title_part} ({item.detail}){apply_part}"
+
     fields: list[dict] = []
     if digest.deadlines:
         fields.append(
             {
                 "name": "Upcoming Deadlines",
-                "value": "\n".join(f"• **{i.title}** ({i.detail})" for i in digest.deadlines)[:1024],
+                "value": "\n".join(_format_discord_item(i) for i in digest.deadlines)[:1024],
                 "inline": False,
             }
         )
@@ -265,7 +313,7 @@ def format_discord_embeds(user: User, digest: UserDigest) -> list[dict]:
         fields.append(
             {
                 "name": "Follow-up Reminders",
-                "value": "\n".join(f"• **{i.title}** ({i.detail})" for i in digest.followups)[:1024],
+                "value": "\n".join(_format_discord_item(i) for i in digest.followups)[:1024],
                 "inline": False,
             }
         )
@@ -273,7 +321,7 @@ def format_discord_embeds(user: User, digest: UserDigest) -> list[dict]:
         fields.append(
             {
                 "name": "Top Matching Opportunities",
-                "value": "\n".join(f"• **{i.title}** ({i.detail})" for i in digest.top_matches)[:1024],
+                "value": "\n".join(_format_discord_item(i) for i in digest.top_matches)[:1024],
                 "inline": False,
             }
         )

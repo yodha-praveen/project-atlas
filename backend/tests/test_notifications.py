@@ -246,6 +246,9 @@ def test_notification_feed_test_endpoint_and_frequency_respect(client, db_sessio
     now = datetime.utcnow()
     first = send_due_notifications(db_session, fake_sender, now=now, respect_frequency=True)
     assert first.emails_sent == 1
+    _, _, digest_body = fake_sender.emails[-1]
+    assert "/opportunities/" in digest_body
+    assert "https://cloudscale.example.com/jobs/1" in digest_body
     second = send_due_notifications(
         db_session,
         fake_sender,
