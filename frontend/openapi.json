@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Project Atlas API",
+    "title": "KinetRole API",
     "description": "AI-powered career intelligence platform",
     "version": "0.1.0"
   },
@@ -61,6 +61,50 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update My User",
+        "operationId": "update_my_user_api_v1_users_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -230,6 +274,155 @@
         }
       }
     },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Forgot Password",
+        "operationId": "forgot_password_api_v1_auth_forgot_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Reset Password",
+        "operationId": "reset_password_api_v1_auth_reset_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/verify-email": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Verify Email",
+        "operationId": "verify_email_api_v1_auth_verify_email_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/resend-verification": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Resend Verification",
+        "operationId": "resend_verification_api_v1_auth_resend_verification_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/profiles/me": {
       "get": {
         "tags": [
@@ -266,6 +459,190 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/profiles/public/{slug}": {
+      "get": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Read Public Profile",
+        "operationId": "read_public_profile_api_v1_profiles_public__slug__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicProfileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/me/resume": {
+      "post": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Upload My Resume",
+        "operationId": "upload_my_resume_api_v1_profiles_me_resume_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_my_resume_api_v1_profiles_me_resume_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeUploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Remove My Resume",
+        "operationId": "remove_my_resume_api_v1_profiles_me_resume_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/profiles/me/infer-roles": {
+      "post": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Infer My Target Roles",
+        "operationId": "infer_my_target_roles_api_v1_profiles_me_infer_roles_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InferTargetRolesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/profiles/me/github": {
+      "post": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Sync My Github",
+        "operationId": "sync_my_github_api_v1_profiles_me_github_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubSyncRequest"
               }
             }
           },
@@ -421,6 +798,82 @@
               "default": false,
               "title": "Include Closed"
             }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "posted_within_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 90,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Posted Within Days"
+            }
+          },
+          {
+            "name": "hide_stale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Hide Stale"
+            }
+          },
+          {
+            "name": "experience_level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "fresher",
+                    "experienced"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Experience Level"
+            }
+          },
+          {
+            "name": "target_roles_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Target Roles Only"
+            }
           }
         ],
         "responses": {
@@ -445,6 +898,52 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/opportunities/import-url": {
+      "post": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Import Opportunity From Url",
+        "operationId": "import_opportunity_from_url_api_v1_opportunities_import_url_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExternalJobImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalJobImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
       }
     },
     "/api/v1/opportunities/{opportunity_id}": {
@@ -477,6 +976,147 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OpportunityResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/opportunities/{opportunity_id}/eligibility": {
+      "get": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Read Opportunity Eligibility",
+        "operationId": "read_opportunity_eligibility_api_v1_opportunities__opportunity_id__eligibility_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "opportunity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Opportunity Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EligibilityResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/opportunities/{opportunity_id}/pulse": {
+      "get": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Read Opportunity Pulse",
+        "operationId": "read_opportunity_pulse_api_v1_opportunities__opportunity_id__pulse_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "opportunity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Opportunity Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostingPulseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/opportunities/{opportunity_id}/backchannel": {
+      "get": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Read Opportunity Backchannel",
+        "operationId": "read_opportunity_backchannel_api_v1_opportunities__opportunity_id__backchannel_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "opportunity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Opportunity Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackchannelResponse"
                 }
               }
             }
@@ -1001,6 +1641,54 @@
               ],
               "title": "Search"
             }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "experience_level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "fresher",
+                    "experienced"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Experience Level"
+            }
+          },
+          {
+            "name": "target_roles_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Target Roles Only"
+            }
           }
         ],
         "responses": {
@@ -1025,6 +1713,84 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/startups/orbit": {
+      "get": {
+        "tags": [
+          "Startups"
+        ],
+        "summary": "Read Startup Orbit",
+        "operationId": "read_startup_orbit_api_v1_startups_orbit_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartupOrbitResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/startups/readiness": {
+      "get": {
+        "tags": [
+          "Startups"
+        ],
+        "summary": "Read Startup Readiness",
+        "operationId": "read_startup_readiness_api_v1_startups_readiness_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartupReadinessResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/startups/frontier": {
+      "get": {
+        "tags": [
+          "Startups"
+        ],
+        "summary": "Read Engineering Frontiers",
+        "operationId": "read_engineering_frontiers_api_v1_startups_frontier_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineeringFrontierResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
       }
     },
     "/api/v1/startups/{startup_id}": {
@@ -1109,6 +1875,103 @@
               "default": 0,
               "title": "Offset"
             }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "opportunity_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "internship",
+                    "job"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Opportunity Type"
+            }
+          },
+          {
+            "name": "work_mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "remote",
+                    "hybrid",
+                    "onsite"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Work Mode"
+            }
+          },
+          {
+            "name": "posted_within_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 90,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Posted Within Days"
+            }
+          },
+          {
+            "name": "experience_level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "fresher",
+                    "experienced"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Experience Level"
+            }
           }
         ],
         "responses": {
@@ -1133,6 +1996,59 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/recommendations/ai-scout": {
+      "post": {
+        "tags": [
+          "Recommendations"
+        ],
+        "summary": "Ai Scout Recommendations",
+        "operationId": "ai_scout_recommendations_api_v1_recommendations_ai_scout_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AIScoutRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIScoutResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
       }
     },
     "/api/v1/opportunities/{opportunity_id}/analysis": {
@@ -1165,6 +2081,221 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AnalysisResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/opportunities/{opportunity_id}/tailor": {
+      "post": {
+        "tags": [
+          "Analysis"
+        ],
+        "summary": "Tailor My Resume",
+        "operationId": "tailor_my_resume_api_v1_opportunities__opportunity_id__tailor_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "opportunity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Opportunity Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TailorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/opportunities/{opportunity_id}/interview-prep": {
+      "post": {
+        "tags": [
+          "Analysis"
+        ],
+        "summary": "Prepare For Interview",
+        "operationId": "prepare_for_interview_api_v1_opportunities__opportunity_id__interview_prep_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "opportunity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Opportunity Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewPrepResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/opportunities/{opportunity_id}/interview-prep/grade": {
+      "post": {
+        "tags": [
+          "Analysis"
+        ],
+        "summary": "Grade My Interview Answer",
+        "operationId": "grade_my_interview_answer_api_v1_opportunities__opportunity_id__interview_prep_grade_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "opportunity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Opportunity Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewAnswerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewAnswerGrade"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/opportunities/{opportunity_id}/cover-letter": {
+      "post": {
+        "tags": [
+          "Analysis"
+        ],
+        "summary": "Create Cover Letter",
+        "operationId": "create_cover_letter_api_v1_opportunities__opportunity_id__cover_letter_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "opportunity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Opportunity Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CoverLetterRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverLetterResponse"
                 }
               }
             }
@@ -1240,6 +2371,58 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/feed": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Read My Notification Feed",
+        "operationId": "read_my_notification_feed_api_v1_notifications_feed_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationFeedResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/test": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Send My Test Notification",
+        "operationId": "send_my_test_notification_api_v1_notifications_test_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationTestResponse"
                 }
               }
             }
@@ -1528,6 +2711,85 @@
         }
       }
     },
+    "/api/v1/admin/overview": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Admin Overview",
+        "operationId": "admin_overview_api_v1_admin_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverviewResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/sync-feeds": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Admin Trigger Sync Feeds",
+        "operationId": "admin_trigger_sync_feeds_api_v1_admin_sync_feeds_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/TriggerSyncRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedSyncRunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health Check",
@@ -1547,6 +2809,314 @@
   },
   "components": {
     "schemas": {
+      "AIScoutDimensionBreakdown": {
+        "properties": {
+          "role_alignment": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Role Alignment",
+            "default": 0
+          },
+          "skill_overlap": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Skill Overlap",
+            "default": 0
+          },
+          "seniority_fit": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Seniority Fit",
+            "default": 0
+          },
+          "proof_of_work": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Proof Of Work",
+            "default": 0
+          },
+          "role_clarity": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Role Clarity",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "AIScoutDimensionBreakdown"
+      },
+      "AIScoutItem": {
+        "properties": {
+          "opportunity": {
+            "$ref": "#/components/schemas/OpportunityResponse"
+          },
+          "ai_score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Ai Score"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict"
+          },
+          "breakdown": {
+            "$ref": "#/components/schemas/AIScoutDimensionBreakdown"
+          },
+          "matched_highlights": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Matched Highlights",
+            "default": []
+          },
+          "missing_or_risks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Or Risks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "opportunity",
+          "ai_score",
+          "verdict",
+          "breakdown"
+        ],
+        "title": "AIScoutItem"
+      },
+      "AIScoutRequest": {
+        "properties": {
+          "min_score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Score",
+            "default": 80
+          },
+          "target_roles": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Roles"
+          },
+          "resume_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Text"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "opportunity_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "internship",
+                  "job"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opportunity Type"
+          },
+          "work_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "remote",
+                  "hybrid",
+                  "onsite"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Mode"
+          },
+          "posted_within_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posted Within Days"
+          },
+          "experience_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "fresher",
+                  "experienced"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experience Level"
+          }
+        },
+        "type": "object",
+        "title": "AIScoutRequest"
+      },
+      "AIScoutResponse": {
+        "properties": {
+          "min_score": {
+            "type": "integer",
+            "title": "Min Score"
+          },
+          "evaluated_count": {
+            "type": "integer",
+            "title": "Evaluated Count"
+          },
+          "qualified_count": {
+            "type": "integer",
+            "title": "Qualified Count"
+          },
+          "highest_score_found": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest Score Found"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AIScoutItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_score",
+          "evaluated_count",
+          "qualified_count",
+          "items"
+        ],
+        "title": "AIScoutResponse"
+      },
+      "AdminOverviewResponse": {
+        "properties": {
+          "total_users": {
+            "type": "integer",
+            "title": "Total Users"
+          },
+          "verified_users": {
+            "type": "integer",
+            "title": "Verified Users"
+          },
+          "total_opportunities": {
+            "type": "integer",
+            "title": "Total Opportunities"
+          },
+          "active_opportunities": {
+            "type": "integer",
+            "title": "Active Opportunities"
+          },
+          "closed_opportunities": {
+            "type": "integer",
+            "title": "Closed Opportunities"
+          },
+          "stale_opportunities": {
+            "type": "integer",
+            "title": "Stale Opportunities"
+          },
+          "total_startups": {
+            "type": "integer",
+            "title": "Total Startups"
+          },
+          "hiring_startups": {
+            "type": "integer",
+            "title": "Hiring Startups"
+          },
+          "total_applications": {
+            "type": "integer",
+            "title": "Total Applications"
+          },
+          "auto_sync_enabled": {
+            "type": "boolean",
+            "title": "Auto Sync Enabled"
+          },
+          "auto_sync_interval_hours": {
+            "type": "number",
+            "title": "Auto Sync Interval Hours"
+          },
+          "recent_sync_runs": {
+            "items": {
+              "$ref": "#/components/schemas/FeedSyncRunResponse"
+            },
+            "type": "array",
+            "title": "Recent Sync Runs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_users",
+          "verified_users",
+          "total_opportunities",
+          "active_opportunities",
+          "closed_opportunities",
+          "stale_opportunities",
+          "total_startups",
+          "hiring_startups",
+          "total_applications",
+          "auto_sync_enabled",
+          "auto_sync_interval_hours",
+          "recent_sync_runs"
+        ],
+        "title": "AdminOverviewResponse"
+      },
       "AnalysisContent": {
         "properties": {
           "summary": {
@@ -1573,6 +3143,16 @@
             },
             "type": "array",
             "title": "Tailoring Tips"
+          },
+          "micro_project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MicroProjectBlueprint"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1654,6 +3234,30 @@
             ],
             "title": "Deadline"
           },
+          "referral_contact": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referral Contact"
+          },
+          "next_step": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Step"
+          },
           "notes": {
             "anyOf": [
               {
@@ -1718,6 +3322,28 @@
               }
             ],
             "title": "Deadline"
+          },
+          "referral_contact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referral Contact"
+          },
+          "next_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Step"
           },
           "notes": {
             "anyOf": [
@@ -1807,6 +3433,30 @@
             ],
             "title": "Deadline"
           },
+          "referral_contact": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referral Contact"
+          },
+          "next_step": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Step"
+          },
           "notes": {
             "anyOf": [
               {
@@ -1822,6 +3472,75 @@
         },
         "type": "object",
         "title": "ApplicationUpdate"
+      },
+      "BackchannelResponse": {
+        "properties": {
+          "opportunity_id": {
+            "type": "integer",
+            "title": "Opportunity Id"
+          },
+          "company_name": {
+            "type": "string",
+            "title": "Company Name"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/BackchannelTarget"
+            },
+            "type": "array",
+            "title": "Targets"
+          },
+          "linkedin_dm": {
+            "type": "string",
+            "title": "Linkedin Dm"
+          },
+          "cold_email_subject": {
+            "type": "string",
+            "title": "Cold Email Subject"
+          },
+          "cold_email_body": {
+            "type": "string",
+            "title": "Cold Email Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opportunity_id",
+          "company_name",
+          "targets",
+          "linkedin_dm",
+          "cold_email_subject",
+          "cold_email_body"
+        ],
+        "title": "BackchannelResponse"
+      },
+      "BackchannelTarget": {
+        "properties": {
+          "role_title": {
+            "type": "string",
+            "title": "Role Title"
+          },
+          "why_reach_out": {
+            "type": "string",
+            "title": "Why Reach Out"
+          },
+          "linkedin_search_url": {
+            "type": "string",
+            "title": "Linkedin Search Url"
+          },
+          "xray_search_url": {
+            "type": "string",
+            "title": "Xray Search Url",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "role_title",
+          "why_reach_out",
+          "linkedin_search_url"
+        ],
+        "title": "BackchannelTarget"
       },
       "Body_login_with_form_api_v1_auth_token_post": {
         "properties": {
@@ -1882,6 +3601,620 @@
         ],
         "title": "Body_login_with_form_api_v1_auth_token_post"
       },
+      "Body_upload_my_resume_api_v1_profiles_me_resume_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_my_resume_api_v1_profiles_me_resume_post"
+      },
+      "CoverLetterRequest": {
+        "properties": {
+          "tone": {
+            "type": "string",
+            "enum": [
+              "concise",
+              "storytelling",
+              "technical"
+            ],
+            "title": "Tone",
+            "default": "concise"
+          },
+          "custom_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Note"
+          }
+        },
+        "type": "object",
+        "title": "CoverLetterRequest"
+      },
+      "CoverLetterResponse": {
+        "properties": {
+          "subject_line": {
+            "type": "string",
+            "title": "Subject Line"
+          },
+          "why_us_answer": {
+            "type": "string",
+            "title": "Why Us Answer"
+          },
+          "cover_letter": {
+            "type": "string",
+            "title": "Cover Letter"
+          },
+          "key_proof_points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Key Proof Points",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_line",
+          "why_us_answer",
+          "cover_letter"
+        ],
+        "title": "CoverLetterResponse"
+      },
+      "EligibilityCheck": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "caution",
+              "fail"
+            ],
+            "title": "Status"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "status",
+          "detail"
+        ],
+        "title": "EligibilityCheck"
+      },
+      "EligibilityResponse": {
+        "properties": {
+          "opportunity_id": {
+            "type": "integer",
+            "title": "Opportunity Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "eligible",
+              "caution",
+              "unlikely"
+            ],
+            "title": "Status"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/EligibilityCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opportunity_id",
+          "status",
+          "checks"
+        ],
+        "title": "EligibilityResponse"
+      },
+      "EngineeringFrontierResponse": {
+        "properties": {
+          "total_startups": {
+            "type": "integer",
+            "title": "Total Startups"
+          },
+          "total_open_roles": {
+            "type": "integer",
+            "title": "Total Open Roles"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/EngineeringFrontierTrack"
+            },
+            "type": "array",
+            "title": "Tracks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_startups",
+          "total_open_roles",
+          "tracks"
+        ],
+        "title": "EngineeringFrontierResponse"
+      },
+      "EngineeringFrontierTrack": {
+        "properties": {
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          },
+          "tagline": {
+            "type": "string",
+            "title": "Tagline"
+          },
+          "startup_count": {
+            "type": "integer",
+            "title": "Startup Count"
+          },
+          "hiring_startups_count": {
+            "type": "integer",
+            "title": "Hiring Startups Count"
+          },
+          "open_roles_count": {
+            "type": "integer",
+            "title": "Open Roles Count"
+          },
+          "fresher_roles_count": {
+            "type": "integer",
+            "title": "Fresher Roles Count"
+          },
+          "your_fit_percent": {
+            "type": "integer",
+            "title": "Your Fit Percent"
+          },
+          "top_skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Top Skills",
+            "default": []
+          },
+          "sample_roles": {
+            "items": {
+              "$ref": "#/components/schemas/FrontierRoleSample"
+            },
+            "type": "array",
+            "title": "Sample Roles",
+            "default": []
+          },
+          "featured_startups": {
+            "items": {
+              "$ref": "#/components/schemas/FrontierStartupItem"
+            },
+            "type": "array",
+            "title": "Featured Startups",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "sector",
+          "tagline",
+          "startup_count",
+          "hiring_startups_count",
+          "open_roles_count",
+          "fresher_roles_count",
+          "your_fit_percent"
+        ],
+        "title": "EngineeringFrontierTrack"
+      },
+      "ExternalJobImportRequest": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Url"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "company_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Name"
+          },
+          "opportunity_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "internship",
+                  "job"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opportunity Type"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "work_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "remote",
+                  "hybrid",
+                  "onsite"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Mode"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "ExternalJobImportRequest"
+      },
+      "ExternalJobImportResponse": {
+        "properties": {
+          "opportunity": {
+            "$ref": "#/components/schemas/OpportunityResponse"
+          },
+          "already_existed": {
+            "type": "boolean",
+            "title": "Already Existed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "opportunity"
+        ],
+        "title": "ExternalJobImportResponse"
+      },
+      "FailedSourceItem": {
+        "properties": {
+          "company_name": {
+            "type": "string",
+            "title": "Company Name"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "board": {
+            "type": "string",
+            "title": "Board"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "company_name",
+          "provider",
+          "board",
+          "error"
+        ],
+        "title": "FailedSourceItem"
+      },
+      "FeedSyncRunResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "trigger": {
+            "type": "string",
+            "title": "Trigger"
+          },
+          "preset": {
+            "type": "string",
+            "title": "Preset"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "sources_total": {
+            "type": "integer",
+            "title": "Sources Total"
+          },
+          "sources_succeeded": {
+            "type": "integer",
+            "title": "Sources Succeeded"
+          },
+          "sources_failed": {
+            "type": "integer",
+            "title": "Sources Failed"
+          },
+          "fetched": {
+            "type": "integer",
+            "title": "Fetched"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "duplicates": {
+            "type": "integer",
+            "title": "Duplicates"
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed"
+          },
+          "failed_sources": {
+            "items": {
+              "$ref": "#/components/schemas/FailedSourceItem"
+            },
+            "type": "array",
+            "title": "Failed Sources",
+            "default": []
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "trigger",
+          "preset",
+          "status",
+          "sources_total",
+          "sources_succeeded",
+          "sources_failed",
+          "fetched",
+          "created",
+          "duplicates",
+          "closed",
+          "started_at"
+        ],
+        "title": "FeedSyncRunResponse"
+      },
+      "ForgotPasswordRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "ForgotPasswordRequest"
+      },
+      "FrontierRoleSample": {
+        "properties": {
+          "opportunity_id": {
+            "type": "integer",
+            "title": "Opportunity Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "startup_id": {
+            "type": "integer",
+            "title": "Startup Id"
+          },
+          "startup_name": {
+            "type": "string",
+            "title": "Startup Name"
+          },
+          "opportunity_type": {
+            "type": "string",
+            "title": "Opportunity Type"
+          },
+          "experience_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experience Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opportunity_id",
+          "title",
+          "startup_id",
+          "startup_name",
+          "opportunity_type"
+        ],
+        "title": "FrontierRoleSample"
+      },
+      "FrontierStartupItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "focus_area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus Area"
+          },
+          "funding_stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pre_seed",
+                  "seed",
+                  "series_a",
+                  "series_b",
+                  "later"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funding Stage"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "website": {
+            "type": "string",
+            "title": "Website"
+          },
+          "careers_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Careers Url"
+          },
+          "is_hiring": {
+            "type": "boolean",
+            "title": "Is Hiring"
+          },
+          "open_roles_count": {
+            "type": "integer",
+            "title": "Open Roles Count",
+            "default": 0
+          },
+          "best_match_score": {
+            "type": "integer",
+            "title": "Best Match Score",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "website",
+          "is_hiring"
+        ],
+        "title": "FrontierStartupItem"
+      },
+      "GitHubSyncRequest": {
+        "properties": {
+          "github_username": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Github Username"
+          }
+        },
+        "type": "object",
+        "required": [
+          "github_username"
+        ],
+        "title": "GitHubSyncRequest"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1894,6 +4227,187 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "InferTargetRolesResponse": {
+        "properties": {
+          "target_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Target Roles"
+          },
+          "detected_skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Detected Skills"
+          }
+        },
+        "type": "object",
+        "title": "InferTargetRolesResponse"
+      },
+      "InterviewAnswerGrade": {
+        "properties": {
+          "score": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Score"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict"
+          },
+          "strengths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Strengths"
+          },
+          "missed_points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missed Points"
+          },
+          "improved_sample_answer": {
+            "type": "string",
+            "title": "Improved Sample Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "verdict",
+          "strengths",
+          "missed_points",
+          "improved_sample_answer"
+        ],
+        "title": "InterviewAnswerGrade"
+      },
+      "InterviewAnswerRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 600,
+            "minLength": 5,
+            "title": "Question"
+          },
+          "what_interviewer_looks_for": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "What Interviewer Looks For",
+            "default": ""
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 10,
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "InterviewAnswerRequest"
+      },
+      "InterviewPrepContent": {
+        "properties": {
+          "focus_areas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Focus Areas"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewQuestion"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "gap_closing_plan": {
+            "items": {
+              "$ref": "#/components/schemas/PrepRoadmapStep"
+            },
+            "type": "array",
+            "title": "Gap Closing Plan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "focus_areas",
+          "questions",
+          "gap_closing_plan"
+        ],
+        "title": "InterviewPrepContent"
+      },
+      "InterviewPrepResponse": {
+        "properties": {
+          "opportunity_id": {
+            "type": "integer",
+            "title": "Opportunity Id"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "prep": {
+            "$ref": "#/components/schemas/InterviewPrepContent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opportunity_id",
+          "cached",
+          "created_at",
+          "prep"
+        ],
+        "title": "InterviewPrepResponse"
+      },
+      "InterviewQuestion": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "medium",
+              "advanced"
+            ],
+            "title": "Difficulty",
+            "default": "medium"
+          },
+          "what_interviewer_looks_for": {
+            "type": "string",
+            "title": "What Interviewer Looks For"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "category",
+          "what_interviewer_looks_for"
+        ],
+        "title": "InterviewQuestion"
       },
       "MatchReasons": {
         "properties": {
@@ -1941,6 +4455,151 @@
         ],
         "title": "MatchReasons"
       },
+      "MessageResponse": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "MessageResponse"
+      },
+      "MicroProjectBlueprint": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "estimated_hours": {
+            "type": "string",
+            "title": "Estimated Hours",
+            "default": ""
+          },
+          "skills_covered": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skills Covered",
+            "default": []
+          },
+          "deliverables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Deliverables",
+            "default": []
+          },
+          "resume_bullet_unlocked": {
+            "type": "string",
+            "title": "Resume Bullet Unlocked",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "MicroProjectBlueprint"
+      },
+      "NotificationFeedItem": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "deadline",
+              "followup",
+              "match"
+            ],
+            "title": "Category"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "opportunity_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opportunity Id"
+          },
+          "application_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "title",
+          "detail"
+        ],
+        "title": "NotificationFeedItem"
+      },
+      "NotificationFeedResponse": {
+        "properties": {
+          "total_count": {
+            "type": "integer",
+            "title": "Total Count"
+          },
+          "deadlines": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationFeedItem"
+            },
+            "type": "array",
+            "title": "Deadlines"
+          },
+          "followups": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationFeedItem"
+            },
+            "type": "array",
+            "title": "Followups"
+          },
+          "top_matches": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationFeedItem"
+            },
+            "type": "array",
+            "title": "Top Matches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_count"
+        ],
+        "title": "NotificationFeedResponse"
+      },
       "NotificationPreferenceResponse": {
         "properties": {
           "email_enabled": {
@@ -1969,6 +4628,47 @@
           "followup_days": {
             "type": "integer",
             "title": "Followup Days"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "every_3_days",
+              "weekly"
+            ],
+            "title": "Frequency",
+            "default": "daily"
+          },
+          "min_match_score": {
+            "type": "integer",
+            "title": "Min Match Score",
+            "default": 60
+          },
+          "include_deadlines": {
+            "type": "boolean",
+            "title": "Include Deadlines",
+            "default": true
+          },
+          "include_followups": {
+            "type": "boolean",
+            "title": "Include Followups",
+            "default": true
+          },
+          "include_matches": {
+            "type": "boolean",
+            "title": "Include Matches",
+            "default": true
+          },
+          "preferred_country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Country"
           }
         },
         "type": "object",
@@ -2018,10 +4718,77 @@
             "minimum": 1.0,
             "title": "Followup Days",
             "default": 7
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "every_3_days",
+              "weekly"
+            ],
+            "title": "Frequency",
+            "default": "daily"
+          },
+          "min_match_score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Match Score",
+            "default": 60
+          },
+          "include_deadlines": {
+            "type": "boolean",
+            "title": "Include Deadlines",
+            "default": true
+          },
+          "include_followups": {
+            "type": "boolean",
+            "title": "Include Followups",
+            "default": true
+          },
+          "include_matches": {
+            "type": "boolean",
+            "title": "Include Matches",
+            "default": true
+          },
+          "preferred_country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Country"
           }
         },
         "type": "object",
         "title": "NotificationPreferenceUpdate"
+      },
+      "NotificationTestResponse": {
+        "properties": {
+          "emails_sent": {
+            "type": "integer",
+            "title": "Emails Sent"
+          },
+          "discord_sent": {
+            "type": "integer",
+            "title": "Discord Sent"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "emails_sent",
+          "discord_sent",
+          "detail"
+        ],
+        "title": "NotificationTestResponse"
       },
       "OpportunityCreate": {
         "properties": {
@@ -2386,6 +5153,133 @@
         "type": "object",
         "title": "OpportunityUpdate"
       },
+      "OrbitStartupNode": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "focus_area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus Area"
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          },
+          "funding_stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pre_seed",
+                  "seed",
+                  "series_a",
+                  "series_b",
+                  "later"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funding Stage"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "website": {
+            "type": "string",
+            "title": "Website"
+          },
+          "careers_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Careers Url"
+          },
+          "is_hiring": {
+            "type": "boolean",
+            "title": "Is Hiring"
+          },
+          "open_roles_count": {
+            "type": "integer",
+            "title": "Open Roles Count"
+          },
+          "best_match_score": {
+            "type": "integer",
+            "title": "Best Match Score"
+          },
+          "matched_role_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Role Title"
+          },
+          "matched_skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Matched Skills",
+            "default": []
+          },
+          "ring": {
+            "type": "string",
+            "enum": [
+              "inner",
+              "middle",
+              "outer"
+            ],
+            "title": "Ring"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "focus_area",
+          "sector",
+          "funding_stage",
+          "location",
+          "website",
+          "careers_url",
+          "is_hiring",
+          "open_roles_count",
+          "best_match_score",
+          "ring"
+        ],
+        "title": "OrbitStartupNode"
+      },
       "PaginatedResponse_ApplicationResponse_": {
         "properties": {
           "items": {
@@ -2541,6 +5435,96 @@
         ],
         "title": "PaginatedResponse[StartupResponse]"
       },
+      "PostingPulseResponse": {
+        "properties": {
+          "opportunity_id": {
+            "type": "integer",
+            "title": "Opportunity Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active_hiring",
+              "steady",
+              "aging",
+              "ghost_risk",
+              "closed"
+            ],
+            "title": "Status"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "age_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Days"
+          },
+          "company_open_roles": {
+            "type": "integer",
+            "title": "Company Open Roles"
+          },
+          "company_recent_30d": {
+            "type": "integer",
+            "title": "Company Recent 30D"
+          },
+          "company_closed_30d": {
+            "type": "integer",
+            "title": "Company Closed 30D"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opportunity_id",
+          "status",
+          "label",
+          "detail",
+          "age_days",
+          "company_open_roles",
+          "company_recent_30d",
+          "company_closed_30d"
+        ],
+        "title": "PostingPulseResponse"
+      },
+      "PrepRoadmapStep": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "timeframe": {
+            "type": "string",
+            "title": "Timeframe",
+            "default": ""
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "deliverable": {
+            "type": "string",
+            "title": "Deliverable",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "action"
+        ],
+        "title": "PrepRoadmapStep"
+      },
       "ProfileResponse": {
         "properties": {
           "id": {
@@ -2625,6 +5609,85 @@
               }
             ],
             "title": "Graduation Year"
+          },
+          "resume_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Filename"
+          },
+          "resume_updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Updated At"
+          },
+          "github_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Github Username"
+          },
+          "portfolio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Url"
+          },
+          "verified_skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Verified Skills"
+          },
+          "proof_of_work_summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof Of Work Summary"
+          },
+          "public_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Slug"
+          },
+          "is_public": {
+            "type": "boolean",
+            "title": "Is Public",
+            "default": false
           }
         },
         "type": "object",
@@ -2722,10 +5785,166 @@
               }
             ],
             "title": "Graduation Year"
+          },
+          "portfolio_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Url"
+          },
+          "public_slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Slug"
+          },
+          "is_public": {
+            "type": "boolean",
+            "title": "Is Public",
+            "default": false
           }
         },
         "type": "object",
         "title": "ProfileUpdate"
+      },
+      "PublicProfileResponse": {
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "education": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Education"
+          },
+          "graduation_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graduation Year"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "target_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Target Roles"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "verified_skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Verified Skills"
+          },
+          "github_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Github Username"
+          },
+          "portfolio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Url"
+          },
+          "proof_of_work_summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof Of Work Summary"
+          },
+          "public_slug": {
+            "type": "string",
+            "title": "Public Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "full_name",
+          "headline",
+          "education",
+          "graduation_year",
+          "location",
+          "target_roles",
+          "skills",
+          "verified_skills",
+          "github_username",
+          "portfolio_url",
+          "proof_of_work_summary",
+          "public_slug"
+        ],
+        "title": "PublicProfileResponse"
       },
       "RecommendationResponse": {
         "properties": {
@@ -2762,6 +5981,245 @@
         ],
         "title": "RefreshTokenRequest"
       },
+      "ResetPasswordRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Token"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "New Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "new_password"
+        ],
+        "title": "ResetPasswordRequest"
+      },
+      "ResumeEducationItem": {
+        "properties": {
+          "degree": {
+            "type": "string",
+            "title": "Degree",
+            "default": ""
+          },
+          "institution": {
+            "type": "string",
+            "title": "Institution",
+            "default": ""
+          },
+          "year": {
+            "type": "string",
+            "title": "Year",
+            "default": ""
+          },
+          "details": {
+            "type": "string",
+            "title": "Details",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "ResumeEducationItem"
+      },
+      "ResumeExperienceItem": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "title": "Role",
+            "default": ""
+          },
+          "company": {
+            "type": "string",
+            "title": "Company",
+            "default": ""
+          },
+          "duration": {
+            "type": "string",
+            "title": "Duration",
+            "default": ""
+          },
+          "bullets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bullets",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "ResumeExperienceItem"
+      },
+      "ResumeProjectItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "tech_stack": {
+            "type": "string",
+            "title": "Tech Stack",
+            "default": ""
+          },
+          "bullets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bullets",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "ResumeProjectItem"
+      },
+      "ResumeSkillGroup": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "default": ""
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "ResumeSkillGroup"
+      },
+      "ResumeSuggestedProfile": {
+        "properties": {
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "target_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Target Roles"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "education": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Education"
+          },
+          "graduation_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 2000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graduation Year"
+          }
+        },
+        "type": "object",
+        "title": "ResumeSuggestedProfile"
+      },
+      "ResumeUploadResponse": {
+        "properties": {
+          "resume_filename": {
+            "type": "string",
+            "title": "Resume Filename"
+          },
+          "resume_updated_at": {
+            "type": "string",
+            "title": "Resume Updated At"
+          },
+          "extracted_chars": {
+            "type": "integer",
+            "title": "Extracted Chars"
+          },
+          "suggested_profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumeSuggestedProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ai_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Warning"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "resume_filename",
+          "resume_updated_at",
+          "extracted_chars"
+        ],
+        "title": "ResumeUploadResponse"
+      },
       "SavedOpportunityResponse": {
         "properties": {
           "saved_at": {
@@ -2778,6 +6236,122 @@
           "opportunity"
         ],
         "title": "SavedOpportunityResponse"
+      },
+      "SkillUnlockOption": {
+        "properties": {
+          "skill": {
+            "type": "string",
+            "title": "Skill"
+          },
+          "newly_unlocked_count": {
+            "type": "integer",
+            "title": "Newly Unlocked Count"
+          },
+          "matching_roles_count": {
+            "type": "integer",
+            "title": "Matching Roles Count"
+          },
+          "newly_unlocked_startup_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Newly Unlocked Startup Ids",
+            "default": []
+          },
+          "sample_startups": {
+            "items": {
+              "$ref": "#/components/schemas/UnlockedStartupPreview"
+            },
+            "type": "array",
+            "title": "Sample Startups",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "skill",
+          "newly_unlocked_count",
+          "matching_roles_count"
+        ],
+        "title": "SkillUnlockOption"
+      },
+      "StartupOrbitResponse": {
+        "properties": {
+          "total_startups": {
+            "type": "integer",
+            "title": "Total Startups"
+          },
+          "inner_count": {
+            "type": "integer",
+            "title": "Inner Count"
+          },
+          "middle_count": {
+            "type": "integer",
+            "title": "Middle Count"
+          },
+          "outer_count": {
+            "type": "integer",
+            "title": "Outer Count"
+          },
+          "target_roles_count": {
+            "type": "integer",
+            "title": "Target Roles Count"
+          },
+          "skills_count": {
+            "type": "integer",
+            "title": "Skills Count"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/OrbitStartupNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_startups",
+          "inner_count",
+          "middle_count",
+          "outer_count",
+          "target_roles_count",
+          "skills_count",
+          "nodes"
+        ],
+        "title": "StartupOrbitResponse"
+      },
+      "StartupReadinessResponse": {
+        "properties": {
+          "total_startups": {
+            "type": "integer",
+            "title": "Total Startups"
+          },
+          "unlocked_now": {
+            "type": "integer",
+            "title": "Unlocked Now"
+          },
+          "readiness_percent": {
+            "type": "integer",
+            "title": "Readiness Percent"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/SkillUnlockOption"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_startups",
+          "unlocked_now",
+          "readiness_percent",
+          "suggestions"
+        ],
+        "title": "StartupReadinessResponse"
       },
       "StartupResponse": {
         "properties": {
@@ -2886,6 +6460,150 @@
         ],
         "title": "StartupResponse"
       },
+      "TailorContent": {
+        "properties": {
+          "tailored_bullets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tailored Bullets"
+          },
+          "keywords_to_highlight": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords To Highlight"
+          },
+          "gap_keywords_not_on_resume": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gap Keywords Not On Resume",
+            "default": []
+          },
+          "outreach_note": {
+            "type": "string",
+            "title": "Outreach Note"
+          },
+          "resume_draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TailoredResumeDraft"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "tailored_bullets",
+          "keywords_to_highlight",
+          "outreach_note"
+        ],
+        "title": "TailorContent"
+      },
+      "TailorResponse": {
+        "properties": {
+          "opportunity_id": {
+            "type": "integer",
+            "title": "Opportunity Id"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "tailoring": {
+            "$ref": "#/components/schemas/TailorContent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opportunity_id",
+          "cached",
+          "created_at",
+          "tailoring"
+        ],
+        "title": "TailorResponse"
+      },
+      "TailoredResumeDraft": {
+        "properties": {
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "links": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Links",
+            "default": []
+          },
+          "professional_summary": {
+            "type": "string",
+            "title": "Professional Summary",
+            "default": ""
+          },
+          "education_entries": {
+            "items": {
+              "$ref": "#/components/schemas/ResumeEducationItem"
+            },
+            "type": "array",
+            "title": "Education Entries",
+            "default": []
+          },
+          "experience": {
+            "items": {
+              "$ref": "#/components/schemas/ResumeExperienceItem"
+            },
+            "type": "array",
+            "title": "Experience",
+            "default": []
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ResumeProjectItem"
+            },
+            "type": "array",
+            "title": "Projects",
+            "default": []
+          },
+          "skills_grouped": {
+            "items": {
+              "$ref": "#/components/schemas/ResumeSkillGroup"
+            },
+            "type": "array",
+            "title": "Skills Grouped",
+            "default": []
+          },
+          "achievements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Achievements",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "TailoredResumeDraft"
+      },
       "TokenResponse": {
         "properties": {
           "access_token": {
@@ -2908,6 +6626,56 @@
           "token_type"
         ],
         "title": "TokenResponse"
+      },
+      "TriggerSyncRequest": {
+        "properties": {
+          "preset": {
+            "type": "string",
+            "title": "Preset",
+            "default": "india-core"
+          }
+        },
+        "type": "object",
+        "title": "TriggerSyncRequest"
+      },
+      "UnlockedStartupPreview": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sector": {
+            "type": "string",
+            "title": "Sector"
+          },
+          "focus_area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus Area"
+          },
+          "open_roles_count": {
+            "type": "integer",
+            "title": "Open Roles Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "sector"
+        ],
+        "title": "UnlockedStartupPreview"
       },
       "UserCreate": {
         "properties": {
@@ -2973,6 +6741,11 @@
             "type": "boolean",
             "title": "Is Admin",
             "default": false
+          },
+          "is_verified": {
+            "type": "boolean",
+            "title": "Is Verified",
+            "default": true
           }
         },
         "type": "object",
@@ -2982,6 +6755,21 @@
           "full_name"
         ],
         "title": "UserResponse"
+      },
+      "UserUpdate": {
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Full Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "full_name"
+        ],
+        "title": "UserUpdate"
       },
       "ValidationError": {
         "properties": {
@@ -3022,6 +6810,20 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VerifyEmailRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "VerifyEmailRequest"
       }
     },
     "securitySchemes": {

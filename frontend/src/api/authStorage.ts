@@ -28,4 +28,14 @@ export function setStoredTokens(tokens: StoredTokens): void {
 
 export function clearStoredTokens(): void {
   localStorage.removeItem(STORAGE_KEY);
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i -= 1) {
+      const key = sessionStorage.key(i);
+      if (key && key.startsWith("kinetrole.")) {
+        sessionStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
 }

@@ -21,6 +21,16 @@ class SlidingWindowRateLimiter:
         cutoff = current - self.window_seconds
 
         with self._lock:
+            # Periodically prune idle IP buckets to prevent unbounded memory growth
+            if len(self._hits) > 512:
+                stale_keys = [
+                    k
+                    for k, v in self._hits.items()
+                    if not v or v[-1] <= cutoff
+                ]
+                for stale_key in stale_keys:
+                    self._hits.pop(stale_key, None)
+
             bucket = self._hits[key]
             while bucket and bucket[0] <= cutoff:
                 bucket.popleft()

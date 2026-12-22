@@ -1,5 +1,5 @@
 from contextlib import nullcontext
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from app.models.application import Application
 from app.models.notification_preference import NotificationPreference
@@ -243,7 +243,7 @@ def test_notification_feed_test_endpoint_and_frequency_respect(client, db_sessio
     assert len(fake_sender.emails) == 1
     assert len(fake_sender.discords) == 1
 
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     first = send_due_notifications(db_session, fake_sender, now=now, respect_frequency=True)
     assert first.emails_sent == 1
     _, _, digest_body = fake_sender.emails[-1]

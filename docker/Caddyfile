@@ -1,20 +1,32 @@
 {$DOMAIN_NAME::80} {
     encode gzip
 
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
     handle /api/* {
         reverse_proxy backend:8000
     }
 
-    handle /docs* {
+    handle /health {
         reverse_proxy backend:8000
+    }
+
+    handle /docs* {
+        respond "Not Found" 404
     }
 
     handle /openapi.json {
-        reverse_proxy backend:8000
+        respond "Not Found" 404
     }
 
     handle /redoc* {
-        reverse_proxy backend:8000
+        respond "Not Found" 404
     }
 
     handle {
