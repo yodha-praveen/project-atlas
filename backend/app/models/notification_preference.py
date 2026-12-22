@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, true
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
@@ -68,6 +68,12 @@ class NotificationPreference(Base):
         nullable=False,
     )
     last_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    sent_opportunity_ids: Mapped[list[int]] = mapped_column(
+        JSON,
+        default=list,
+        server_default="[]",
+        nullable=False,
+    )
     unsubscribe_token: Mapped[str] = mapped_column(
         String(64),
         unique=True,

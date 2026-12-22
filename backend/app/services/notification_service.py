@@ -54,6 +54,7 @@ class UserDigest:
     deadlines: list[DigestItem]
     followups: list[DigestItem]
     top_matches: list[DigestItem]
+    cycled_reset: bool = False
 
     @property
     def is_empty(self) -> bool:
@@ -116,6 +117,8 @@ def build_user_digest(
     user: User,
     pref: NotificationPreference,
     now: datetime | None = None,
+    *,
+    exclude_sent: bool = False,
 ) -> UserDigest:
     now = now or datetime.now(timezone.utc).replace(tzinfo=None)
     today = now.date()
@@ -172,6 +175,7 @@ def build_user_digest(
             )
 
     top_matches: list[DigestItem] = []
+    cycled_reset = False
     profile = get_profile_by_user_id(db, user.id)
     if include_matches and profile is not None:
         scored = []
@@ -180,7 +184,18 @@ def build_user_digest(
             if result.is_relevant and result.score >= min_match_score:
                 scored.append((result.score, opp))
         scored.sort(key=lambda pair: (-pair[0], -pair[1].id))
-        for score, opp in scored[:5]:
+
+        candidates = scored
+        if exclude_sent:
+            already_sent = set(getattr(pref, "sent_opportunity_ids", None) or [])
+            unseen = [(s, o) for s, o in scored if o.id not in already_sent]
+            if unseen:
+                candidates = unseen
+            elif scored and already_sent:
+                candidates = scored
+                cycled_reset = True
+
+        for score, opp in candidates[:5]:
             top_matches.append(
                 DigestItem(
                     f"{opp.title} @ {opp.company_name}",
@@ -196,6 +211,7 @@ def build_user_digest(
         deadlines=deadlines,
         followups=followups,
         top_matches=top_matches,
+        cycled_reset=cycled_reset,
     )
 
 
@@ -483,7 +499,7 @@ def send_due_notifications(
         if respect_frequency and not _is_due_by_frequency(pref, now):
             continue
         summary.users_checked += 1
-        digest = build_user_digest(db, user, pref, now=now)
+        digest = build_user_digest(db, user, pref, now=now, exclude_sent=True)
         if digest.is_empty:
             summary.skipped_empty += 1
             continue
@@ -503,6 +519,15 @@ def send_due_notifications(
         summary.errors += errors
         if emails_sent > 0 or discord_sent > 0:
             pref.last_sent_at = now
+            new_ids = [
+                item.opportunity_id
+                for item in digest.top_matches
+                if item.opportunity_id is not None
+            ]
+            if new_ids:
+                existing_ids = [] if digest.cycled_reset else list(getattr(pref, "sent_opportunity_ids", None) or [])
+                merged = existing_ids + [oid for oid in new_ids if oid not in existing_ids]
+                pref.sent_opportunity_ids = merged[-500:]
             save_preference(db, pref)
 
     return summary

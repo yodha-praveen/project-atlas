@@ -256,3 +256,45 @@ def test_notification_feed_test_endpoint_and_frequency_respect(client, db_sessio
         respect_frequency=True,
     )
     assert second.users_checked == 0
+
+
+def test_daily_digest_rotates_to_next_top_5_roles(client, db_session):
+    headers = register_and_login(client, "notify-rotate@example.com")
+    client.put(
+        "/api/v1/profiles/me",
+        json={"target_roles": ["Software Engineer"], "skills": ["Python"]},
+        headers=headers,
+    )
+    client.put(
+        PREFS_URL,
+        json={"email_enabled": True, "digest_enabled": True, "min_match_score": 40},
+        headers=headers,
+    )
+    for idx in range(1, 11):
+        db_session.add(
+            Opportunity(
+                title=f"Software Engineer #{idx}",
+                company_name=f"Company{idx}",
+                opportunity_type="job",
+                description="Python backend services",
+                application_url=f"https://example.com/rotate/{idx}",
+            )
+        )
+    db_session.commit()
+
+    sender = FakeSender()
+    day1 = datetime(2026, 12, 20, 8, 0, 0)
+    send_due_notifications(db_session, sender, now=day1, respect_frequency=True)
+    assert len(sender.emails) == 1
+    body_day1 = sender.emails[0][2]
+    for idx in range(6, 11):
+        assert f"Company{idx}" in body_day1
+
+    day2 = day1 + timedelta(days=1)
+    send_due_notifications(db_session, sender, now=day2, respect_frequency=True)
+    assert len(sender.emails) == 2
+    body_day2 = sender.emails[1][2]
+    for idx in range(1, 6):
+        assert f"Company{idx}" in body_day2
+    for idx in range(6, 11):
+        assert f"Company{idx}" not in body_day2
