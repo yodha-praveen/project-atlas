@@ -490,3 +490,14 @@ export interface InferTargetRolesResponse {
   target_roles: string[];
   detected_skills: string[];
 }
+
+export interface SemanticSearchItem {
+  opportunity: OpportunityResponse;
+  similarity_score: number;
+}
+
+export interface SemanticSearchResponse {
+  query: string;
+  total: number;
+  items: SemanticSearchItem[];
+}

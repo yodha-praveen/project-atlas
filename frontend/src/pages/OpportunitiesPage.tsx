@@ -87,6 +87,7 @@ export function OpportunitiesPage() {
     Number.isFinite(startupId) ? false : initialFilters.targetRolesOnly,
   );
   const [offset, setOffset] = useState(initialFilters.offset);
+  const [semanticMode, setSemanticMode] = useState(false);
 
   useEffect(() => {
     if (Number.isFinite(startupId)) return;
@@ -133,6 +134,8 @@ export function OpportunitiesPage() {
   const [importDescription, setImportDescription] = useState("");
   const [importError, setImportError] = useState<string | null>(null);
 
+  const useSemantic = semanticMode && search.trim().length >= 2;
+
   const { data, isLoading, error } = useQuery({
     queryKey: [
       "opportunities",
@@ -153,9 +156,28 @@ export function OpportunitiesPage() {
         startup_id: Number.isFinite(startupId) ? startupId : undefined,
         include_closed: includeClosed,
       }),
+    enabled: !useSemantic,
   });
 
-  useScrollRestoration(OPP_SCROLL_STORAGE_KEY, Boolean(data));
+  const semanticQuery = useQuery({
+    queryKey: [
+      "opportunities-semantic",
+      { q: search.trim(), country, experienceLevel },
+    ],
+    queryFn: () =>
+      atlasApi.semanticSearchOpportunities({
+        q: search.trim(),
+        limit: 20,
+        country: country || undefined,
+        experience_level: experienceLevel || undefined,
+      }),
+    enabled: useSemantic,
+  });
+
+  useScrollRestoration(
+    OPP_SCROLL_STORAGE_KEY,
+    Boolean(useSemantic ? semanticQuery.data : data),
+  );
 
   const savedQuery = useQuery({
     queryKey: ["saved", "all-ids"],
@@ -412,6 +434,17 @@ export function OpportunitiesPage() {
           <label className="checkbox-inline">
             <input
               type="checkbox"
+              checked={semanticMode}
+              onChange={(e) => {
+                setSemanticMode(e.target.checked);
+                setOffset(0);
+              }}
+            />
+            Smart Search
+          </label>
+          <label className="checkbox-inline">
+            <input
+              type="checkbox"
               checked={targetRolesOnly}
               onChange={(e) => {
                 setTargetRolesOnly(e.target.checked);
@@ -455,6 +488,7 @@ export function OpportunitiesPage() {
               setHideStale(false);
               setIncludeClosed(false);
               setTargetRolesOnly(true);
+              setSemanticMode(false);
               setOffset(0);
               clearScrollPosition(OPP_SCROLL_STORAGE_KEY);
             }}
@@ -476,14 +510,68 @@ export function OpportunitiesPage() {
         </div>
       </div>
 
-      {isLoading && <div className="page-loading">Loading opportunities...</div>}
-      {error && (
+      {(useSemantic ? semanticQuery.isLoading : isLoading) && (
+        <div className="page-loading">
+          {useSemantic ? "Running smart semantic search..." : "Loading opportunities..."}
+        </div>
+      )}
+      {error && !useSemantic && (
         <div className="alert-error">
           {error instanceof ApiError ? error.detail : "Failed to load opportunities"}
         </div>
       )}
+      {semanticQuery.error && useSemantic && (
+        <div className="alert-error">
+          {semanticQuery.error instanceof ApiError
+            ? semanticQuery.error.detail
+            : "Smart search failed"}
+        </div>
+      )}
 
-      {data && (
+      {useSemantic && semanticQuery.data && (
+        <>
+          <div className="muted">
+            Smart search: showing top {semanticQuery.data.items.length} of{" "}
+            {semanticQuery.data.total} conceptually matching roles for &ldquo;
+            {semanticQuery.data.query}&rdquo;
+          </div>
+          {semanticQuery.data.items.length === 0 ? (
+            <div className="card muted">No conceptually matching opportunities found.</div>
+          ) : (
+            <div className="stack">
+              {semanticQuery.data.items.map(({ opportunity: opp, similarity_score }) => (
+                <div key={opp.id} className="card item-card">
+                  <div className="item-header">
+                    <div>
+                      <strong className="item-title">{opp.title}</strong>
+                      <div className="muted">
+                        {opp.company_name}
+                        {opp.location ? ` · ${opp.location}` : ""}
+                      </div>
+                    </div>
+                    <span className="score-pill">{similarity_score}% match</span>
+                  </div>
+                  <div className="item-actions">
+                    <Link to={`/opportunities/${opp.id}`} className="btn btn-secondary">
+                      Details &amp; AI Fit
+                    </Link>
+                    <a
+                      href={opp.application_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn btn-primary"
+                    >
+                      Apply
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {!useSemantic && data && (
         <>
           <div className="muted">
             Showing {data.items.length} of {data.total} opportunities

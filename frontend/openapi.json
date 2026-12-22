@@ -946,6 +946,105 @@
         ]
       }
     },
+    "/api/v1/opportunities/semantic-search": {
+      "get": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Semantic Search",
+        "operationId": "semantic_search_api_v1_opportunities_semantic_search_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 200,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Country"
+            }
+          },
+          {
+            "name": "experience_level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "fresher",
+                    "experienced"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Experience Level"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemanticSearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/opportunities/{opportunity_id}": {
       "get": {
         "tags": [
@@ -6236,6 +6335,49 @@
           "opportunity"
         ],
         "title": "SavedOpportunityResponse"
+      },
+      "SemanticSearchItem": {
+        "properties": {
+          "opportunity": {
+            "$ref": "#/components/schemas/OpportunityResponse"
+          },
+          "similarity_score": {
+            "type": "integer",
+            "title": "Similarity Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "opportunity",
+          "similarity_score"
+        ],
+        "title": "SemanticSearchItem"
+      },
+      "SemanticSearchResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SemanticSearchItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "total",
+          "items"
+        ],
+        "title": "SemanticSearchResponse"
       },
       "SkillUnlockOption": {
         "properties": {

@@ -35,6 +35,7 @@ import type {
   StartupReadinessResponse,
   ResumeUploadResponse,
   SavedOpportunityResponse,
+  SemanticSearchResponse,
   StartupResponse,
   TailorResponse,
   UserResponse,
@@ -307,4 +308,14 @@ export const atlasApi = {
     apiRequest<InferTargetRolesResponse>("/api/v1/profiles/me/infer-roles", {
       method: "POST",
     }),
+
+  semanticSearchOpportunities: (params: {
+    q: string;
+    limit?: number;
+    country?: string;
+    experience_level?: string;
+  }) =>
+    apiRequest<SemanticSearchResponse>(
+      `/api/v1/opportunities/semantic-search${buildQuery(params)}`,
+    ),
 };

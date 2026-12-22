@@ -12,11 +12,13 @@ import math
 import re
 
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.orm import Session, load_only
 
 from app.models.opportunity import Opportunity
-from app.repositories.opportunity_repository import list_opportunities
 from app.schemas.opportunity import OpportunityResponse
+from app.utils.experience_filter import apply_experience_filter
+from app.utils.location_filter import apply_country_filter
 
 STOPWORDS = frozenset(
     {
@@ -106,13 +108,31 @@ def semantic_search_opportunities(
     if not q_tokens:
         return SemanticSearchResponse(query=query, total=0, items=[])
 
-    opps, _ = list_opportunities(
-        db,
-        limit=1000,
-        offset=0,
-        country=country,
-        experience_level=experience_level,
+    stmt = (
+        select(Opportunity)
+        .options(
+            load_only(
+                Opportunity.id,
+                Opportunity.title,
+                Opportunity.company_name,
+                Opportunity.opportunity_type,
+                Opportunity.location,
+                Opportunity.work_mode,
+                Opportunity.description,
+                Opportunity.source_url,
+                Opportunity.application_url,
+                Opportunity.posted_date,
+                Opportunity.startup_id,
+                Opportunity.closed_at,
+            )
+        )
+        .where(Opportunity.closed_at.is_(None))
+        .order_by(Opportunity.id.desc())
+        .limit(5000)
     )
+    stmt = apply_country_filter(stmt, Opportunity.location, country)
+    stmt = apply_experience_filter(stmt, Opportunity.title, experience_level)
+    opps = list(db.scalars(stmt).all())
     if not opps:
         return SemanticSearchResponse(query=query, total=0, items=[])
 
