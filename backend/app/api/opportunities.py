@@ -29,6 +29,10 @@ from app.services.opportunity_service import (
     get_opportunity,
     get_opportunity_list,
 )
+from app.services.semantic_search import (
+    SemanticSearchResponse,
+    semantic_search_opportunities,
+)
 
 
 router = APIRouter(
@@ -85,6 +89,23 @@ def import_opportunity_from_url(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(error),
         )
+
+
+@router.get("/semantic-search", response_model=SemanticSearchResponse)
+def semantic_search(
+    q: str = Query(min_length=2, max_length=200),
+    limit: int = Query(default=20, ge=1, le=50),
+    country: str | None = Query(default=None, min_length=1, max_length=100),
+    experience_level: ExperienceLevel | None = None,
+    db: Session = Depends(get_db),
+):
+    return semantic_search_opportunities(
+        db,
+        q,
+        limit=limit,
+        country=country,
+        experience_level=experience_level,
+    )
 
 
 @router.get("/{opportunity_id}", response_model=OpportunityResponse)

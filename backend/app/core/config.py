@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     auto_sync_enabled: bool = False
     auto_sync_interval_hours: float = 12.0
     auto_sync_preset: str = "india-core"
+    sentry_dsn: str = ""
+    log_level: str = "INFO"
 
     @property
     def cors_origins_list(self) -> list[str]:

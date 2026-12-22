@@ -8,6 +8,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.core.config import settings
+from app.core.observability import (
+    RequestContextMiddleware,
+    configure_structured_logging,
+    init_sentry,
+)
 from app.api.auth import router as auth_router
 from app.api.users import router as users_router
 from app.api.profiles import router as profiles_router
@@ -24,6 +29,8 @@ from app.services.scheduler_service import auto_sync_loop, notification_digest_l
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    configure_structured_logging(settings.log_level)
+    init_sentry(settings.sentry_dsn, settings.environment)
     sync_task: asyncio.Task[None] | None = None
     digest_task: asyncio.Task[None] | None = None
     if settings.auto_sync_enabled:
@@ -50,6 +57,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(RequestContextMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
