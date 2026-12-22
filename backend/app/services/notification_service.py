@@ -32,6 +32,7 @@ from app.services.notification_sender import (
     NotificationDeliveryError,
     NotificationSender,
 )
+from app.utils.location_filter import location_matches_country
 
 
 class UnsubscribeTokenNotFoundError(Exception):
@@ -100,6 +101,7 @@ def update_preferences(
     pref.include_deadlines = data.include_deadlines
     pref.include_followups = data.include_followups
     pref.include_matches = data.include_matches
+    pref.preferred_country = data.preferred_country
     return save_preference(db, pref)
 
 
@@ -176,10 +178,18 @@ def build_user_digest(
 
     top_matches: list[DigestItem] = []
     cycled_reset = False
+    preferred_country = getattr(pref, "preferred_country", None)
     profile = get_profile_by_user_id(db, user.id)
     if include_matches and profile is not None:
         scored = []
         for opp in list_all_opportunities(db):
+            if preferred_country:
+                matches_country = location_matches_country(opp.location, preferred_country)
+                if not matches_country and not (
+                    preferred_country.strip().lower() == "remote"
+                    and (opp.work_mode or "").lower() == "remote"
+                ):
+                    continue
             result = score_opportunity(profile, opp)
             if result.is_relevant and result.score >= min_match_score:
                 scored.append((result.score, opp))

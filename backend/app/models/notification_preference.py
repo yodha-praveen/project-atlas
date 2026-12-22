@@ -68,6 +68,7 @@ class NotificationPreference(Base):
         nullable=False,
     )
     last_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    preferred_country: Mapped[str | None] = mapped_column(String(100), nullable=True)
     sent_opportunity_ids: Mapped[list[int]] = mapped_column(
         JSON,
         default=list,

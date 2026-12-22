@@ -244,6 +244,7 @@ export type NotificationPreferenceResponse =
     include_deadlines?: boolean;
     include_followups?: boolean;
     include_matches?: boolean;
+    preferred_country?: string | null;
   };
 export type NotificationPreferenceUpdate =
   Schemas["NotificationPreferenceUpdate"] & {
@@ -252,6 +253,7 @@ export type NotificationPreferenceUpdate =
     include_deadlines?: boolean;
     include_followups?: boolean;
     include_matches?: boolean;
+    preferred_country?: string | null;
   };
 
 export interface NotificationFeedItem {

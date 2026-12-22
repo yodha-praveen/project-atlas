@@ -16,6 +16,15 @@ class NotificationPreferenceUpdate(BaseModel):
     include_deadlines: bool = True
     include_followups: bool = True
     include_matches: bool = True
+    preferred_country: str | None = Field(default=None, max_length=100)
+
+    @field_validator("preferred_country", mode="before")
+    @classmethod
+    def normalize_country(cls, value):
+        if isinstance(value, str):
+            cleaned = value.strip()
+            return cleaned or None
+        return value
 
     @field_validator("discord_webhook_url", mode="before")
     @classmethod
@@ -46,6 +55,7 @@ class NotificationPreferenceResponse(BaseModel):
     include_deadlines: bool = True
     include_followups: bool = True
     include_matches: bool = True
+    preferred_country: str | None = None
 
 
 class NotificationFeedItem(BaseModel):

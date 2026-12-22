@@ -298,3 +298,51 @@ def test_daily_digest_rotates_to_next_top_5_roles(client, db_session):
         assert f"Company{idx}" in body_day2
     for idx in range(6, 11):
         assert f"Company{idx}" not in body_day2
+
+
+def test_notification_country_filter_restricts_matches(client, db_session):
+    headers = register_and_login(client, "notify-india@example.com")
+    client.put(
+        "/api/v1/profiles/me",
+        json={"target_roles": ["Software Engineer"], "skills": ["Python"]},
+        headers=headers,
+    )
+    res_prefs = client.put(
+        PREFS_URL,
+        json={
+            "email_enabled": True,
+            "digest_enabled": True,
+            "min_match_score": 40,
+            "preferred_country": "India",
+        },
+        headers=headers,
+    )
+    assert res_prefs.status_code == 200
+    assert res_prefs.json()["preferred_country"] == "India"
+
+    db_session.add_all(
+        [
+            Opportunity(
+                title="Software Engineer",
+                company_name="IndiaCo",
+                opportunity_type="job",
+                location="Bengaluru, India",
+                description="Python backend",
+                application_url="https://example.com/india/1",
+            ),
+            Opportunity(
+                title="Software Engineer",
+                company_name="USCo",
+                opportunity_type="job",
+                location="San Francisco, USA",
+                description="Python backend",
+                application_url="https://example.com/us/1",
+            ),
+        ]
+    )
+    db_session.commit()
+
+    feed_res = client.get("/api/v1/notifications/feed", headers=headers)
+    assert feed_res.status_code == 200
+    titles = [item["title"] for item in feed_res.json()["top_matches"]]
+    assert titles == ["Software Engineer @ IndiaCo"]

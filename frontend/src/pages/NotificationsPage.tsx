@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
 import { ApiError } from "../api/client";
+import { COUNTRY_FILTER_OPTIONS } from "../data/profileOptions";
 import type {
   DigestFrequency,
   NotificationPreferenceResponse,
@@ -36,6 +37,9 @@ function NotificationsForm({
   const [includeMatches, setIncludeMatches] = useState(
     initial.include_matches ?? true,
   );
+  const [preferredCountry, setPreferredCountry] = useState(
+    initial.preferred_country ?? "",
+  );
   const [savedNotice, setSavedNotice] = useState(false);
   const [testNotice, setTestNotice] = useState<string | null>(null);
 
@@ -57,6 +61,7 @@ function NotificationsForm({
         include_deadlines: includeDeadlines,
         include_followups: includeFollowups,
         include_matches: includeMatches,
+        preferred_country: preferredCountry.trim() || null,
       }),
     onSuccess: (updated) => {
       queryClient.setQueryData(["notification-preferences"], updated);
@@ -314,6 +319,21 @@ function NotificationsForm({
               />
             </label>
           </div>
+
+          <label className="field">
+            <span>Country filter for role alerts</span>
+            <select
+              value={preferredCountry}
+              onChange={(e) => setPreferredCountry(e.target.value)}
+            >
+              <option value="">All countries</option>
+              {COUNTRY_FILTER_OPTIONS.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
 
           <div className="row-2">
             <label className="field">
