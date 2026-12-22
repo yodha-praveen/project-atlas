@@ -92,6 +92,7 @@ class ResumeUploadResponse(BaseModel):
     extracted_chars: int
     suggested_profile: ResumeSuggestedProfile | None = None
     ai_warning: str | None = None
+    profile: ProfileResponse | None = None
 
 
 class InferTargetRolesResponse(BaseModel):

@@ -285,3 +285,55 @@ def test_infer_target_roles_from_resume_and_skills(client):
     assert "Frontend Engineer" in body["target_roles"]
     assert "Full Stack Engineer" in body["target_roles"]
     assert "DevOps Engineer" in body["target_roles"]
+
+
+def test_upload_resume_auto_syncs_roles_github_and_public_link(client):
+    from app.services.github_service import get_github_fetcher
+
+    headers = register_and_login(client, "autosync@example.com")
+    app.dependency_overrides[get_ai_client] = lambda: UnavailableAIClient()
+    app.dependency_overrides[get_github_fetcher] = lambda: (
+        lambda url: [
+            {
+                "name": "atlas-api",
+                "html_url": "https://github.com/octodev/atlas-api",
+                "description": "FastAPI and Docker backend",
+                "language": "Python",
+                "topics": ["fastapi", "docker"],
+                "stargazers_count": 12,
+                "fork": False,
+            }
+        ]
+        if url.endswith("/repos?sort=updated&per_page=20")
+        else {"Python": 10000}
+    )
+
+    pdf_bytes = make_minimal_pdf(
+        "Praveen Kumar github.com/octodev Python React TypeScript PostgreSQL"
+    )
+    try:
+        res = client.post(
+            "/api/v1/profiles/me/resume",
+            headers=headers,
+            files={"file": ("praveen.pdf", pdf_bytes, "application/pdf")},
+        )
+    finally:
+        app.dependency_overrides.pop(get_github_fetcher, None)
+
+    assert res.status_code == 200
+    profile = res.json()["profile"]
+    assert profile is not None
+    assert profile["github_username"] == "octodev"
+    assert "Python" in profile["verified_skills"]
+    assert "docker" in [s.lower() for s in profile["verified_skills"]]
+    assert profile["is_public"] is True
+    assert profile["public_slug"]
+    assert "Software Engineer" in profile["target_roles"]
+    assert "DevOps Engineer" in profile["target_roles"]
+
+    # Confirm persisted directly without needing a separate Save Profile call
+    saved_res = client.get("/api/v1/profiles/me", headers=headers)
+    assert saved_res.status_code == 200
+    assert saved_res.json()["github_username"] == "octodev"
+    assert saved_res.json()["public_slug"] == profile["public_slug"]
+    assert "Software Engineer" in saved_res.json()["target_roles"]

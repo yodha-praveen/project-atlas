@@ -92,10 +92,18 @@ async def upload_my_resume(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     client: AIClient = Depends(get_ai_client),
+    fetch_github: Callable[[str], object] = Depends(get_github_fetcher),
 ):
     content = await file.read(5 * 1024 * 1024 + 1)
     try:
-        return upload_user_resume(db, current_user.id, file.filename, content, client)
+        return upload_user_resume(
+            db,
+            current_user.id,
+            file.filename,
+            content,
+            client,
+            fetch_github=fetch_github,
+        )
     except InvalidResumeError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

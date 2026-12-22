@@ -77,6 +77,7 @@ export interface ResumeUploadResponse {
   extracted_chars: number;
   suggested_profile: ResumeSuggestedProfile | null;
   ai_warning: string | null;
+  profile?: ProfileResponse | null;
 }
 
 export interface ResumeExperienceItem {

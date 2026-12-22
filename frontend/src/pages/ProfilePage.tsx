@@ -85,6 +85,35 @@ function ProfileForm({
       setResumeFilename(res.resume_filename);
       setResumeUpdatedAt(res.resume_updated_at);
       setSelectedFile(null);
+
+      const synced = res.profile;
+      if (synced) {
+        queryClient.setQueryData(["profile"], synced);
+        if (synced.headline) setHeadline(synced.headline);
+        if (synced.target_roles.length > 0) setTargetRoles(synced.target_roles);
+        if (synced.skills.length > 0) setSkills(synced.skills);
+        if (synced.location) setLocation(synced.location);
+        if (synced.education) setEducation(synced.education);
+        if (synced.graduation_year) setGraduationYear(String(synced.graduation_year));
+        if (synced.github_username) setGithubUsername(synced.github_username);
+        if (synced.verified_skills) setVerifiedSkills(synced.verified_skills);
+        if (synced.proof_of_work_summary !== undefined) {
+          setProofSummary(synced.proof_of_work_summary ?? null);
+        }
+        if (synced.public_slug) setPublicSlug(synced.public_slug);
+        setIsPublic(Boolean(synced.is_public));
+        queryClient.invalidateQueries({ queryKey: ["recommendations"] });
+        queryClient.invalidateQueries({ queryKey: ["opportunities"] });
+        queryClient.invalidateQueries({ queryKey: ["notification-feed"] });
+        queryClient.invalidateQueries({ queryKey: ["startups"] });
+        setResumeNotice(
+          res.ai_warning
+            ? `${res.ai_warning} Profile roles, skills, GitHub & public link were synced automatically.`
+            : `Uploaded "${res.resume_filename}" and automatically synced your target roles, skills, GitHub proof-of-work, and public profile link! You can still edit any field below anytime.`,
+        );
+        return;
+      }
+
       if (initial) {
         queryClient.setQueryData(["profile"], {
           ...initial,
@@ -101,7 +130,7 @@ function ProfileForm({
         if (s.education) setEducation(s.education);
         if (s.graduation_year) setGraduationYear(String(s.graduation_year));
         setResumeNotice(
-          `Uploaded "${res.resume_filename}" and auto-filled profile fields below. Review and click Save Profile.`,
+          `Uploaded "${res.resume_filename}" and auto-filled profile fields below.`,
         );
       } else {
         setResumeNotice(

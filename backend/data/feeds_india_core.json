@@ -183,10 +183,5 @@
     "provider": "ashby",
     "board": "scaler",
     "company_name": "Scaler"
-  },
-  {
-    "provider": "ashby",
-    "board": "sarvam",
-    "company_name": "Sarvam AI"
   }
 ]

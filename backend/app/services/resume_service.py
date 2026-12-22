@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import datetime, timezone
 import io
 import json
@@ -8,16 +9,26 @@ import re
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 from pydantic import ValidationError
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.profile import Profile
+from app.models.user import User
 from app.repositories.profile_repository import get_profile_by_user_id
 from app.schemas.profile import (
     InferTargetRolesResponse,
+    ProfileResponse,
     ResumeSuggestedProfile,
     ResumeUploadResponse,
 )
 from app.services.ai_client import AIClient, AIProviderError, AIUnavailableError
+from app.services.github_service import (
+    GitHubSyncError,
+    GitHubUserNotFoundError,
+    InvalidGitHubUsernameError,
+    fetch_github_json,
+    sync_github_proof_of_work,
+)
 from app.services.profile_service import ProfileNotFoundError
 
 MAX_PDF_BYTES = 5 * 1024 * 1024
@@ -322,12 +333,62 @@ def parse_profile_from_resume(
     )
 
 
+RESERVED_GITHUB_PATHS = {
+    "about",
+    "explore",
+    "features",
+    "login",
+    "marketplace",
+    "orgs",
+    "pricing",
+    "search",
+    "settings",
+    "signup",
+    "sponsors",
+    "topics",
+}
+
+
+def _extract_github_username(resume_text: str) -> str | None:
+    match = re.search(
+        r"(?:https?://)?(?:www\.)?github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)",
+        resume_text or "",
+        re.IGNORECASE,
+    )
+    if not match:
+        return None
+    candidate = match.group(1).strip()
+    if candidate.lower() in RESERVED_GITHUB_PATHS:
+        return None
+    return candidate
+
+
+def _ensure_unique_public_slug(db: Session, user_id: int, raw_seed: str) -> str:
+    base = re.sub(r"[^a-z0-9]+", "-", raw_seed.lower()).strip("-")[:50] or f"user-{user_id}"
+    candidate = base
+    suffix = 2
+    while (
+        db.scalar(
+            select(Profile.id).where(
+                Profile.public_slug == candidate,
+                Profile.user_id != user_id,
+            )
+        )
+        is not None
+    ):
+        candidate = f"{base[:44]}-{suffix}"
+        suffix += 1
+    return candidate
+
+
 def upload_user_resume(
     db: Session,
     user_id: int,
     filename: str | None,
     file_bytes: bytes,
     client: AIClient,
+    *,
+    fetch_github: Callable[[str], object] | None = None,
 ) -> ResumeUploadResponse:
     resume_text = extract_text_from_pdf(file_bytes)
     safe_name = os.path.basename((filename or "resume.pdf").strip())[:255] or "resume.pdf"
@@ -376,12 +437,72 @@ def upload_user_resume(
             skills=fallback_skills,
         )
 
+    # Automatically persist extracted fields onto the user's profile
+    if suggested is not None:
+        if suggested.skills:
+            profile.skills = suggested.skills
+        if suggested.target_roles:
+            profile.target_roles = suggested.target_roles
+        if suggested.headline:
+            profile.headline = suggested.headline
+        if suggested.location:
+            profile.location = suggested.location
+        if suggested.education:
+            profile.education = suggested.education
+        if suggested.graduation_year is not None:
+            profile.graduation_year = suggested.graduation_year
+
+    # Automatically detect & sync GitHub Proof-of-Work if present
+    detected_github = _extract_github_username(resume_text)
+    target_github = detected_github or profile.github_username
+    if target_github:
+        try:
+            profile = sync_github_proof_of_work(
+                db,
+                user_id,
+                target_github,
+                fetch_json=fetch_github or fetch_github_json,
+            )
+        except (GitHubSyncError, GitHubUserNotFoundError, InvalidGitHubUsernameError) as exc:
+            logger.warning("Auto GitHub sync on resume upload skipped: %s", exc)
+
+    # Re-infer target roles including any GitHub verified skills
+    combined_all_skills = _clean_str_list(
+        [*(profile.skills or []), *(getattr(profile, "verified_skills", None) or [])],
+        30,
+    )
+    if combined_all_skills:
+        final_roles = _clean_str_list(
+            [
+                *(profile.target_roles or []),
+                *infer_target_roles_from_skills(combined_all_skills, resume_text),
+            ],
+            12,
+        )
+        if final_roles:
+            profile.target_roles = final_roles
+
+    # Automatically sync a public Proof-of-Work link if the user does not have one yet
+    if not profile.public_slug:
+        user = db.get(User, user_id)
+        seed = (
+            (user.full_name if user and user.full_name else None)
+            or profile.github_username
+            or (user.email.split("@")[0] if user and user.email else f"user-{user_id}")
+        )
+        profile.public_slug = _ensure_unique_public_slug(db, user_id, seed)
+        profile.is_public = True
+
+    db.commit()
+    db.refresh(profile)
+
     return ResumeUploadResponse(
         resume_filename=safe_name,
         resume_updated_at=now,
         extracted_chars=len(resume_text),
         suggested_profile=suggested,
         ai_warning=ai_warning,
+        profile=ProfileResponse.model_validate(profile),
     )
 
 
