@@ -32,13 +32,14 @@ Go far beyond static startup tables with three purpose-built explorers covering 
 - **Startup Readiness & What-If Skill Unlocker**: Calculates your current startup unlock percentage and recommends the highest-ROI missing skills (`Docker`, `Kubernetes`, `TypeScript`, `Node.js`, `PyTorch`, `ROS2`, etc.). Toggle any skill pill to simulate **in real time** how many additional startups and roles you unlock.
 - **Engineering Frontier Explorer**: Groups startups and live openings into engineering frontier tracks with **Your % Fit**, fresher-friendly role counts, most-requested skills, and direct links to live roles.
 
-### 2. Dual-Layer Matching: Fast Scoring + Strict AI Scout
-- **Recommendations (Matching v2)**: Instant `0–100` scoring with pre-filtering (`country`, `opportunity_type`, `work_mode`, `experience_level` for `fresher` vs `experienced`, and `posted_within_days`), persistent filter state, and unified role/stream synonyms.
-- **AI Scout Shortlist (`80+ / 100`)**: Evaluates **all** role-matching jobs in batches against your resume, graduation year, and verified GitHub skills across 5 strict 20-point dimensions (**Role Alignment, Skill Overlap, Seniority Fit, Proof of Work, Role Clarity**) and explains exact strengths and gaps.
+### 2. Dual-Layer Matching: Fast Scoring, Smart Search & Strict AI Scout
+- **Recommendations (Matching v2)**: Instant `0–100` scoring with pre-filtering (`country`, `opportunity_type`, `work_mode`, `experience_level` for `fresher` vs `experienced`, and `posted_within_days`), persistent filters, pagination & scroll restoration, and unified role/stream synonyms.
+- **Smart Semantic Search (`/opportunities`)**: Toggle **Smart Search** to run zero-dependency TF-IDF + cosine similarity ranking (`GET /api/v1/opportunities/semantic-search`, scanning up to 5,000 roles via `load_only`) with domain concept aliases (e.g., `"building llm agents"` → `"AI Engineer - Agentic Workflows"`).
+- **AI Scout Shortlist (`80+ / 100`)**: Evaluates **all** role-matching jobs in batches against your resume, graduation year, and verified GitHub skills across 5 strict 20-point dimensions (**Role Alignment, Skill Overlap, Seniority Fit, Proof of Work, Role Clarity**). Results persist in `sessionStorage` across job navigation and are cleared on **Reset** or logout.
 
-### 3. Resume Auto-Fill & Automatic Skill-to-Role Inference
-- Upload a PDF resume (`pypdf`, up to 5 MB) to auto-fill headline, education, location, skills, and target roles.
-- **Deterministic Skill-to-Role Engine** (`POST /api/v1/profiles/me/infer-roles`): Automatically maps your resume & profile skills to all matching engineering roles (`Software Engineer`, `SDE`, `Backend Engineer`, `Frontend Engineer`, `Full Stack Engineer`, `AI/ML Engineer`, `Embedded Systems Engineer`, `VLSI Design Engineer`, `Mechanical/CAD Engineer`, etc.) — even when external AI is busy or unconfigured.
+### 3. Full Automatic Resume Sync & Skill-to-Role Inference
+- Uploading a PDF resume (`pypdf`, up to 5 MB) **automatically syncs the entire profile** for every user without extra button clicks: skills, headline, location, education, graduation year, **target roles**, **GitHub Proof-of-Work** (`github.com/<username>` auto-detected), and a shareable **public `/u/<slug>` profile link**.
+- **Deterministic Skill-to-Role Engine** (`POST /api/v1/profiles/me/infer-roles`): Automatically maps resume & profile skills to all matching engineering roles (`Software Engineer`, `SDE`, `Backend Engineer`, `Frontend Engineer`, `Full Stack Engineer`, `AI/ML Engineer`, `Embedded Systems Engineer`, `VLSI Design Engineer`, `Mechanical/CAD Engineer`, etc.) — even when external AI is busy or unconfigured.
 
 ### 4. Bypass the Black Hole & Ghost-Job Defense
 - **Hiring Pulse & Ghost-Job Check**: Flags stale postings (`45d+`), multi-month reposts, and ATS freshness signals before you waste time applying.
@@ -62,6 +63,11 @@ Powered by `GeminiAIClient` with prompt-fingerprint caching, per-user & global q
 - **Daily Rotating Top-5 Roles (Zero Repeats)**: Automatically tracks `sent_opportunity_ids` so each scheduled digest sends the **next unseen top 5 matching roles** instead of repeating yesterday's jobs, deduplicates identical `(title, company)` postings, and notes when fewer than 5 roles meet your threshold.
 - **Country, Score & Frequency Controls**: Filter role alerts by **Country** (e.g., `India`, `Remote`), minimum match score (`0–100`), alert category toggles, and delivery frequency (`Daily`, `Every 3 days`, `Weekly`).
 - **Rich Branded HTML Emails & Discord Embeds**: Every digest includes clickable **View Role** and **Apply Direct** links, 1-click **Send Test Digest Now**, and an automated background digest scheduler.
+
+### 8. Production Hardening & Industry-Scale Operations
+- **Security & Edge Hardening**: Caddy 2 serves HTTPS with `HSTS`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `-Server`, proxies `/health`, and hides `/docs`, `/openapi.json`, and `/redoc` (`404`) in production. Logout clears all `kinetrole.*` `sessionStorage` keys.
+- **Performance**: Route-based code splitting (`React.lazy` + `Suspense`), Nginx 1-year immutable caching for `/assets/*`, SQLAlchemy `load_only` projections, and bounded sliding-window rate limiting.
+- **Observability & Worker Isolation**: Single-line structured JSON logging with `X-Request-ID` tracing, optional Sentry hook (`SENTRY_DSN`), an opt-in dedicated background `worker` Compose profile (`scripts/run_worker.py`), and automated daily PostgreSQL backup rotation (`scripts/backup_postgres.sh`, LF-enforced via `.gitattributes`).
 
 ---
 
@@ -191,6 +197,7 @@ All list endpoints return a paginated envelope: `{"items": [...], "total": N, "l
 | `POST /api/v1/profiles/me/github` | Sync GitHub public repos & extract verified skills |
 | `GET /api/v1/profiles/public/{slug}` | Public Proof-of-Work card (no auth required) |
 | `GET /api/v1/opportunities` | List postings (`opportunity_type`, `work_mode`, `experience_level`, `country`, `posted_within_days`, `hide_stale`, `search`, `startup_id`) |
+| `GET /api/v1/opportunities/semantic-search` | Zero-dependency TF-IDF + cosine similarity Smart Search (`q`, `limit`, `country`, `experience_level`) |
 | `POST /api/v1/opportunities/import-url` | Import & deduplicate any Greenhouse, Lever, JSON-LD, or pasted JD URL |
 | `GET /api/v1/opportunities/{id}/eligibility`, `/pulse`, `/backchannel` | Eligibility check, Ghost-Job Pulse, and Backchannel Referral Playbook |
 | `POST /api/v1/opportunities/{id}/analysis`, `/tailor`, `/cover-letter`, `/interview-prep`, `/interview-prep/grade` | Full AI Career Copilot suite |
