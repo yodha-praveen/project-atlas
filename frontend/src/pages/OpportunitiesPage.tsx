@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { atlasApi } from "../api/atlas";
@@ -9,8 +9,64 @@ import {
   getFreshnessBadge,
   isCoreEngineeringRole,
 } from "../utils/opportunitySignals";
+import {
+  clearScrollPosition,
+  saveScrollPosition,
+  useScrollRestoration,
+} from "../utils/scrollPersistence";
 
 const PAGE_SIZE = 20;
+const OPP_FILTERS_STORAGE_KEY = "kinetrole.opportunities.filters";
+const OPP_SCROLL_STORAGE_KEY = "kinetrole.opportunities.scrollY";
+
+interface SavedOppFilters {
+  search: string;
+  opportunityType: string;
+  workMode: string;
+  country: string;
+  postedWithinDays: string;
+  experienceLevel: string;
+  hideStale: boolean;
+  includeClosed: boolean;
+  targetRolesOnly: boolean;
+  offset: number;
+}
+
+function loadSavedOppFilters(): SavedOppFilters {
+  try {
+    const raw = sessionStorage.getItem(OPP_FILTERS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<SavedOppFilters>;
+      return {
+        search: parsed.search ?? "",
+        opportunityType: parsed.opportunityType ?? "",
+        workMode: parsed.workMode ?? "",
+        country: parsed.country ?? "",
+        postedWithinDays: parsed.postedWithinDays ?? "",
+        experienceLevel: parsed.experienceLevel ?? "",
+        hideStale: Boolean(parsed.hideStale),
+        includeClosed: Boolean(parsed.includeClosed),
+        targetRolesOnly:
+          parsed.targetRolesOnly !== undefined ? Boolean(parsed.targetRolesOnly) : true,
+        offset: Number.isFinite(parsed.offset) ? Number(parsed.offset) : 0,
+      };
+    }
+  } catch {
+    // Ignore invalid storage
+  }
+  return {
+    search: "",
+    opportunityType: "",
+    workMode: "",
+    country: "",
+    postedWithinDays: "",
+    experienceLevel: "",
+    hideStale: false,
+    includeClosed: false,
+    targetRolesOnly: true,
+    offset: 0,
+  };
+}
 
 export function OpportunitiesPage() {
   const navigate = useNavigate();
@@ -18,16 +74,54 @@ export function OpportunitiesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const startupIdParam = searchParams.get("startup_id");
   const startupId = startupIdParam ? Number(startupIdParam) : undefined;
-  const [search, setSearch] = useState("");
-  const [opportunityType, setOpportunityType] = useState("");
-  const [workMode, setWorkMode] = useState("");
-  const [country, setCountry] = useState("");
-  const [postedWithinDays, setPostedWithinDays] = useState("");
-  const [experienceLevel, setExperienceLevel] = useState("");
-  const [hideStale, setHideStale] = useState(false);
-  const [includeClosed, setIncludeClosed] = useState(false);
-  const [targetRolesOnly, setTargetRolesOnly] = useState(!Number.isFinite(startupId));
-  const [offset, setOffset] = useState(0);
+  const [initialFilters] = useState<SavedOppFilters>(() => loadSavedOppFilters());
+  const [search, setSearch] = useState(initialFilters.search);
+  const [opportunityType, setOpportunityType] = useState(initialFilters.opportunityType);
+  const [workMode, setWorkMode] = useState(initialFilters.workMode);
+  const [country, setCountry] = useState(initialFilters.country);
+  const [postedWithinDays, setPostedWithinDays] = useState(initialFilters.postedWithinDays);
+  const [experienceLevel, setExperienceLevel] = useState(initialFilters.experienceLevel);
+  const [hideStale, setHideStale] = useState(initialFilters.hideStale);
+  const [includeClosed, setIncludeClosed] = useState(initialFilters.includeClosed);
+  const [targetRolesOnly, setTargetRolesOnly] = useState(
+    Number.isFinite(startupId) ? false : initialFilters.targetRolesOnly,
+  );
+  const [offset, setOffset] = useState(initialFilters.offset);
+
+  useEffect(() => {
+    if (Number.isFinite(startupId)) return;
+    try {
+      sessionStorage.setItem(
+        OPP_FILTERS_STORAGE_KEY,
+        JSON.stringify({
+          search,
+          opportunityType,
+          workMode,
+          country,
+          postedWithinDays,
+          experienceLevel,
+          hideStale,
+          includeClosed,
+          targetRolesOnly,
+          offset,
+        }),
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [
+    startupId,
+    search,
+    opportunityType,
+    workMode,
+    country,
+    postedWithinDays,
+    experienceLevel,
+    hideStale,
+    includeClosed,
+    targetRolesOnly,
+    offset,
+  ]);
   const [showImport, setShowImport] = useState(false);
   const [showManualJd, setShowManualJd] = useState(false);
   const [importUrl, setImportUrl] = useState("");
@@ -60,6 +154,8 @@ export function OpportunitiesPage() {
         include_closed: includeClosed,
       }),
   });
+
+  useScrollRestoration(OPP_SCROLL_STORAGE_KEY, Boolean(data));
 
   const savedQuery = useQuery({
     queryKey: ["saved", "all-ids"],
@@ -117,7 +213,10 @@ export function OpportunitiesPage() {
   }
 
   return (
-    <div className="stack">
+    <div
+      className="stack"
+      onClickCapture={() => saveScrollPosition(OPP_SCROLL_STORAGE_KEY)}
+    >
       <div className="card stack">
         <div className="item-header">
           <h1 style={{ margin: 0 }}>Opportunities</h1>
@@ -343,6 +442,25 @@ export function OpportunitiesPage() {
             />
             Include closed
           </label>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              setSearch("");
+              setOpportunityType("");
+              setWorkMode("");
+              setCountry("");
+              setPostedWithinDays("");
+              setExperienceLevel("");
+              setHideStale(false);
+              setIncludeClosed(false);
+              setTargetRolesOnly(true);
+              setOffset(0);
+              clearScrollPosition(OPP_SCROLL_STORAGE_KEY);
+            }}
+          >
+            Reset Filters
+          </button>
           {startupId && (
             <button
               type="button"
@@ -444,7 +562,10 @@ export function OpportunitiesPage() {
               type="button"
               className="btn btn-secondary"
               disabled={offset === 0}
-              onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+              onClick={() => {
+                setOffset(Math.max(0, offset - PAGE_SIZE));
+                window.scrollTo(0, 0);
+              }}
             >
               Previous
             </button>
@@ -452,7 +573,10 @@ export function OpportunitiesPage() {
               type="button"
               className="btn btn-secondary"
               disabled={offset + PAGE_SIZE >= data.total}
-              onClick={() => setOffset(offset + PAGE_SIZE)}
+              onClick={() => {
+                setOffset(offset + PAGE_SIZE);
+                window.scrollTo(0, 0);
+              }}
             >
               Next
             </button>

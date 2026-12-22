@@ -9,9 +9,16 @@ import {
   getFreshnessBadge,
   isCoreEngineeringRole,
 } from "../utils/opportunitySignals";
+import {
+  clearScrollPosition,
+  saveScrollPosition,
+  useScrollRestoration,
+} from "../utils/scrollPersistence";
 
 const PAGE_SIZE = 20;
 const REC_FILTERS_STORAGE_KEY = "kinetrole.recommendations.filters";
+const REC_SCOUT_STORAGE_KEY = "kinetrole.recommendations.scout";
+const REC_SCROLL_STORAGE_KEY = "kinetrole.recommendations.scrollY";
 
 interface SavedRecFilters {
   opportunityType: string;
@@ -21,6 +28,29 @@ interface SavedRecFilters {
   experienceLevel: string;
   hasSearched: boolean;
   offset: number;
+}
+
+interface SavedScoutState {
+  scoutResult: AIScoutResponse | null;
+  minScore: number;
+  customRolesText: string;
+}
+
+function loadSavedScout(): SavedScoutState {
+  try {
+    const raw = sessionStorage.getItem(REC_SCOUT_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<SavedScoutState>;
+      return {
+        scoutResult: parsed.scoutResult ?? null,
+        minScore: Number.isFinite(parsed.minScore) ? Number(parsed.minScore) : 80,
+        customRolesText: parsed.customRolesText ?? "",
+      };
+    }
+  } catch {
+    // Ignore invalid storage
+  }
+  return { scoutResult: null, minScore: 80, customRolesText: "" };
 }
 
 function loadSavedFilters(): SavedRecFilters {
@@ -54,6 +84,7 @@ function loadSavedFilters(): SavedRecFilters {
 
 export function RecommendationsPage() {
   const [initial] = useState<SavedRecFilters>(() => loadSavedFilters());
+  const [initialScout] = useState<SavedScoutState>(() => loadSavedScout());
   const [opportunityType, setOpportunityType] = useState(initial.opportunityType);
   const [workMode, setWorkMode] = useState(initial.workMode);
   const [country, setCountry] = useState(initial.country);
@@ -61,10 +92,22 @@ export function RecommendationsPage() {
   const [experienceLevel, setExperienceLevel] = useState(initial.experienceLevel);
   const [hasSearched, setHasSearched] = useState(initial.hasSearched);
   const [offset, setOffset] = useState(initial.offset);
-  const [scoutResult, setScoutResult] = useState<AIScoutResponse | null>(null);
-  const [minScore, setMinScore] = useState<number>(80);
-  const [customRolesText, setCustomRolesText] = useState<string>("");
+  const [scoutResult, setScoutResult] = useState<AIScoutResponse | null>(
+    initialScout.scoutResult,
+  );
+  const [minScore, setMinScore] = useState<number>(initialScout.minScore);
+  const [customRolesText, setCustomRolesText] = useState<string>(
+    initialScout.customRolesText,
+  );
   const [showScoutOptions, setShowScoutOptions] = useState<boolean>(false);
+
+  function persistScout(next: SavedScoutState) {
+    try {
+      sessionStorage.setItem(REC_SCOUT_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
 
   const scoutMutation = useMutation({
     mutationFn: () => {
@@ -82,7 +125,10 @@ export function RecommendationsPage() {
         experience_level: experienceLevel || undefined,
       });
     },
-    onSuccess: (res) => setScoutResult(res),
+    onSuccess: (res) => {
+      setScoutResult(res);
+      persistScout({ scoutResult: res, minScore, customRolesText });
+    },
   });
 
   function persistFilters(next: SavedRecFilters) {
@@ -112,6 +158,11 @@ export function RecommendationsPage() {
     retry: false,
   });
 
+  useScrollRestoration(
+    REC_SCROLL_STORAGE_KEY,
+    Boolean(data || scoutResult),
+  );
+
   if (isLoading) return <div className="page-loading">Ranking matching opportunities...</div>;
 
   if (error instanceof ApiError && error.status === 404) {
@@ -137,7 +188,10 @@ export function RecommendationsPage() {
   }
 
   return (
-    <div className="stack">
+    <div
+      className="stack"
+      onClickCapture={() => saveScrollPosition(REC_SCROLL_STORAGE_KEY)}
+    >
       <div className="card">
         <h1>Recommended for You</h1>
         <p className="muted">
@@ -293,7 +347,7 @@ export function RecommendationsPage() {
           >
             {showScoutOptions ? "Hide Scout Options" : "Scout Options"}
           </button>
-          {hasSearched && (
+          {(hasSearched || scoutResult !== null) && (
             <button
               type="button"
               className="btn btn-secondary"
@@ -305,6 +359,10 @@ export function RecommendationsPage() {
                 setExperienceLevel("");
                 setOffset(0);
                 setHasSearched(false);
+                setScoutResult(null);
+                setCustomRolesText("");
+                setMinScore(80);
+                clearScrollPosition(REC_SCROLL_STORAGE_KEY);
                 persistFilters({
                   opportunityType: "",
                   workMode: "",
@@ -313,6 +371,11 @@ export function RecommendationsPage() {
                   experienceLevel: "",
                   hasSearched: false,
                   offset: 0,
+                });
+                persistScout({
+                  scoutResult: null,
+                  minScore: 80,
+                  customRolesText: "",
                 });
               }}
             >
@@ -549,7 +612,20 @@ export function RecommendationsPage() {
             type="button"
             className="btn btn-secondary"
             disabled={offset === 0}
-            onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+            onClick={() => {
+              const nextOffset = Math.max(0, offset - PAGE_SIZE);
+              setOffset(nextOffset);
+              persistFilters({
+                opportunityType,
+                workMode,
+                country,
+                postedWithinDays,
+                experienceLevel,
+                hasSearched,
+                offset: nextOffset,
+              });
+              window.scrollTo(0, 0);
+            }}
           >
             Previous
           </button>
@@ -557,7 +633,20 @@ export function RecommendationsPage() {
             type="button"
             className="btn btn-secondary"
             disabled={offset + PAGE_SIZE >= data.total}
-            onClick={() => setOffset(offset + PAGE_SIZE)}
+            onClick={() => {
+              const nextOffset = offset + PAGE_SIZE;
+              setOffset(nextOffset);
+              persistFilters({
+                opportunityType,
+                workMode,
+                country,
+                postedWithinDays,
+                experienceLevel,
+                hasSearched,
+                offset: nextOffset,
+              });
+              window.scrollTo(0, 0);
+            }}
           >
             Next
           </button>
