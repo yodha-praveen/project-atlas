@@ -346,3 +346,57 @@ def test_notification_country_filter_restricts_matches(client, db_session):
     assert feed_res.status_code == 200
     titles = [item["title"] for item in feed_res.json()["top_matches"]]
     assert titles == ["Software Engineer @ IndiaCo"]
+
+
+def test_digest_deduplicates_same_role_and_notes_fewer_than_5(client, db_session):
+    headers = register_and_login(client, "notify-dedup@example.com")
+    client.put(
+        "/api/v1/profiles/me",
+        json={"target_roles": ["Software Engineer"], "skills": ["Python"]},
+        headers=headers,
+    )
+    client.put(
+        PREFS_URL,
+        json={"email_enabled": True, "digest_enabled": True, "min_match_score": 60},
+        headers=headers,
+    )
+    # 4 duplicate postings of the same role at the same company + 1 other unique role + 1 below 60
+    for idx in range(1, 5):
+        db_session.add(
+            Opportunity(
+                title="Software Engineer",
+                company_name="Swiggy",
+                opportunity_type="job",
+                description="Python backend microservices",
+                application_url=f"https://swiggy.example.com/jobs/{idx}",
+            )
+        )
+    db_session.add(
+        Opportunity(
+            title="Software Engineer - Platform",
+            company_name="Razorpay",
+            opportunity_type="job",
+            description="Python distributed systems",
+            application_url="https://razorpay.example.com/jobs/1",
+        )
+    )
+    db_session.add(
+        Opportunity(
+            title="Senior Software Engineer",
+            company_name="LowScoreCo",
+            opportunity_type="job",
+            work_mode="onsite",
+            description="Java only",
+            application_url="https://lowscore.example.com/jobs/1",
+        )
+    )
+    db_session.commit()
+
+    sender = FakeSender()
+    summary = send_due_notifications(db_session, sender)
+    assert summary.emails_sent == 1
+    _, _, body = sender.emails[0]
+    assert body.count("Software Engineer @ Swiggy") == 1
+    assert "Software Engineer - Platform @ Razorpay" in body
+    assert "LowScoreCo" not in body
+    assert "Today there are only 2 job roles available for your matchings (score 60+)." in body

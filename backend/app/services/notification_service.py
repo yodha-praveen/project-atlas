@@ -56,6 +56,7 @@ class UserDigest:
     followups: list[DigestItem]
     top_matches: list[DigestItem]
     cycled_reset: bool = False
+    min_match_score: int = 60
 
     @property
     def is_empty(self) -> bool:
@@ -195,14 +196,24 @@ def build_user_digest(
                 scored.append((result.score, opp))
         scored.sort(key=lambda pair: (-pair[0], -pair[1].id))
 
-        candidates = scored
+        # Deduplicate identical (title, company_name) postings so the same role is never repeated
+        unique_scored: list[tuple[int, object]] = []
+        seen_role_keys: set[tuple[str, str]] = set()
+        for s, o in scored:
+            role_key = (o.title.strip().lower(), o.company_name.strip().lower())
+            if role_key in seen_role_keys:
+                continue
+            seen_role_keys.add(role_key)
+            unique_scored.append((s, o))
+
+        candidates = unique_scored
         if exclude_sent:
             already_sent = set(getattr(pref, "sent_opportunity_ids", None) or [])
-            unseen = [(s, o) for s, o in scored if o.id not in already_sent]
+            unseen = [(s, o) for s, o in unique_scored if o.id not in already_sent]
             if unseen:
                 candidates = unseen
-            elif scored and already_sent:
-                candidates = scored
+            elif unique_scored and already_sent:
+                candidates = unique_scored
                 cycled_reset = True
 
         for score, opp in candidates[:5]:
@@ -222,7 +233,19 @@ def build_user_digest(
         followups=followups,
         top_matches=top_matches,
         cycled_reset=cycled_reset,
+        min_match_score=min_match_score,
     )
+
+
+def _fewer_than_5_note(digest: UserDigest) -> str | None:
+    count = len(digest.top_matches)
+    if 0 < count < 5:
+        verb_noun = "is only 1 job role" if count == 1 else f"are only {count} job roles"
+        return (
+            f"Note: Today there {verb_noun} available for your matchings "
+            f"(score {digest.min_match_score}+)."
+        )
+    return None
 
 
 def _format_text_item(item: DigestItem) -> str:
@@ -255,6 +278,9 @@ def format_digest_text(
 
     if digest.top_matches:
         lines.append("Top Matching Opportunities:")
+        fewer_note = _fewer_than_5_note(digest)
+        if fewer_note:
+            lines.append(fewer_note)
         for item in digest.top_matches:
             lines.append(_format_text_item(item))
         lines.append("")
@@ -292,12 +318,20 @@ def format_digest_html(
             f"{''.join(links)}</li>"
         )
 
-    def _section(heading: str, color: str, items: list[DigestItem]) -> str:
+    fewer_note = _fewer_than_5_note(digest)
+    matches_note_html = (
+        f"<p style='margin:0 0 8px;color:#fbbf24;font-size:13px;'>{html.escape(fewer_note)}</p>"
+        if fewer_note and digest.top_matches
+        else ""
+    )
+
+    def _section(heading: str, color: str, items: list[DigestItem], note_html: str = "") -> str:
         if not items:
             return ""
         rows = "".join(_format_html_item(item) for item in items)
         return (
             f"<h3 style='color:{color};margin:18px 0 8px;font-size:15px;'>{html.escape(heading)}</h3>"
+            f"{note_html}"
             f"<ul style='margin:0;padding-left:18px;color:#e2e8f0;'>{rows}</ul>"
         )
 
@@ -305,7 +339,7 @@ def format_digest_html(
         [
             _section("Upcoming Deadlines", "#fbbf24", digest.deadlines),
             _section("Follow-up Reminders", "#38bdf8", digest.followups),
-            _section("Top Matching Opportunities", "#34d399", digest.top_matches),
+            _section("Top Matching Opportunities", "#34d399", digest.top_matches, matches_note_html),
         ]
     )
     unsub_url = f"{base_url}/api/v1/notifications/unsubscribe?token={unsubscribe_token}"
@@ -344,10 +378,14 @@ def format_discord_embeds(user: User, digest: UserDigest) -> list[dict]:
             }
         )
     if digest.top_matches:
+        fewer_note = _fewer_than_5_note(digest)
+        lines = [_format_discord_item(i) for i in digest.top_matches]
+        if fewer_note:
+            lines.insert(0, f"*{fewer_note}*")
         fields.append(
             {
                 "name": "Top Matching Opportunities",
-                "value": "\n".join(_format_discord_item(i) for i in digest.top_matches)[:1024],
+                "value": "\n".join(lines)[:1024],
                 "inline": False,
             }
         )
