@@ -20,6 +20,7 @@ Instead of dumping thousands of unranked listings like traditional portals, Kine
 | **Ghost Jobs & Eligibility** | Apply blindly into ATS black holes | No freshness check | **Hiring Pulse & Ghost-Job Check**, **"Am I Eligible?"**, & **Backchannel Referral Playbook** |
 | **Tailoring & Prep** | Generic AI chat outside the site | None | **1-Page Tailored ATS PDF**, **3-Tone Cover Letter & "Why Us?"**, **Weekend Micro-Project**, & **1–10 Graded Mock Interviews** |
 | **Application Workflow** | "Applied" tab with zero tracking | External tabs everywhere | **Drag-and-Drop Kanban Pipeline**, **Quick-Apply Copy Kit**, & **Chrome Extension Copilot** |
+| **Alerts & Digests** | Generic spam emails with repeated jobs | None | **In-App Notification Center + Rotating Unseen Top-5 Digests** (country filter, score threshold, clickable apply links, HTML/Discord) |
 
 ---
 
@@ -55,6 +56,12 @@ Powered by `GeminiAIClient` with prompt-fingerprint caching, per-user & global q
 - **KinetRole Copilot (`extension/`)**: Manifest V3 extension to import any Greenhouse, Lever, or external job page in 1 click, auto-fill ATS forms (stopping safely before Submit), and insert tailored *"Why Us?"* answers.
 - **Kanban + List Pipeline**: Drag-and-drop tracking (`Planned → Applied → Interviewing → Offer → Rejected / Withdrawn`) with deadline countdowns (`Overdue`, `Due today`, `Closes in Xd`), `referral_contact`, and `next_step` reminders.
 - **Automated Feed Sync & Admin Console (`/admin`)**: Multi-slug ATS discovery and 12-hour background syncing across **Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Remotive, Arbeitnow, and Adzuna**, with live sync diagnostics.
+
+### 7. Smart Notification Center & Rotating Career Digests (`/notifications`)
+- **In-App Notification Center & Navbar Badge**: Live alert feed for upcoming deadlines, follow-up reminders, and top matching roles directly inside the app.
+- **Daily Rotating Top-5 Roles (Zero Repeats)**: Automatically tracks `sent_opportunity_ids` so each scheduled digest sends the **next unseen top 5 matching roles** instead of repeating yesterday's jobs, deduplicates identical `(title, company)` postings, and notes when fewer than 5 roles meet your threshold.
+- **Country, Score & Frequency Controls**: Filter role alerts by **Country** (e.g., `India`, `Remote`), minimum match score (`0–100`), alert category toggles, and delivery frequency (`Daily`, `Every 3 days`, `Weekly`).
+- **Rich Branded HTML Emails & Discord Embeds**: Every digest includes clickable **View Role** and **Apply Direct** links, 1-click **Send Test Digest Now**, and an automated background digest scheduler.
 
 ---
 
@@ -191,7 +198,8 @@ All list endpoints return a paginated envelope: `{"items": [...], "total": N, "l
 | `POST /api/v1/recommendations/ai-scout` | Batch-evaluates all role-matching jobs across 5 × 20-pt criteria (`>= min_score`, default `80`) |
 | `GET /api/v1/startups`, `/orbit`, `/readiness`, `/frontier` | Startup directory + Match Orbit + What-If Skill Unlocker + Engineering Frontier Explorer |
 | `POST`, `GET`, `PATCH`, `DELETE /api/v1/applications` | Kanban & list pipeline tracking |
-| `GET`, `PUT /api/v1/notifications/preferences` | Email / Discord digest preferences |
+| `GET`, `PUT /api/v1/notifications/preferences` | Email / Discord digest preferences (`frequency`, `min_match_score`, `preferred_country`, category toggles) |
+| `GET /api/v1/notifications/feed`, `POST .../test` | Live in-app Notification Center feed & 1-click test digest delivery |
 | `GET /api/v1/admin/overview`, `POST /api/v1/admin/sync-feeds` | Admin-only health metrics & live feed sync (`403` for non-admins) |
 | `GET /health` | Service health check |
 
