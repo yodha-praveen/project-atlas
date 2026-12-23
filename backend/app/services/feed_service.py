@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import time
 from typing import Callable, Literal
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote_plus
@@ -219,23 +220,37 @@ def fetch_json_url(url: str, timeout: float = 15.0):
         raise FeedFetchError(str(error)) from error
 
 
-def fetch_json_post_url(url: str, body: dict, timeout: float = 20.0):
+def fetch_json_post_url(url: str, body: dict, timeout: float = 20.0, retries: int = 2):
     data = json.dumps(body).encode("utf-8")
-    request = Request(
-        url,
-        data=data,
-        method="POST",
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept": "application/json",
-            "Content-Type": "application/json",
-        },
-    )
-    try:
-        with urlopen(request, timeout=timeout) as response:
-            return json.loads(response.read().decode("utf-8"))
-    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as error:
-        raise FeedFetchError(str(error)) from error
+    last_error: Exception | None = None
+    for attempt in range(retries + 1):
+        request = Request(
+            url,
+            data=data,
+            method="POST",
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+            },
+        )
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except HTTPError as error:
+            last_error = error
+            if error.code == 429 and attempt < retries:
+                retry_after = error.headers.get("Retry-After") if error.headers else None
+                wait_seconds = min(
+                    10.0,
+                    float(retry_after) if retry_after and retry_after.isdigit() else 3.0 * (attempt + 1),
+                )
+                time.sleep(wait_seconds)
+                continue
+            raise FeedFetchError(str(error)) from error
+        except (URLError, TimeoutError, json.JSONDecodeError) as error:
+            raise FeedFetchError(str(error)) from error
+    raise FeedFetchError(str(last_error or "POST request failed"))
 
 
 def parse_workday_jobs(source: FeedSource, payload: dict) -> list[tuple[int, dict, None]]:
@@ -737,6 +752,8 @@ def sync_feed_source(
         if fetch_json is fetch_json_url:
             all_postings: list[dict] = []
             for page in range(5):
+                if page > 0:
+                    time.sleep(1.5)
                 page_payload = fetch_json_post_url(
                     url,
                     {
