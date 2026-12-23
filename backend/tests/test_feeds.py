@@ -382,3 +382,53 @@ def test_sync_breezy_board(db_session):
     ]
     res = sync_feed_source(db_session, source, fetch_json=lambda _u: payload)
     assert res.created == 1
+
+
+def test_sync_workday_board(db_session):
+    source = FeedSource(
+        provider="workday",
+        board="nvidia.wd5.myworkdayjobs.com/nvidia/NVIDIAExternalCareerSite",
+        company_name="NVIDIA",
+    )
+    payload = {
+        "total": 1,
+        "jobPostings": [
+            {
+                "title": "Software Engineer - AI",
+                "externalPath": "/job/India-Bengaluru/Software-Engineer_JR1001",
+                "locationsText": "India, Bengaluru",
+                "postedOn": "Posted Today",
+            }
+        ],
+    }
+    res = sync_feed_source(db_session, source, fetch_json=lambda _u: payload)
+    assert res.created == 1
+    assert res.closed == 0
+
+
+def test_sync_jooble_feed(db_session, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "jooble_api_key", "test-jooble-key")
+    source = FeedSource(
+        provider="jooble",
+        board="Software Engineer",
+        company_name="India",
+    )
+    payload = {
+        "totalCount": 1,
+        "jobs": [
+            {
+                "title": "Backend Engineer",
+                "location": "Hyderabad, India",
+                "snippet": "<b>Python</b> and distributed systems",
+                "company": "Infosys",
+                "updated": "2026-12-22T10:00:00.0000000",
+                "link": "https://jooble.org/jdp/12345",
+                "type": "Full-time",
+            }
+        ],
+    }
+    res = sync_feed_source(db_session, source, fetch_json=lambda _u: payload)
+    assert res.created == 1
+    assert res.closed == 0

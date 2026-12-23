@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     adzuna_app_id: str = ""
     adzuna_app_key: str = ""
+    jooble_api_key: str = ""
     auto_sync_enabled: bool = False
     auto_sync_interval_hours: float = 12.0
     auto_sync_preset: str = "india-core"

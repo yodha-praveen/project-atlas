@@ -39,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--preset",
-        choices=["india-core", "adzuna-india"],
+        choices=["india-core", "india-workday", "india-jooble", "adzuna-india"],
         help="Use a built-in curated feed preset from backend/data/.",
     )
     parser.add_argument(
@@ -52,6 +52,8 @@ def build_parser() -> argparse.ArgumentParser:
             "workable",
             "recruitee",
             "breezy",
+            "workday",
+            "jooble",
             "adzuna",
             "remotive",
             "arbeitnow",
@@ -86,6 +88,8 @@ def main(argv=None) -> int:
     if args.preset:
         preset_files = {
             "india-core": "feeds_india_core.json",
+            "india-workday": "feeds_india_workday.json",
+            "india-jooble": "feeds_india_jooble.json",
             "adzuna-india": "feeds_adzuna_india.json",
         }
         config_path = Path(__file__).resolve().parent.parent / "data" / preset_files[args.preset]

@@ -28,6 +28,8 @@ FeedProvider = Literal[
     "workable",
     "recruitee",
     "breezy",
+    "workday",
+    "jooble",
     "adzuna",
     "remotive",
     "arbeitnow",
@@ -142,6 +144,16 @@ def board_source_prefix(source: FeedSource) -> str:
         return f"https://{source.board}.recruitee.com/api/offers"
     if source.provider == "breezy":
         return f"https://{source.board}.breezy.hr/json"
+    if source.provider == "workday":
+        parts = source.board.strip().strip("/").split("/", 2)
+        if len(parts) != 3:
+            raise ValueError(
+                "Workday board must be '<host>/<tenant>/<site>', e.g. 'nvidia.wd5.myworkdayjobs.com/nvidia/NVIDIAExternalCareerSite'"
+            )
+        host, tenant, site = parts
+        return f"https://{host}/wday/cxs/{tenant}/{site}/jobs"
+    if source.provider == "jooble":
+        return "https://jooble.org/api"
     if source.provider == "adzuna":
         country = source.company_name.strip().lower() or "in"
         return f"https://api.adzuna.com/v1/api/jobs/{country}/search"
@@ -168,6 +180,12 @@ def feed_url(source: FeedSource) -> str:
         return prefix
     if source.provider == "breezy":
         return prefix
+    if source.provider == "workday":
+        return prefix
+    if source.provider == "jooble":
+        if not settings.jooble_api_key.strip():
+            raise FeedFetchError("JOOBLE_API_KEY is required for Jooble feeds")
+        return f"{prefix}/{settings.jooble_api_key.strip()}"
     if source.provider == "adzuna":
         if not settings.adzuna_app_id.strip() or not settings.adzuna_app_key.strip():
             raise FeedFetchError("ADZUNA_APP_ID and ADZUNA_APP_KEY are required for Adzuna feeds")
@@ -199,6 +217,106 @@ def fetch_json_url(url: str, timeout: float = 15.0):
             return json.loads(response.read().decode("utf-8"))
     except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as error:
         raise FeedFetchError(str(error)) from error
+
+
+def fetch_json_post_url(url: str, body: dict, timeout: float = 20.0):
+    data = json.dumps(body).encode("utf-8")
+    request = Request(
+        url,
+        data=data,
+        method="POST",
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        },
+    )
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as error:
+        raise FeedFetchError(str(error)) from error
+
+
+def parse_workday_jobs(source: FeedSource, payload: dict) -> list[tuple[int, dict, None]]:
+    jobs = payload.get("jobPostings", [])
+    if not isinstance(jobs, list):
+        raise FeedFetchError("Workday response 'jobPostings' is not a list")
+
+    host, _tenant, site = source.board.strip().strip("/").split("/", 2)
+    source_prefix = board_source_prefix(source)
+    rows: list[tuple[int, dict, None]] = []
+
+    for index, job in enumerate(jobs, start=1):
+        if not isinstance(job, dict):
+            continue
+        title = (job.get("title") or "").strip()
+        external_path = (job.get("externalPath") or "").strip()
+        if not external_path:
+            continue
+        application_url = f"https://{host}/en-US/{site}{external_path}"
+        location = _clean_location(job.get("locationsText"))
+        posted_on = (job.get("postedOn") or "").strip()
+        description = f"Posted: {posted_on}" if posted_on else None
+
+        rows.append(
+            (
+                index,
+                {
+                    "title": title,
+                    "company_name": source.company_name,
+                    "opportunity_type": infer_opportunity_type(title),
+                    "location": location,
+                    "work_mode": infer_work_mode(location, title),
+                    "description": description,
+                    "source_url": source_prefix,
+                    "application_url": application_url,
+                    "posted_date": None,
+                },
+                None,
+            )
+        )
+    return rows
+
+
+def parse_jooble_jobs(source: FeedSource, payload: dict) -> list[tuple[int, dict, None]]:
+    jobs = payload.get("jobs", [])
+    if not isinstance(jobs, list):
+        raise FeedFetchError("Jooble response 'jobs' is not a list")
+
+    source_prefix = board_source_prefix(source)
+    rows: list[tuple[int, dict, None]] = []
+
+    for index, job in enumerate(jobs, start=1):
+        if not isinstance(job, dict):
+            continue
+        title = strip_html(job.get("title")) or ""
+        application_url = (job.get("link") or "").strip()
+        company_name = (job.get("company") or "").strip() or "Unknown"
+        location = _clean_location(job.get("location"))
+        description = strip_html(job.get("snippet"))
+        job_type = (job.get("type") or "").strip() or None
+        updated = (job.get("updated") or "").strip()
+        posted_date = updated[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", updated) else None
+
+        rows.append(
+            (
+                index,
+                {
+                    "title": title,
+                    "company_name": company_name,
+                    "opportunity_type": infer_opportunity_type(title, job_type),
+                    "location": location,
+                    "work_mode": infer_work_mode(location, title, description),
+                    "description": description,
+                    "source_url": source_prefix,
+                    "application_url": application_url,
+                    "posted_date": posted_date,
+                },
+                None,
+            )
+        )
+    return rows
 
 
 def parse_greenhouse_jobs(source: FeedSource, payload: dict) -> list[tuple[int, dict, None]]:
@@ -614,32 +732,72 @@ def sync_feed_source(
     dry_run: bool = False,
     close_missing: bool = True,
 ) -> FeedSyncResult:
-    payload = fetch_json(feed_url(source))
-    if source.provider == "greenhouse":
-        rows = parse_greenhouse_jobs(source, payload)
-    elif source.provider == "lever":
-        rows = parse_lever_jobs(source, payload)
-    elif source.provider == "ashby":
-        rows = parse_ashby_jobs(source, payload)
-    elif source.provider == "smartrecruiters":
-        rows = parse_smartrecruiters_jobs(source, payload)
-    elif source.provider == "workable":
-        rows = parse_workable_jobs(source, payload)
-    elif source.provider == "recruitee":
-        rows = parse_recruitee_jobs(source, payload)
-    elif source.provider == "breezy":
-        rows = parse_breezy_jobs(source, payload)
-    elif source.provider == "adzuna":
-        rows = parse_adzuna_jobs(source, payload)
+    url = feed_url(source)
+    if source.provider == "workday":
+        if fetch_json is fetch_json_url:
+            all_postings: list[dict] = []
+            for page in range(5):
+                page_payload = fetch_json_post_url(
+                    url,
+                    {
+                        "appliedFacets": {},
+                        "limit": 20,
+                        "offset": page * 20,
+                        "searchText": "India",
+                    },
+                )
+                batch = page_payload.get("jobPostings", []) if isinstance(page_payload, dict) else []
+                if not batch:
+                    break
+                all_postings.extend(batch)
+                if len(batch) < 20:
+                    break
+            payload = {"jobPostings": all_postings}
+        else:
+            payload = fetch_json(url)
+        rows = parse_workday_jobs(source, payload)
         close_missing = False
-    elif source.provider == "remotive":
-        rows = parse_remotive_jobs(source, payload)
-        close_missing = False
-    elif source.provider == "arbeitnow":
-        rows = parse_arbeitnow_jobs(source, payload)
+    elif source.provider == "jooble":
+        if fetch_json is fetch_json_url:
+            payload = fetch_json_post_url(
+                url,
+                {
+                    "keywords": source.board,
+                    "location": source.company_name or "India",
+                    "page": 1,
+                },
+            )
+        else:
+            payload = fetch_json(url)
+        rows = parse_jooble_jobs(source, payload)
         close_missing = False
     else:
-        raise ValueError(f"Unsupported provider: {source.provider}")
+        payload = fetch_json(url)
+        if source.provider == "greenhouse":
+            rows = parse_greenhouse_jobs(source, payload)
+        elif source.provider == "lever":
+            rows = parse_lever_jobs(source, payload)
+        elif source.provider == "ashby":
+            rows = parse_ashby_jobs(source, payload)
+        elif source.provider == "smartrecruiters":
+            rows = parse_smartrecruiters_jobs(source, payload)
+        elif source.provider == "workable":
+            rows = parse_workable_jobs(source, payload)
+        elif source.provider == "recruitee":
+            rows = parse_recruitee_jobs(source, payload)
+        elif source.provider == "breezy":
+            rows = parse_breezy_jobs(source, payload)
+        elif source.provider == "adzuna":
+            rows = parse_adzuna_jobs(source, payload)
+            close_missing = False
+        elif source.provider == "remotive":
+            rows = parse_remotive_jobs(source, payload)
+            close_missing = False
+        elif source.provider == "arbeitnow":
+            rows = parse_arbeitnow_jobs(source, payload)
+            close_missing = False
+        else:
+            raise ValueError(f"Unsupported provider: {source.provider}")
 
     summary = import_opportunities(db, rows, dry_run=dry_run)
     if not dry_run and summary.created:
@@ -689,6 +847,10 @@ def load_feed_sources(path: str | Path) -> list[FeedSource]:
             "ashby",
             "smartrecruiters",
             "workable",
+            "recruitee",
+            "breezy",
+            "workday",
+            "jooble",
             "adzuna",
             "remotive",
             "arbeitnow",

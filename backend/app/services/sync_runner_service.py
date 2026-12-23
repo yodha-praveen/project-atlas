@@ -28,6 +28,8 @@ from app.services.startup_seed_service import seed_curated_startups
 
 PRESET_FILES = {
     "india-core": "feeds_india_core.json",
+    "india-workday": "feeds_india_workday.json",
+    "india-jooble": "feeds_india_jooble.json",
     "adzuna-india": "feeds_adzuna_india.json",
 }
 
