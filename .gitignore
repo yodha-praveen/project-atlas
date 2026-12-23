@@ -37,5 +37,7 @@ Thumbs.db
 backend/data/*
 !backend/data/templates/
 !backend/data/feeds_india_core.json
+!backend/data/feeds_india_workday.json
+!backend/data/feeds_india_jooble.json
 !backend/data/feeds_adzuna_india.json
 !backend/data/startups_india_curated.json

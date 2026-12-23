@@ -1,0 +1,27 @@
+[
+  {
+    "provider": "workday",
+    "board": "nvidia.wd5.myworkdayjobs.com/nvidia/NVIDIAExternalCareerSite",
+    "company_name": "NVIDIA"
+  },
+  {
+    "provider": "workday",
+    "board": "salesforce.wd12.myworkdayjobs.com/salesforce/External_Career_Site",
+    "company_name": "Salesforce"
+  },
+  {
+    "provider": "workday",
+    "board": "adobe.wd5.myworkdayjobs.com/adobe/external_experienced",
+    "company_name": "Adobe"
+  },
+  {
+    "provider": "workday",
+    "board": "mastercard.wd1.myworkdayjobs.com/mastercard/CorporateCareers",
+    "company_name": "Mastercard"
+  },
+  {
+    "provider": "workday",
+    "board": "walmart.wd5.myworkdayjobs.com/walmart/WalmartExternal",
+    "company_name": "Walmart Global Tech"
+  }
+]
